@@ -32,7 +32,7 @@ export function repoRows(projects: readonly ProjectSummary[]): RepoRow[] {
   return projects.flatMap((project) => project.repositories.map((repo) => ({ project, repo })));
 }
 
-/** Git integration overview across every project the user can see (FR-GIT-01/06/09). */
+/** Git integration overview across every project the user can see. */
 @Component({
   selector: 'app-git-admin-page',
   imports: [RouterLink, PageHeader, KpiCard, Badge, Icon, EmptyState, ErrorState, Skeleton, HelpTip, AppDatePipe, RelativeTimePipe],
@@ -44,7 +44,7 @@ export function repoRows(projects: readonly ProjectSummary[]): RepoRow[] {
     .sec { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-4) var(--s-4) 0; }
   `,
   template: `
-    <app-page-header title="تكامل Git" subtitle="المستودعات المرتبطة بالمشاريع وحالة مزامنتها وتسليمات Webhook" />
+    <app-page-header title="تكامل Git" subtitle="المستودعات المرتبطة بالمشاريع وحالة مزامنتها وتسليمات Webhook." />
 
     @if (projectsError()) {
       <app-error-state title="تعذّر تحميل المشاريع" (retry)="reload()" />
@@ -86,7 +86,7 @@ export function repoRows(projects: readonly ProjectSummary[]): RepoRow[] {
                       <span class="ltr"><strong>{{ row.project.code }}</strong></span>
                       <small class="muted"> {{ row.project.name }}</small>
                     </td>
-                    <td class="ltr">{{ row.repo.name }}</td>
+                    <td><span class="ltr">{{ row.repo.name }}</span></td>
                     <td>{{ providerLabel(row.repo.provider) }}</td>
                     <td><app-badge [tone]="row.repo.connected ? 'success' : 'neutral'">{{ row.repo.connected ? 'متصل' : 'مفصول' }}</app-badge></td>
                     <td>
@@ -104,7 +104,7 @@ export function repoRows(projects: readonly ProjectSummary[]): RepoRow[] {
                     </td>
                     <td class="actions">
                       @if (row.repo.connected && can('git.sync', row.project.id)) {
-                        <button type="button" class="btn btn--outline btn--sm" [disabled]="syncing() === row.repo.id" [attr.aria-label]="'مزامنة ' + row.repo.name" (click)="sync(row)">
+                        <button type="button" class="btn btn--outline btn--sm" [disabled]="syncing() === row.repo.id" [attr.aria-busy]="syncing() === row.repo.id ? 'true' : null" [attr.aria-label]="'مزامنة ' + row.repo.name" (click)="sync(row)">
                           <app-icon name="refresh" [size]="14" /> {{ syncing() === row.repo.id ? 'جارٍ المزامنة…' : 'مزامنة' }}
                         </button>
                       }
@@ -135,7 +135,8 @@ export class GitAdminPage {
 
   protected readonly rows = computed(() => repoRows(this.projects.items()));
   protected readonly loading = this.projects.loading;
-  protected readonly projectsError = signal(false);
+  /** The project list is the page's only required source; the failed-deliveries KPI degrades to «—» on its own. */
+  protected readonly projectsError = computed(() => !!this.projects.error() && !this.projects.items().length);
   protected readonly connectedCount = computed(() => this.rows().filter((r) => r.repo.connected).length);
   protected readonly errorCount = computed(() => this.rows().filter((r) => !!r.repo.lastSyncError).length);
 

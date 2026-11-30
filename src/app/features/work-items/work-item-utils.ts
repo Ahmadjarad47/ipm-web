@@ -1,8 +1,10 @@
+import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { ApiError, isApiError } from '@core/models/api-error.model';
 import { Filters, FilterValue, ListQuery } from '@core/models/entity.model';
 import { GitEvent } from '@domain/activity/activity.models';
 import { Priority, PRIORITY_LABELS, WorkItem } from '@domain/work-items/work-item.models';
 import { StatusLookup } from '@domain/workflow/workflow.api';
+import { PluralForms } from '@shared/util/plural-ar';
 
 export const PRIORITY_OPTIONS: readonly { readonly value: Priority; readonly label: string }[] = (
   Object.keys(PRIORITY_LABELS) as Priority[]
@@ -48,3 +50,13 @@ export function relationPairAllowed(
 ): boolean {
   return !pairs?.length || pairs.some((p) => p.sourceTypeId === sourceTypeId && p.targetTypeId === targetTypeId);
 }
+
+/** Counted phrase for work items after a verb or preposition ("سيُطبَّق على 3 أعمال"). */
+export const WORK_ITEM_COUNT: PluralForms = { one: 'عمل واحد', two: 'عملين', few: 'أعمال', many: 'عملًا', zero: 'لا أعمال' };
+
+/** Counted phrase for work items as the subject of a sentence ("5 أعمال"). */
+export const WORK_ITEM_TOTAL: PluralForms = { one: 'عمل واحد', two: 'عملان', few: 'أعمال', many: 'عملًا', zero: 'لا أعمال' };
+
+/** Like `Validators.required`, but a value of only whitespace counts as empty. */
+export const notBlank: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  String(control.value ?? '').trim() ? null : { required: true };

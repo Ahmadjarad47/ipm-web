@@ -27,7 +27,7 @@ import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Badge } from '@shared/ui/badge/badge';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
@@ -60,7 +60,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   parentId: 'العمل الأب',
   priority: 'الأولوية',
   typeId: 'النوع',
-  assigneeIds: 'المكلَّفون',
+  assigneeIds: 'المكلّفون',
 };
 
 const POSITION_NAMES: Record<ApproverPosition, string> = {
@@ -219,7 +219,7 @@ export class ApprovalDetail {
     this.dialog
       .open<DecisionDialog, DecisionDialogData, string>(DecisionDialog, {
         data: { decision, requestTitle: r.title },
-        width: 'min(520px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.sm,
       })
       .afterClosed.subscribe((comment) => {
         if (comment) this.submitDecision(decision, comment);
@@ -312,7 +312,7 @@ export class ApprovalDetail {
     this.dialog
       .open<ReassignDialog, ReassignData, boolean>(ReassignDialog, {
         data: { request: r, stageName: stage.name },
-        width: 'min(500px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.sm,
       })
       .afterClosed.subscribe((done) => {
         if (!done) return;

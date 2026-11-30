@@ -15,7 +15,7 @@ import { Avatar } from '@shared/ui/avatar/avatar';
 import { Badge } from '@shared/ui/badge/badge';
 import { DataTable } from '@shared/ui/data-table/data-table';
 import { CellContext, ColumnDef } from '@shared/ui/data-table/data-table.models';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
@@ -23,13 +23,22 @@ import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Paginator } from '@shared/ui/paginator/paginator';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { ProjectForm, ProjectFormData } from './project-form/project-form';
-import { ActiveFilter, queryToParams } from './project-list-query';
+import { ActiveFilter, parseSort, queryToParams } from './project-list-query';
 import { PROJECTS_TABLE_ID, ProjectListStore } from './project-list-store';
 import { ProjectProgress } from './project-progress';
 
 type ViewMode = 'table' | 'cards';
 
 const VIEW_KEY = 'ipm.projects.view';
+
+const SORT_OPTIONS = [
+  { value: 'name:asc', label: 'الاسم (أ - ي)' },
+  { value: 'code:asc', label: 'الرمز' },
+  { value: 'endDate:asc', label: 'الأقرب انتهاءً' },
+  { value: 'endDate:desc', label: 'الأبعد انتهاءً' },
+  { value: 'progress:desc', label: 'الأعلى تقدّمًا' },
+  { value: 'progress:asc', label: 'الأقل تقدّمًا' },
+] as const;
 
 function loadView(): ViewMode {
   try {
@@ -62,6 +71,8 @@ export class ProjectsPage {
   private readonly users = inject(UserLookup);
   private readonly auth = inject(AuthService);
   private readonly search$ = new Subject<string>();
+  /** Formats the date chips exactly like the table cells (Latin digits, org time zone). */
+  private readonly appDate = new AppDatePipe();
 
   constructor() {
     this.search$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed()).subscribe((s) => this.store.setSearch(s));
@@ -80,6 +91,14 @@ export class ProjectsPage {
   }
 
   protected readonly view = signal<ViewMode>(loadView());
+  /** Below 768px the filter controls sit behind a «تصفية» disclosure button. */
+  protected readonly filtersOpen = signal(false);
+  protected readonly sortOptions = SORT_OPTIONS;
+  protected readonly sortValue = computed(() => {
+    const s = this.store.query().sort;
+    return s ? `${s.field}:${s.direction}` : '';
+  });
+  protected readonly sortKnown = computed(() => SORT_OPTIONS.some((o) => o.value === this.sortValue()));
   protected readonly projectStatuses = computed(() => this.statuses.items().filter((s) => s.scope === 'project'));
   protected readonly activeUsers = computed(() => this.users.items().filter((u) => u.active));
   protected readonly filters = computed(() => (this.store.query().filters ?? {}) as Readonly<Record<string, string | boolean | undefined>>);
@@ -100,8 +119,10 @@ export class ProjectsPage {
     const member = text('memberId');
     if (member) list.push({ key: 'memberId', label: `العضو: ${this.users.nameOf(member)}` });
     if (this.showArchived()) list.push({ key: 'archived', label: 'يشمل المؤرشف' });
-    if (text('endFrom')) list.push({ key: 'endFrom', label: `من: ${text('endFrom')}` });
-    if (text('startTo')) list.push({ key: 'startTo', label: `إلى: ${text('startTo')}` });
+    const endFrom = text('endFrom');
+    if (endFrom) list.push({ key: 'endFrom', label: `المشاريع المنتهية في أو بعد ${this.appDate.transform(endFrom)}` });
+    const startTo = text('startTo');
+    if (startTo) list.push({ key: 'startTo', label: `المشاريع التي تبدأ في أو قبل ${this.appDate.transform(startTo)}` });
     return list;
   });
 
@@ -129,6 +150,10 @@ export class ProjectsPage {
 
   protected onSearch(event: Event): void {
     this.search$.next(this.value(event));
+  }
+
+  protected onSort(event: Event): void {
+    this.store.setSort(parseSort(this.value(event) || null));
   }
 
   protected onFilter(key: 'statusId' | 'ownerId' | 'memberId' | 'endFrom' | 'startTo', event: Event): void {
@@ -161,7 +186,7 @@ export class ProjectsPage {
 
   protected create(): void {
     this.dialog
-      .open<ProjectForm, ProjectFormData, ProjectSummary>(ProjectForm, { data: {}, width: 'min(680px, calc(100vw - 32px))' })
+      .open<ProjectForm, ProjectFormData, ProjectSummary>(ProjectForm, { data: {}, width: DIALOG_WIDTH.md })
       .afterClosed.subscribe((created) => {
         if (!created) return;
         this.toast.success('تم إنشاء المشروع');

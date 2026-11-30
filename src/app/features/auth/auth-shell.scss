@@ -1,0 +1,162 @@
+// Shared layout of the full-page auth screens (login, forced password change):
+// a dark brand hero beside the form card; below 860px the hero is replaced by a compact brand row.
+
+.login {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 100vh;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-4);
+  padding: var(--s-8) 8%;
+  background:
+    radial-gradient(circle at 20% 20%, rgb(201 162 74 / 18%), transparent 45%),
+    linear-gradient(160deg, var(--c-ink-1), var(--c-ink-2));
+  color: var(--c-on-primary);
+
+  h2 {
+    font-size: 32px;
+    color: var(--c-on-primary);
+  }
+
+  p {
+    max-width: 440px;
+    font-size: var(--fs-lg);
+    opacity: 0.85;
+  }
+
+  ul {
+    margin: var(--s-4) 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+
+    &::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--c-gold-500);
+    }
+  }
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-lg);
+  background: var(--c-gold-500);
+  color: var(--c-on-gold);
+  font-size: 28px;
+  font-weight: 700;
+
+  &--sm {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-md);
+    font-size: 18px;
+  }
+}
+
+// Visible only when the hero is hidden, so the product is still named on small screens.
+.brand-compact {
+  display: none;
+  align-items: center;
+  gap: var(--s-3);
+  font-weight: 700;
+  color: var(--c-emerald-900);
+}
+
+.panel {
+  display: grid;
+  place-items: center;
+  padding: var(--s-6);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  width: min(420px, 100%);
+  padding: var(--s-8) var(--s-6);
+
+  h1 {
+    font-size: var(--fs-2xl);
+    color: var(--c-emerald-900);
+  }
+}
+
+.pw {
+  display: flex;
+  gap: var(--s-2);
+
+  .input {
+    flex: 1;
+  }
+}
+
+.pw-toggle {
+  min-width: 64px;
+  border-color: var(--c-border-strong);
+}
+
+.submit {
+  height: 44px;
+}
+
+.alert {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 860px) {
+  .login {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    display: none;
+  }
+
+  .brand-compact {
+    display: flex;
+  }
+}
+
+@media (max-width: 480px) {
+  .panel {
+    padding: var(--s-3);
+  }
+
+  .form {
+    padding: var(--s-6) var(--s-4);
+  }
+
+  .pw {
+    flex-wrap: wrap;
+
+    .input {
+      flex-basis: 100%;
+    }
+  }
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .pw-toggle {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

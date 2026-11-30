@@ -18,7 +18,7 @@ export interface BulkResultData {
     <app-dialog-shell title="نتيجة الموافقة الجماعية" [subtitle]="headline">
       <div aria-live="polite">
       @if (data.summary.okIds.length) {
-        <h3 class="sec">تمت الموافقة ({{ data.summary.okIds.length }})</h3>
+        <h3 class="sec">تمّت الموافقة ({{ data.summary.okIds.length }})</h3>
         <ul class="list">
           @for (id of data.summary.okIds; track id) {
             <li class="ok">{{ data.titles[id] ?? id }}</li>

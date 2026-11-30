@@ -13,6 +13,10 @@
 
   <section class="panel">
     <form class="card form" [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="submitting()">
+      <div class="brand-compact">
+        <span class="logo logo--sm" aria-hidden="true">م</span>
+        <span>نظام إدارة المشاريع الداخلي</span>
+      </div>
       <div class="head">
         <h1>تسجيل الدخول</h1>
         @if (isDemo) {
@@ -26,15 +30,19 @@
       }
 
       @if (error()) {
-        <div id="login-error" class="alert" role="alert">{{ error() }}</div>
+        <div id="login-error" class="alert alert--danger" role="alert">
+          <app-icon class="alert__icon" name="alert" [size]="18" />
+          <div class="alert__text">{{ error() }}</div>
+        </div>
       }
 
       <div class="field">
         <label for="username">اسم المستخدم</label>
-        <input #username id="username" class="input ltr" formControlName="username" autocomplete="username" dir="ltr"
-          [attr.aria-invalid]="error() ? 'true' : null" [attr.aria-describedby]="error() ? 'login-error' : null" />
-        @if (form.controls.username.touched && form.controls.username.invalid) {
-          <span class="error" role="alert">اسم المستخدم مطلوب</span>
+        <input #username id="username" class="input ltr" formControlName="username" autocomplete="username" dir="ltr" aria-required="true"
+          [attr.aria-invalid]="error() || usernameInvalid() ? 'true' : null"
+          [attr.aria-describedby]="describedBy(usernameInvalid(), 'username-err')" />
+        @if (usernameInvalid()) {
+          <span id="username-err" class="error-text" role="alert">اسم المستخدم مطلوب.</span>
         }
       </div>
 
@@ -42,9 +50,9 @@
         <label for="password">كلمة المرور</label>
         <div class="pw">
           <input id="password" class="input" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
-            autocomplete="current-password" dir="ltr" (keydown)="onPasswordKey($event)" (keyup)="onPasswordKey($event)"
-            [attr.aria-invalid]="error() ? 'true' : null"
-            [attr.aria-describedby]="(error() ? 'login-error ' : '') + (capsLock() ? 'caps-warning' : '') || null" />
+            autocomplete="current-password" dir="ltr" aria-required="true" (keydown)="onPasswordKey($event)" (keyup)="onPasswordKey($event)"
+            [attr.aria-invalid]="error() || passwordInvalid() ? 'true' : null"
+            [attr.aria-describedby]="describedBy(passwordInvalid(), 'password-err', capsLock() ? 'caps-warning' : '')" />
           <button type="button" class="btn btn--ghost pw-toggle" (click)="showPassword.set(!showPassword())"
             [attr.aria-pressed]="showPassword()" [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
             {{ showPassword() ? 'إخفاء' : 'إظهار' }}
@@ -53,8 +61,8 @@
         @if (capsLock()) {
           <span id="caps-warning" class="caps" role="status" aria-live="polite">تنبيه: مفتاح Caps Lock مفعّل</span>
         }
-        @if (form.controls.password.touched && form.controls.password.invalid) {
-          <span class="error" role="alert">كلمة المرور مطلوبة</span>
+        @if (passwordInvalid()) {
+          <span id="password-err" class="error-text" role="alert">كلمة المرور مطلوبة.</span>
         }
       </div>
 
@@ -67,10 +75,7 @@
         }
       </div>
 
-      <button type="submit" class="btn btn--primary submit" [disabled]="submitting()">
-        @if (submitting()) {
-          <span class="spinner" aria-hidden="true"></span>
-        }
+      <button type="submit" class="btn btn--primary submit" [disabled]="submitting()" [attr.aria-busy]="submitting() ? 'true' : null">
         {{ submitting() ? 'جارٍ الدخول…' : 'دخول' }}
       </button>
 

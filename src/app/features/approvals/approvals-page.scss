@@ -1,5 +1,9 @@
 .approvals { overflow: hidden; }
 .toolbar { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.search-box { position: relative; display: flex; align-items: center; flex: 1 1 240px; max-inline-size: 360px; }
+.search-box .input { inline-size: 100%; padding-inline-end: 40px; }
+.search-box .input::-webkit-search-cancel-button { appearance: none; }
+.search-box .clear { position: absolute; inset-inline-end: 2px; min-inline-size: 32px; min-block-size: 32px; padding: 0; }
 .title { color: var(--c-text); }
 .mini { display: inline-flex; align-items: center; gap: var(--s-2); }
 .dots { display: inline-flex; gap: 4px; }

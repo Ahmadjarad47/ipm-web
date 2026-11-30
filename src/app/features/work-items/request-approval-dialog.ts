@@ -28,17 +28,17 @@ export interface RequestApprovalData {
         <app-proposed-changes-editor [fields]="t.protectedFields" subjectType="work-item" [subjectId]="data.itemId" [errors]="fieldErrors()" [(value)]="proposed" />
       }
       @if (serverError(); as e) {
-        <p class="err" role="alert">{{ e }}</p>
+        <p class="error-text" role="alert">{{ e }}</p>
       }
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="button" class="btn btn--primary" [disabled]="!canSubmit()" (click)="submit()">إرسال الطلب</button>
+        <button type="button" class="btn btn--primary" [disabled]="!canSubmit()" [attr.aria-busy]="busy()" (click)="submit()">{{ busy() ? 'جارٍ الإرسال…' : 'إرسال الطلب' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
   styles: `
     :host { display: block; max-inline-size: calc(100vw - 32px); }
-    .err { color: var(--c-danger); margin: var(--s-3) 0 0; overflow-wrap: anywhere; }
+    .error-text { margin: var(--s-3) 0 0; overflow-wrap: anywhere; }
     app-proposed-changes-editor { margin-block-start: var(--s-4); }
   `,
 })

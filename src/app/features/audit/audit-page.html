@@ -1,16 +1,23 @@
-<app-page-header title="سجل التدقيق" subtitle="سجل للقراءة فقط ولا يمكن تعديله أو حذفه (للإلحاق فقط)">
+<app-page-header title="سجل التدقيق" subtitle="سجل للقراءة فقط ولا يمكن تعديله أو حذفه (للإلحاق فقط).">
   <div class="actions">
     @if (auth.can('audit.view')) {
-      <button type="button" class="btn btn--outline" [disabled]="verifying()" (click)="verify()">
+      <button type="button" class="btn btn--outline" [disabled]="verifying()" [attr.aria-busy]="verifying() ? 'true' : null" (click)="verify()">
         <app-icon name="shield" [size]="16" /> {{ verifying() ? 'جارٍ التحقق…' : 'التحقق من سلامة السجل' }}
       </button>
     }
     @if (auth.can('audit.export')) {
       <div class="export">
-        <button type="button" class="btn btn--outline" [disabled]="exporting() || !store.total()" (click)="exportCsv()">
+        <button type="button" class="btn btn--outline" [disabled]="exporting() || !store.total()" [attr.aria-busy]="exporting() ? 'true' : null"
+          aria-describedby="export-hint" (click)="exportCsv()">
           <app-icon name="download" [size]="16" /> {{ exporting() ? 'جارٍ التصدير…' : 'تصدير CSV' }}
         </button>
-        <small class="muted" aria-live="polite">سيُصدَّر {{ store.total() }} حدثًا حسب المرشحات الحالية. تُسجَّل عملية التصدير في سجل التدقيق.</small>
+        <small id="export-hint" class="muted" aria-live="polite">
+          @if (store.total()) {
+            سيُصدَّر {{ exportCount() }} حسب المرشحات الحالية. تُسجَّل عملية التصدير في سجل التدقيق.
+          } @else {
+            لا توجد أحداث للتصدير.
+          }
+        </small>
       </div>
     }
   </div>
@@ -31,37 +38,80 @@
 }
 
 <div class="card audit">
-  <div class="toolbar filters">
-    <input type="search" class="input" placeholder="بحث نصي…" aria-label="بحث في السجل" [value]="ui().search" (input)="onSearch($event)" />
-    <select class="select" aria-label="المشروع" (change)="set('projectId', text($event))">
-      <option value="" [selected]="!ui().projectId">كل المشاريع</option>
-      @for (p of projects.items(); track p.id) {
-        <option [value]="p.id" [selected]="p.id === ui().projectId">{{ p.name }}</option>
-      }
-    </select>
-    <select class="select" aria-label="المنفّذ" (change)="set('actorId', text($event))">
-      <option value="" [selected]="!ui().actorId">كل المنفّذين</option>
-      @for (u of userItems(); track u.id) {
-        <option [value]="u.id" [selected]="u.id === ui().actorId">{{ u.name }}</option>
-      }
-    </select>
-    <select class="select" aria-label="نوع الموضوع" (change)="set('subjectType', text($event))">
-      <option value="" [selected]="!ui().subjectType">كل الأنواع</option>
-      @for (t of subjectTypes; track t[0]) {
-        <option [value]="t[0]" [selected]="t[0] === ui().subjectType">{{ t[1] }}</option>
-      }
-    </select>
-    <select class="select" aria-label="الإجراء" (change)="set('action', text($event))">
-      <option value="" [selected]="!ui().action">كل الإجراءات</option>
-      @for (a of actions; track a[0]) {
-        <option [value]="a[0]" [selected]="a[0] === ui().action">{{ a[1] }}</option>
-      }
-    </select>
-    <input type="text" class="input ltr" placeholder="معرّف الموضوع / العمل" aria-label="معرّف الموضوع أو العمل" [value]="ui().subjectId" (change)="set('subjectId', text($event).trim())" />
-    <input type="text" class="input ltr" placeholder="معرّف الارتباط" aria-label="معرّف الارتباط" [value]="ui().correlationId" (change)="set('correlationId', text($event).trim())" />
-    <label class="chk"><input type="checkbox" [checked]="ui().security" (change)="onSecurity($event)" /> أحداث أمنية فقط</label>
-    <label class="dt">من <input type="date" class="input" aria-label="من تاريخ" [value]="ui().from" (change)="set('from', text($event))" /></label>
-    <label class="dt">إلى <input type="date" class="input" aria-label="إلى تاريخ" [value]="ui().to" (change)="set('to', text($event))" /></label>
+  <div class="filter-bar">
+    <div class="filter-grid">
+      <div class="field fld-search">
+        <label for="af-search">بحث</label>
+        <input id="af-search" type="search" class="input" placeholder="بحث نصي…" [value]="ui().search" (input)="onSearch($event)" />
+      </div>
+      <div class="field">
+        <label for="af-project">المشروع</label>
+        <select id="af-project" class="select" (change)="set('projectId', text($event))">
+          <option value="" [selected]="!ui().projectId">كل المشاريع</option>
+          @for (p of projects.items(); track p.id) {
+            <option [value]="p.id" [selected]="p.id === ui().projectId">{{ p.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="af-actor">المستخدم</label>
+        <select id="af-actor" class="select" (change)="set('actorId', text($event))">
+          <option value="" [selected]="!ui().actorId">كل المستخدمين</option>
+          @for (u of userItems(); track u.id) {
+            <option [value]="u.id" [selected]="u.id === ui().actorId">{{ u.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="fld-more">
+        <button type="button" class="btn btn--outline" [attr.aria-expanded]="moreOpen()" aria-controls="af-more" (click)="moreOpen.set(!moreOpen())">
+          <app-icon name="filter" [size]="16" /> مرشحات إضافية
+          @if (extraCount(); as n) {
+            <span class="count">{{ n }}</span><span class="sr-only"> مفعّلة</span>
+          }
+          <app-icon name="chevronDown" [size]="16" [class.rot]="moreOpen()" />
+        </button>
+      </div>
+    </div>
+
+    @if (moreOpen()) {
+      <div id="af-more" class="filter-grid filter-grid--more">
+        <div class="field">
+          <label for="af-type">نوع الموضوع</label>
+          <select id="af-type" class="select" (change)="set('subjectType', text($event))">
+            <option value="" [selected]="!ui().subjectType">كل الأنواع</option>
+            @for (t of subjectTypes; track t[0]) {
+              <option [value]="t[0]" [selected]="t[0] === ui().subjectType">{{ t[1] }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="af-action">الإجراء</label>
+          <select id="af-action" class="select" (change)="set('action', text($event))">
+            <option value="" [selected]="!ui().action">كل الإجراءات</option>
+            @for (a of actions; track a[0]) {
+              <option [value]="a[0]" [selected]="a[0] === ui().action">{{ a[1] }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="af-from">من تاريخ</label>
+          <input id="af-from" type="date" class="input" [value]="ui().from" (change)="set('from', text($event))" />
+        </div>
+        <div class="field">
+          <label for="af-to">إلى تاريخ</label>
+          <input id="af-to" type="date" class="input" [value]="ui().to" (change)="set('to', text($event))" />
+        </div>
+        <div class="field">
+          <label for="af-subject">معرّف الموضوع / العمل</label>
+          <input id="af-subject" type="text" class="input ltr" [value]="ui().subjectId" (change)="set('subjectId', text($event).trim())" />
+        </div>
+        <div class="field">
+          <label for="af-corr">معرّف الارتباط</label>
+          <input id="af-corr" type="text" class="input ltr" [value]="ui().correlationId" (change)="set('correlationId', text($event).trim())" />
+        </div>
+        <label class="checkbox fld-check"><input type="checkbox" [checked]="ui().security" (change)="onSecurity($event)" /> أحداث أمنية فقط</label>
+      </div>
+    }
   </div>
   @if (chips().length) {
     <div class="chips" role="group" aria-label="المرشحات النشطة">
@@ -71,11 +121,13 @@
           <button type="button" class="chip-x" [attr.aria-label]="'إزالة المرشح ' + c.label" (click)="clearOne(c.key)"><app-icon name="close" [size]="12" /></button>
         </span>
       }
-      <button type="button" class="btn btn--ghost btn--sm" (click)="clearAll()">مسح</button>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="clearAll()">مسح المرشحات</button>
     </div>
   }
   @if (store.error()) {
     <app-error-state title="تعذّر تحميل السجل" [text]="store.error()!" (retry)="store.reload()" />
+  } @else if (store.isEmpty() && chips().length) {
+    <app-empty-state icon="search" title="لا توجد أحداث مطابقة" text="لا توجد أحداث تطابق المرشحات الحالية. عدّل المرشحات أو امسحها لعرض كل الأحداث." actionLabel="مسح المرشحات" (action)="clearAll()" />
   } @else {
     <app-data-table
       tableId="audit"

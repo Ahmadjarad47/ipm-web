@@ -7,16 +7,26 @@ import { ProjectLookup } from '@domain/projects/project.api';
 import { WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { FieldValue, Priority, WorkItem, WorkItemCreate } from '@domain/work-items/work-item.models';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
+import { pluralAr } from '@shared/util/plural-ar';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DynamicFields, DynamicFieldsGroup, syncDynamicControls } from '@shared/ui/dynamic-field/dynamic-fields';
 import { AssigneePicker } from './assignee-picker';
-import { asApiError, ltr, PRIORITY_OPTIONS } from './work-item-utils';
+import { asApiError, ltr, notBlank, PRIORITY_OPTIONS, WORK_ITEM_COUNT } from './work-item-utils';
 
 export interface WorkItemFormData {
   readonly projectId?: string;
 }
 
 let nextId = 0;
+
+/** How many works of the project the parent picker loads. */
+const CANDIDATE_LIMIT = 100;
+
+const REQUIRED_MESSAGES: Readonly<Record<string, string>> = {
+  projectId: 'اختر المشروع',
+  typeId: 'اختر النوع',
+  title: 'العنوان مطلوب',
+};
 
 /** Create dialog (FR-TSK-01). Type-specific fields come from the selected type definition (FR-TYP-11). */
 @Component({
@@ -27,27 +37,57 @@ let nextId = 0;
     <app-dialog-shell title="عمل جديد">
       <form [id]="uid + '-wi-create'" class="form-grid" [formGroup]="form" (ngSubmit)="submit()">
         <div class="field">
-          <label [attr.for]="uid + '-wi-project'">المشروع <span class="req">*</span></label>
-          <select [id]="uid + '-wi-project'" class="select" formControlName="projectId">
+          <label [attr.for]="uid + '-wi-project'">المشروع <span class="req" aria-hidden="true">*</span></label>
+          <select
+            [id]="uid + '-wi-project'"
+            class="select"
+            formControlName="projectId"
+            aria-required="true"
+            [attr.aria-invalid]="fieldError('projectId') ? true : null"
+            [attr.aria-describedby]="fieldError('projectId') ? uid + '-wi-project-err' : null"
+          >
             <option value="">— اختر مشروعًا —</option>
             @for (p of projects(); track p.id) {
               <option [value]="p.id">{{ ltr(p.code) }} — {{ p.name }}</option>
             }
           </select>
+          @if (fieldError('projectId'); as message) {
+            <span class="error" role="alert" [id]="uid + '-wi-project-err'">{{ message }}</span>
+          }
         </div>
         <div class="field">
-          <label [attr.for]="uid + '-wi-type'">النوع <span class="req">*</span></label>
-          <select [id]="uid + '-wi-type'" class="select" formControlName="typeId">
+          <label [attr.for]="uid + '-wi-type'">النوع <span class="req" aria-hidden="true">*</span></label>
+          <select
+            [id]="uid + '-wi-type'"
+            class="select"
+            formControlName="typeId"
+            aria-required="true"
+            [attr.aria-invalid]="fieldError('typeId') ? true : null"
+            [attr.aria-describedby]="fieldError('typeId') ? uid + '-wi-type-err' : null"
+          >
+            <option value="">— اختر نوعًا —</option>
             @for (t of allowedTypes(); track t.id) {
               <option [value]="t.id">{{ t.name }}</option>
             }
           </select>
+          @if (fieldError('typeId'); as message) {
+            <span class="error" role="alert" [id]="uid + '-wi-type-err'">{{ message }}</span>
+          }
         </div>
         <div class="field span-2">
-          <label [attr.for]="uid + '-wi-title'">العنوان <span class="req">*</span></label>
-          <input [id]="uid + '-wi-title'" class="input" type="text" formControlName="title" maxlength="200" />
-          @if (errors()['title']) {
-            <span class="error" role="alert">{{ errors()['title'] }}</span>
+          <label [attr.for]="uid + '-wi-title'">العنوان <span class="req" aria-hidden="true">*</span></label>
+          <input
+            [id]="uid + '-wi-title'"
+            class="input"
+            type="text"
+            formControlName="title"
+            maxlength="200"
+            aria-required="true"
+            [attr.aria-invalid]="fieldError('title') ? true : null"
+            [attr.aria-describedby]="fieldError('title') ? uid + '-wi-title-err' : null"
+          />
+          @if (fieldError('title'); as message) {
+            <span class="error" role="alert" [id]="uid + '-wi-title-err'">{{ message }}</span>
           }
         </div>
         <div class="field span-2">
@@ -69,7 +109,13 @@ let nextId = 0;
             @for (c of parentCandidates(); track c.id) {
               <option [ngValue]="c.id">{{ ltr(c.ref) }} — {{ c.title }}</option>
             }
+            @if (candidates.isLoading()) {
+              <option disabled value="__loading">جارٍ تحميل الأعمال…</option>
+            }
           </select>
+          @if (candidatesCapped(); as hint) {
+            <span class="hint">{{ hint }}</span>
+          }
           @if (errors()['parentId']) {
             <span class="error" role="alert">{{ errors()['parentId'] }}</span>
           }
@@ -77,6 +123,9 @@ let nextId = 0;
         <div class="field">
           <label [attr.for]="uid + '-wi-start'">تاريخ البدء</label>
           <input [id]="uid + '-wi-start'" class="input" type="date" formControlName="startDate" />
+          @if (errors()['startDate']) {
+            <span class="error" role="alert">{{ errors()['startDate'] }}</span>
+          }
         </div>
         <div class="field">
           <label [attr.for]="uid + '-wi-due'">تاريخ الاستحقاق</label>
@@ -104,7 +153,9 @@ let nextId = 0;
       }
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" [attr.form]="uid + '-wi-create'" class="btn btn--primary" [disabled]="saving()">إنشاء</button>
+        <button type="submit" [attr.form]="uid + '-wi-create'" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()">
+          {{ saving() ? 'جارٍ الإنشاء…' : 'إنشاء' }}
+        </button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -129,7 +180,7 @@ export class WorkItemForm {
   protected readonly form = new FormGroup({
     projectId: new FormControl(this.data.projectId ?? '', { nonNullable: true, validators: [Validators.required] }),
     typeId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
+    title: new FormControl('', { nonNullable: true, validators: [notBlank, Validators.maxLength(200)] }),
     description: new FormControl('', { nonNullable: true }),
     priority: new FormControl<Priority>('medium', { nonNullable: true }),
     assigneeIds: new FormControl<readonly string[]>([], { nonNullable: true }),
@@ -160,7 +211,12 @@ export class WorkItemForm {
 
   private readonly candidates = rxResource({
     params: () => this.projectId() || undefined,
-    stream: ({ params }) => this.api.list({ page: 1, pageSize: 100, filters: { projectId: params } }),
+    stream: ({ params }) => this.api.list({ page: 1, pageSize: CANDIDATE_LIMIT, filters: { projectId: params } }),
+  });
+  /** Hint shown when the project has more works than the parent list loads. */
+  protected readonly candidatesCapped = computed(() => {
+    const page = this.candidates.value();
+    return page && page.total > page.items.length ? `يُعرض أول ${pluralAr(page.items.length, WORK_ITEM_COUNT)} فقط من أعمال المشروع.` : '';
   });
   /** Parent must be in the same project and its type must allow the selected type as a child (FR-REL-01). */
   protected readonly parentCandidates = computed(() => {
@@ -202,14 +258,19 @@ export class WorkItemForm {
     });
   }
 
+  /** Server message for the field, else the client message while the control is touched and invalid. */
+  protected fieldError(name: 'projectId' | 'typeId' | 'title'): string {
+    const server = this.errors()[name];
+    if (server) return server;
+    const control = this.form.controls[name];
+    return control.invalid && control.touched ? REQUIRED_MESSAGES[name] : '';
+  }
+
   protected submit(): void {
     this.errors.set({});
     this.form.markAllAsTouched();
     this.fieldsGroup.markAllAsTouched();
-    if (this.form.invalid || this.fieldsGroup.invalid) {
-      if (this.form.controls.title.invalid) this.errors.set({ title: 'العنوان مطلوب' });
-      return;
-    }
+    if (this.form.invalid || this.fieldsGroup.invalid) return;
     const v = this.form.getRawValue();
     const payload: WorkItemCreate = {
       projectId: v.projectId,

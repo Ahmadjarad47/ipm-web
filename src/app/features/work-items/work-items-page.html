@@ -43,13 +43,17 @@
       <app-error-state [text]="err" (retry)="store.reload()" />
     } @else {
       @if (store.items().length) {
-        <label class="checkbox page-select"><input type="checkbox" [checked]="pageAllSelected()" (change)="togglePage()" /> تحديد كل أعمال هذه الصفحة</label>
+        <label class="checkbox page-select">
+          <input type="checkbox" [checked]="pageAllSelected()" [indeterminate]="pageSomeSelected()" (change)="togglePage()" />
+          تحديد كل أعمال هذه الصفحة
+        </label>
       }
       <app-data-table
         [tableId]="'work-items'"
         [rows]="store.items()"
         [columns]="columns()"
         [loading]="store.loading()"
+        [filtered]="narrowed()"
         [total]="store.total()"
         [page]="store.query().page"
         [pageSize]="store.query().pageSize"
@@ -65,29 +69,30 @@
     @if (selectedProject(); as project) {
       <app-kanban-board [project]="project" [filters]="store.filters()" [search]="store.query().search ?? ''" [refreshKey]="boardRefresh()" />
     } @else {
-      <div class="board-hint">
-        <p class="muted">اختر مشروعًا لعرض لوحة كانبان. تُبنى الأعمدة من سير عمل أنواع الأعمال في المشروع المحدد.</p>
-        <label for="board-project">المشروع</label>
-        <select id="board-project" class="select" (change)="pickBoardProject($event)">
-          <option value="">— اختر مشروعًا —</option>
-          @for (p of projects.items(); track p.id) {
-            @if (!p.archived) {
-              <option [value]="p.id">{{ ltr(p.code) }} — {{ p.name }}</option>
+      <app-empty-state icon="board" title="اختر مشروعًا لعرض لوحة كانبان" text="تُبنى الأعمدة من سير عمل أنواع الأعمال في المشروع المحدد.">
+        <div class="board-pick field">
+          <label for="board-project">المشروع</label>
+          <select id="board-project" class="select" (change)="pickBoardProject($event)">
+            <option value="">— اختر مشروعًا —</option>
+            @for (p of projects.items(); track p.id) {
+              @if (!p.archived) {
+                <option [value]="p.id">{{ ltr(p.code) }} — {{ p.name }}</option>
+              }
             }
-          }
-        </select>
-      </div>
+          </select>
+        </div>
+      </app-empty-state>
     }
   }
 </div>
 
 @if (selectedCount() && view() === 'table') {
   <div class="bulk-bar" role="region" aria-label="إجراءات جماعية">
-    <strong>تم تحديد {{ selectedCount() }}</strong>
+    <strong>تم تحديد {{ selectedLabel() }}</strong>
     <button type="button" class="btn btn--outline" [disabled]="bulkBusy()" (click)="bulk('assign')">تكليف</button>
-    <button type="button" class="btn btn--outline" [disabled]="bulkBusy()" (click)="bulk('priority')">الأولوية</button>
+    <button type="button" class="btn btn--outline" [disabled]="bulkBusy()" (click)="bulk('priority')">تغيير الأولوية</button>
     <button type="button" class="btn btn--outline" [disabled]="bulkBusy()" (click)="bulk('transition')">نقل الحالة</button>
-    <button type="button" class="btn btn--outline" [disabled]="bulkBusy()" (click)="bulk('dueDate')">تاريخ الاستحقاق</button>
+    <button type="button" class="btn btn--outline" [disabled]="bulkBusy()" (click)="bulk('dueDate')">تغيير تاريخ الاستحقاق</button>
     <span class="spacer"></span>
     <button type="button" class="btn btn--ghost" (click)="clearSelection()">إلغاء التحديد</button>
   </div>
@@ -95,14 +100,18 @@
 
 <ng-template #refCell let-row><span class="ltr ref">{{ row.ref }}</span></ng-template>
 <ng-template #typeCell let-row><app-type-chip [typeId]="row.typeId" /></ng-template>
+<ng-template #titleCell let-row><span class="title-cell">{{ row.title }}</span></ng-template>
 <ng-template #projectCell let-row><span class="ltr">{{ projects.get(row.projectId)?.code ?? '—' }}</span></ng-template>
 <ng-template #statusCell let-row><app-status-badge [statusId]="row.statusId" /></ng-template>
 <ng-template #priorityCell let-row><app-priority-badge [priority]="row.priority" /></ng-template>
 <ng-template #assigneesCell let-row><app-avatar-stack [names]="row.assigneeIds | userNames" [size]="26" /></ng-template>
 <ng-template #dueCell let-row>
-  <span [class.late]="overdue(row)">{{ row.dueDate | appDate }}</span>
+  <span class="nowrap" [class.late]="overdue(row)">{{ row.dueDate | appDate }}</span>
+  @if (overdue(row)) {
+    <span class="late-tag"><app-icon name="alert" [size]="12" /> متأخر</span>
+  }
 </ng-template>
-<ng-template #createdCell let-row>{{ row.createdAt | appDate }}</ng-template>
+<ng-template #createdCell let-row><span class="nowrap">{{ row.createdAt | appDate }}</span></ng-template>
 <ng-template #selectCell let-row>
   <input type="checkbox" [checked]="isSelected(row)" [attr.aria-label]="'تحديد ' + row.ref" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" (change)="toggleSelected(row)" />
 </ng-template>

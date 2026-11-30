@@ -111,3 +111,21 @@
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-md, 0 4px 16px rgb(0 0 0 / 12%));
 }
+
+// Mini checkbox used in the legends (instead of ☑ / ☐ glyphs, which render differently per font).
+.leg-box {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline-end: var(--s-1);
+  border: 2px solid var(--c-emerald-700);
+  border-radius: 3px;
+  background: var(--c-surface);
+  vertical-align: middle;
+
+  &.on {
+    background: var(--c-emerald-700);
+    color: var(--c-on-primary);
+  }
+}

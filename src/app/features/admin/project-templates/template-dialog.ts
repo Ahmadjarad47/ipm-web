@@ -15,6 +15,7 @@ import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { ADMIN_HELP } from '../shared/admin-help';
 import { AdminNotice } from '../shared/admin-notice';
 import { fieldErrors } from '../shared/api-errors';
+import { focusFirstInvalid } from '../shared/form-focus';
 import { memberRowErrors, MemberRow, PREVIEW_LABELS, previewMembers } from './suggested-members';
 
 type MemberForm = FormGroup<{ userId: FormControl<string>; roleId: FormControl<string> }>;
@@ -25,43 +26,41 @@ export interface TemplateDialogData {
   readonly template: ProjectTemplate | null;
 }
 
-/** Create / edit a project template (FR-PRJ-10). */
+/** Create / edit a project template. */
 @Component({
   selector: 'app-project-template-dialog',
   imports: [ReactiveFormsModule, DialogShell, AdminNotice, HelpTip, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
-    .span-2 { grid-column: 1 / -1; }
     fieldset { margin: 0; padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
     legend { padding-inline: var(--s-2); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
     .mrow { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--s-2); align-items: center; inline-size: 100%; }
-    .mrow .error { grid-column: 1 / -1; }
+    .mrow .error-text { grid-column: 1 / -1; }
     .members { inline-size: 100%; flex-direction: column; flex-wrap: nowrap; }
     .prev { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
     .prev th, .prev td { padding: var(--s-1) var(--s-2); text-align: start; border-block-end: 1px solid var(--c-border); }
     .prev th { font-size: var(--fs-xs); color: var(--c-muted); font-weight: 600; }
     .ok { color: var(--c-success, var(--c-emerald-800)); }
     .skip { color: var(--c-warning); }
-    .error { font-size: var(--fs-xs); color: var(--c-danger); }
-    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .mrow { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .mrow { grid-template-columns: 1fr; } }
   `,
   template: `
     <app-dialog-shell [title]="editing ? 'تعديل قالب مشروع' : 'قالب مشروع جديد'">
-      <form id="pt-form" [formGroup]="form" (ngSubmit)="save()" class="stack">
+      <form id="pt-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
         <app-admin-notice>تعديل القالب لا يغيّر المشاريع المنشأة منه سابقًا.</app-admin-notice>
-        <div class="grid">
+        <div class="form-grid">
           <div class="field">
-            <label for="pt-name">الاسم <span class="req">*</span></label>
-            <input id="pt-name" class="input" formControlName="name" [attr.aria-invalid]="(form.controls.name.invalid && form.controls.name.touched) || srv().top['name'] ? 'true' : null" />
-            @if (form.controls.name.invalid && form.controls.name.touched) { <span class="error" role="alert">الاسم مطلوب.</span> }
-            @if (srv().top['name']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            <label for="pt-name">الاسم <span class="req" aria-hidden="true">*</span></label>
+            <input id="pt-name" class="input" formControlName="name" aria-required="true" [attr.aria-invalid]="(form.controls.name.invalid && form.controls.name.touched) || srv().top['name'] ? 'true' : null" />
+            @if (form.controls.name.invalid && form.controls.name.touched) { <span class="error-text" role="alert">الاسم مطلوب.</span> }
+            @if (srv().top['name']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
           </div>
           <div class="field">
-            <label for="pt-days">المدة الافتراضية (أيام) <span class="req">*</span></label>
-            <input id="pt-days" class="input ltr" type="number" min="1" formControlName="durationDays" />
-            @if (form.controls.durationDays.invalid && form.controls.durationDays.touched) { <span class="error" role="alert">أدخل عددًا صحيحًا موجبًا.</span> }
-            @if (srv().top['durationDays']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            <label for="pt-days">المدة الافتراضية (أيام) <span class="req" aria-hidden="true">*</span></label>
+            <input id="pt-days" class="input ltr" type="number" min="1" formControlName="durationDays" aria-required="true"
+              [attr.aria-invalid]="(form.controls.durationDays.invalid && form.controls.durationDays.touched) || srv().top['durationDays'] ? 'true' : null" />
+            @if (form.controls.durationDays.invalid && form.controls.durationDays.touched) { <span class="error-text" role="alert">أدخل عددًا صحيحًا موجبًا.</span> }
+            @if (srv().top['durationDays']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
           </div>
           <div class="field span-2">
             <label for="pt-desc">الوصف</label>
@@ -70,34 +69,35 @@ export interface TemplateDialogData {
         </div>
 
         <fieldset>
-          <legend>أنواع الأعمال المسموحة <span class="req">*</span></legend>
+          <legend>أنواع الأعمال المسموحة <span class="req" aria-hidden="true">*</span></legend>
           @for (t of types(); track t.id) {
             <label class="checkbox">
               <input type="checkbox" [checked]="allowed().includes(t.id)" (change)="toggleType(t.id, $any($event.target).checked)" /> {{ t.name }}
             </label>
           }
         </fieldset>
-        @if (touched() && !allowed().length) { <p class="error" role="alert">اختر نوعًا واحدًا على الأقل.</p> }
-        @if (srv().top['allowedTypeIds']; as msg) { <p class="error" role="alert">{{ msg }}</p> }
+        @if (touched() && !allowed().length) { <p class="error-text" role="alert">اختر نوعًا واحدًا على الأقل.</p> }
+        @if (srv().top['allowedTypeIds']; as msg) { <p class="error-text" role="alert">{{ msg }}</p> }
 
-        <div class="grid">
+        <div class="form-grid">
           <div class="field">
-            <label for="pt-def">النوع الافتراضي <span class="req">*</span></label>
-            <select id="pt-def" class="select" formControlName="defaultTypeId">
+            <label for="pt-def">النوع الافتراضي <span class="req" aria-hidden="true">*</span></label>
+            <select id="pt-def" class="select" formControlName="defaultTypeId" aria-required="true">
               <option value="">— اختر —</option>
               @for (t of allowedTypes(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
             </select>
-            @if (touched() && allowed().length && !defaultValid()) { <span class="error" role="alert">النوع الافتراضي يجب أن يكون ضمن الأنواع المسموحة.</span> }
-            @if (srv().top['defaultTypeId']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            @if (touched() && allowed().length && !defaultValid()) { <span class="error-text" role="alert">النوع الافتراضي يجب أن يكون ضمن الأنواع المسموحة.</span> }
+            @if (srv().top['defaultTypeId']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
           </div>
           <div class="field">
-            <label for="pt-status">الحالة الابتدائية <span class="req">*</span></label>
-            <select id="pt-status" class="select" formControlName="initialStatusId">
+            <label for="pt-status">الحالة الابتدائية <span class="req" aria-hidden="true">*</span></label>
+            <select id="pt-status" class="select" formControlName="initialStatusId" aria-required="true"
+              [attr.aria-invalid]="(form.controls.initialStatusId.invalid && form.controls.initialStatusId.touched) || srv().top['initialStatusId'] ? 'true' : null">
               <option value="">— اختر —</option>
               @for (s of projectStatuses(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
             </select>
-            @if (form.controls.initialStatusId.invalid && form.controls.initialStatusId.touched) { <span class="error" role="alert">اختر الحالة الابتدائية.</span> }
-            @if (srv().top['initialStatusId']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            @if (form.controls.initialStatusId.invalid && form.controls.initialStatusId.touched) { <span class="error-text" role="alert">اختر الحالة الابتدائية.</span> }
+            @if (srv().top['initialStatusId']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
           </div>
         </div>
 
@@ -125,7 +125,7 @@ export interface TemplateDialogData {
                 @for (r of projectRoles(); track r.id) { <option [value]="r.id">{{ r.name }}</option> }
               </select>
               <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="removeMember(i)" [attr.aria-label]="'حذف العضو المقترح ' + (i + 1)"><app-icon name="trash" [size]="15" /></button>
-              @if (rowError(i); as msg) { <span class="error" role="alert">{{ msg }}</span> }
+              @if (rowError(i); as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
             </div>
           } @empty {
             <span class="muted">لا يوجد أعضاء مقترحون.</span>
@@ -148,16 +148,16 @@ export interface TemplateDialogData {
             </table></div>
           }
           <span class="hint">معاينة الأعضاء الفعليين: يُضاف دائمًا مالك المشروع ومنشئه بدور «مدير المشروع»، ثم الأعضاء أعلاه عند إنشاء المشروع.</span>
-          @for (m of srv().members; track m) { <span class="error" role="alert">{{ m }}</span> }
+          @for (m of srv().members; track m) { <span class="error-text" role="alert">{{ m }}</span> }
         </fieldset>
 
         <label class="checkbox"><input type="checkbox" formControlName="active" /> قالب نشط</label>
 
-        @for (d of srv().general; track d) { <p class="error" role="alert">{{ d }}</p> }
+        @for (d of srv().general; track d) { <p class="error-text" role="alert">{{ d }}</p> }
       </form>
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="pt-form" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء القالب' }}</button>
+        <button type="submit" form="pt-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء القالب' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -263,6 +263,7 @@ export class TemplateDialog {
     this.submitted.set(true);
     if (this.form.invalid || !this.allowed().length || !this.defaultValid() || this.rowErrors().size) {
       this.form.markAllAsTouched();
+      focusFirstInvalid('pt-form');
       return;
     }
     const v = this.form.getRawValue();

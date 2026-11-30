@@ -7,6 +7,8 @@ import { SearchApi, SearchHit } from '@domain/search/search.api';
 import { TypeChip } from '@shared/domain-ui/domain-ui';
 import { DialogRef } from '@shared/ui/dialog/dialog.service';
 import { Icon } from '@shared/ui/icon/icon';
+import { IS_MAC } from '@shared/util/platform';
+import { pluralAr } from '@shared/util/plural-ar';
 import { NAVIGATION } from './navigation';
 import { RecentItems } from './recent-items';
 import { Shortcuts } from './shortcuts';
@@ -36,15 +38,20 @@ const KIND_GROUP: Record<SearchHit['kind'], string> = { project: 'المشاري
   imports: [Icon, TypeChip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="palette" role="combobox" aria-haspopup="listbox" [attr.aria-expanded]="true" aria-owns="cp-list">
+    <div class="palette">
       <div class="search">
         <app-icon name="search" />
         <input #input type="text" [value]="query()" (input)="query.set($any($event.target).value); active.set(0)" (keydown)="onKey($event)"
-          placeholder="ابحث برمز (ERP-104) أو اسم مشروع أو عمل…" aria-label="بحث شامل" aria-controls="cp-list"
+          placeholder="ابحث برمز (ERP-104) أو اسم مشروع أو عمل…" aria-label="بحث شامل"
+          role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-controls="cp-list" [attr.aria-expanded]="items().length > 0"
           [attr.aria-activedescendant]="items().length ? 'cp-' + active() : null" autocomplete="off" />
         <kbd>Esc</kbd>
       </div>
+      <p class="sr-only" role="status">{{ announcement() }}</p>
       <ul id="cp-list" role="listbox" aria-label="النتائج">
+        @if (loading()) {
+          <li class="loading" role="presentation"><span class="spin" aria-hidden="true"></span> جارٍ البحث…</li>
+        }
         @for (item of items(); track item.key; let i = $index) {
           @if (i === 0 || items()[i - 1].group !== item.group) {
             <li class="group" role="presentation">{{ item.group }}</li>
@@ -65,12 +72,14 @@ const KIND_GROUP: Record<SearchHit['kind'], string> = { project: 'المشاري
             <app-icon name="chevronLeft" [size]="14" />
           </li>
         } @empty {
-          <li class="empty" role="presentation">
-            @if (loading()) { جارٍ البحث… } @else if (query().trim().length >= 2) { لا توجد نتائج مطابقة } @else { اكتب حرفين على الأقل }
-          </li>
+          @if (!loading()) {
+            <li class="empty" role="presentation">
+              @if (query().trim().length >= 2) { لا توجد نتائج مطابقة } @else { اكتب حرفين على الأقل }
+            </li>
+          }
         }
       </ul>
-      <footer><span><kbd>↑</kbd><kbd>↓</kbd> للتنقل</span><span><kbd>Enter</kbd> للفتح</span><span><kbd>Ctrl</kbd>+<kbd>K</kbd> في أي مكان</span></footer>
+      <footer><span><kbd>↑</kbd><kbd>↓</kbd> للتنقل</span><span><kbd>Enter</kbd> للفتح</span><span><kbd>{{ modKey }}</kbd>+<kbd>K</kbd> في أي مكان</span></footer>
     </div>
   `,
   styles: `
@@ -79,8 +88,12 @@ const KIND_GROUP: Record<SearchHit['kind'], string> = { project: 'المشاري
     input { flex: 1; border: 0; outline: none; font-size: var(--fs-lg); background: none; color: var(--c-text); }
     ul { list-style: none; margin: 0; padding: var(--s-2); overflow-y: auto; }
     .group { padding: var(--s-2) var(--s-3) 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--c-gold-600); }
-    [role='option'] { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); cursor: pointer; }
-    [role='option'].active { background: var(--c-emerald-50); box-shadow: inset -3px 0 0 var(--c-emerald-600); }
+    [role='option'] { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); border-inline-start: 3px solid transparent; cursor: pointer; }
+    [role='option'].active { background: var(--c-emerald-50); border-inline-start-color: var(--c-emerald-600); }
+    .loading { display: flex; align-items: center; justify-content: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); color: var(--c-muted); font-size: var(--fs-sm); }
+    .spin { width: 14px; height: 14px; border: 2px solid currentcolor; border-inline-end-color: transparent; border-radius: 50%; animation: cp-spin .7s linear infinite; }
+    @keyframes cp-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spin { animation: none; border-style: dotted; } }
     .ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--c-surface-2); color: var(--c-text-2); }
     .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -88,7 +101,7 @@ const KIND_GROUP: Record<SearchHit['kind'], string> = { project: 'المشاري
     small { color: var(--c-muted); font-size: var(--fs-xs); }
     .empty { padding: var(--s-6); text-align: center; color: var(--c-muted); }
     footer { display: flex; gap: var(--s-4); padding: var(--s-2) var(--s-4); border-top: 1px solid var(--c-border); background: var(--c-surface-2); font-size: var(--fs-xs); color: var(--c-muted); flex-wrap: wrap; }
-    kbd { display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 2px; border: 1px solid var(--c-border-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--c-surface); font-family: inherit; font-size: 11px; text-align: center; direction: ltr; }
+    kbd { display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 2px; border: 1px solid var(--c-border-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--c-surface); font-family: inherit; font-size: var(--fs-xs); text-align: center; direction: ltr; }
   `,
 })
 export class CommandPalette {
@@ -104,6 +117,17 @@ export class CommandPalette {
   protected readonly query = signal('');
   protected readonly active = signal(0);
   protected readonly loading = signal(false);
+  protected readonly modKey = IS_MAC ? '⌘' : 'Ctrl';
+  /** Spoken by the live region: searching, or how many results are listed. */
+  protected readonly announcement = computed(() => {
+    if (this.loading()) return 'جارٍ البحث…';
+    // Below two characters the list is just pages / recents, not search results: nothing to announce.
+    if (this.query().trim().length < 2) return '';
+    const n = this.items().length;
+    return n
+      ? pluralAr(n, { one: 'نتيجة واحدة', two: 'نتيجتان', few: 'نتائج', many: 'نتيجة' })
+      : 'لا توجد نتائج';
+  });
   private readonly hits = signal<readonly SearchHit[]>([]);
 
   /** Pages the user may open, shown when the query is empty or matches a page name. */

@@ -8,14 +8,19 @@ import { WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.a
 import { WorkItem } from '@domain/work-items/work-item.models';
 import { StatusBadge, TypeChip } from '@shared/domain-ui/domain-ui';
 import { ErrorState } from '@shared/ui/error-state/error-state';
-import { asApiError } from './work-item-utils';
+import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { pluralAr } from '@shared/util/plural-ar';
+import { asApiError, ltr, WORK_ITEM_COUNT } from './work-item-utils';
 
 let nextId = 0;
+
+/** How many works of the project the parent picker and the children list load. */
+const LIST_LIMIT = 100;
 
 /** Parent link, children list and "change parent" (FR-REL-01/02/09). Cycles are rejected by the server (AT-17). */
 @Component({
   selector: 'app-hierarchy-panel',
-  imports: [RouterLink, StatusBadge, TypeChip, ErrorState],
+  imports: [RouterLink, StatusBadge, TypeChip, ErrorState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -24,6 +29,11 @@ let nextId = 0;
           @if (parent.value(); as p) {
             <app-type-chip [typeId]="p.typeId" [iconOnly]="true" />
             <a [routerLink]="['/work-items', p.id]"><span class="ltr">{{ p.ref }}</span> {{ p.title }}</a>
+          } @else if (item().parentId && parent.isLoading()) {
+            <app-skeleton variant="lines" [count]="1" />
+          } @else if (parent.error()) {
+            <span class="error-text" role="alert">تعذّر تحميل العمل الأب.</span>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="parent.reload()">إعادة المحاولة</button>
           } @else {
             <span class="muted">— لا يوجد —</span>
           }
@@ -35,19 +45,34 @@ let nextId = 0;
             <select [id]="uid + '-hp-parent'" class="select" (change)="selected.set(pick($event))">
               <option value="" [selected]="!item().parentId">— بدون أب —</option>
               @for (c of candidates(); track c.id) {
-                <option [value]="c.id" [selected]="c.id === item().parentId">{{ c.ref }} — {{ c.title }}</option>
+                <option [value]="c.id" [selected]="c.id === item().parentId">{{ ltr(c.ref) }} — {{ c.title }}</option>
+              }
+              @if (siblings.isLoading()) {
+                <option disabled value="__loading">جارٍ تحميل الأعمال…</option>
               }
             </select>
-            <button type="button" class="btn btn--outline" [disabled]="busy() || !changed()" (click)="save()">حفظ</button>
+            <button type="button" class="btn btn--outline" [disabled]="busy() || !changed()" [attr.aria-busy]="busy()" (click)="save()">
+              {{ busy() ? 'جارٍ الحفظ…' : 'حفظ' }}
+            </button>
           </div>
+          @if (candidatesCapped(); as hint) {
+            <p class="muted hint">{{ hint }}</p>
+          }
+          @if (siblings.error()) {
+            <p class="error-text" role="alert">تعذّر تحميل قائمة الأعمال المرشّحة للأب.</p>
+          }
           @if (error()) {
-            <p class="error" role="alert">{{ error() }}</p>
+            <p class="error-text" role="alert">{{ error() }}</p>
           }
         }
 
-        <h4 class="muted">الأعمال الفرعية ({{ children.value()?.total ?? 0 }})</h4>
-        @if (children.error()) {
+        <h3 class="muted sub">الأعمال الفرعية ({{ children.value()?.total ?? 0 }})</h3>
+        @if (children.isLoading() && !children.hasValue()) {
+          <app-skeleton variant="lines" [count]="3" />
+        } @else if (children.error()) {
           <app-error-state title="تعذّر تحميل الأعمال الفرعية" (retry)="children.reload()" />
+        } @else if ((children.value()?.total ?? 0) > (children.value()?.items?.length ?? 0)) {
+          <p class="muted hint">يُعرض أول {{ pluralAr(children.value()?.items?.length ?? 0, workItemCount) }} فقط من الأعمال الفرعية.</p>
         }
         @for (c of children.value()?.items ?? []; track c.id) {
           <div class="row">
@@ -57,7 +82,7 @@ let nextId = 0;
             <app-status-badge [statusId]="c.statusId" />
           </div>
         } @empty {
-          @if (!children.error()) {
+          @if (!children.error() && !children.isLoading()) {
             <span class="muted">لا توجد أعمال فرعية.</span>
           }
         }
@@ -65,6 +90,8 @@ let nextId = 0;
   `,
   styles: `
     .row { flex-wrap: wrap; }
+    .sub { margin: 0; font-size: var(--fs-md); }
+    .hint { margin: 0; font-size: var(--fs-sm); }
     a { overflow-wrap: anywhere; min-inline-size: 0; }
     .row .select { min-inline-size: 0; max-inline-size: 100%; flex: 1 1 200px; }
     @media (max-width: 768px) { .row .spacer { display: none; } }
@@ -81,6 +108,9 @@ export class HierarchyPanel {
   readonly item = input.required<WorkItem>();
   readonly changedParent = output<void>();
 
+  protected readonly ltr = ltr;
+  protected readonly pluralAr = pluralAr;
+  protected readonly workItemCount = WORK_ITEM_COUNT;
   protected readonly selected = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -94,12 +124,18 @@ export class HierarchyPanel {
 
   protected readonly children = rxResource({
     params: () => ({ id: this.item().id, version: this.item().version }),
-    stream: ({ params }) => this.api.list({ page: 1, pageSize: 100, filters: { parentId: params.id } }),
+    stream: ({ params }) => this.api.list({ page: 1, pageSize: LIST_LIMIT, filters: { parentId: params.id } }),
   });
 
-  private readonly siblings = rxResource({
+  protected readonly siblings = rxResource({
     params: () => ({ projectId: this.item().projectId }),
-    stream: ({ params }) => this.api.list({ page: 1, pageSize: 100, filters: { projectId: params.projectId } }),
+    stream: ({ params }) => this.api.list({ page: 1, pageSize: LIST_LIMIT, filters: { projectId: params.projectId } }),
+  });
+
+  /** Hint shown when the project has more works than the parent list loads. */
+  protected readonly candidatesCapped = computed(() => {
+    const page = this.siblings.value();
+    return page && page.total > page.items.length ? `يُعرض أول ${pluralAr(page.items.length, WORK_ITEM_COUNT)} فقط من أعمال المشروع.` : '';
   });
 
   /** Same project, not self, and the candidate's type allows this item's type as a child. */

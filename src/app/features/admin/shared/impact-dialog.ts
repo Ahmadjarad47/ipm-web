@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, switchMap } from 'rxjs';
 import { ImpactInfo } from '@domain/work-items/work-item.models';
-import { DIALOG_DATA, DialogRef, DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_DATA, DIALOG_WIDTH, DialogRef, DialogService } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { Icon } from '@shared/ui/icon/icon';
 import { hasImpact, impactSummary, ImpactKind } from './impact';
@@ -107,7 +107,7 @@ export class ImpactPrompt {
               guidance: options.guidance ?? '',
               confirmText: options.confirmText,
             },
-            width: 'min(520px, calc(100vw - 32px))',
+            width: DIALOG_WIDTH.sm,
           })
           .afterClosed.pipe(map((r) => r === true)),
       ),
@@ -119,7 +119,7 @@ export class ImpactPrompt {
   conflicts(options: ConflictOptions): void {
     this.dialog.open<ImpactDialog, ImpactDialogData, true>(ImpactDialog, {
       data: { title: options.title, intro: options.intro, kind: 'type', impact: null, conflicts: options.entries, guidance: options.guidance, confirmText: '' },
-      width: 'min(520px, calc(100vw - 32px))',
+      width: DIALOG_WIDTH.sm,
     });
   }
 }

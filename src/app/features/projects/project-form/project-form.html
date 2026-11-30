@@ -14,20 +14,21 @@
   <form [id]="uid" [formGroup]="form" (ngSubmit)="submit()" novalidate class="form-grid">
     @if (!isEdit) {
       <div class="field">
-        <label [attr.for]="uid + '-code'">رمز المشروع <span class="req">*</span></label>
-        <input [id]="uid + '-code'" class="input ltr" formControlName="code" maxlength="10" autocomplete="off" (input)="upperCode($event)" />
+        <label [attr.for]="uid + '-code'">رمز المشروع <span class="req" aria-hidden="true">*</span></label>
+        <input [id]="uid + '-code'" class="input ltr" formControlName="code" maxlength="10" autocomplete="off" aria-required="true" [attr.aria-invalid]="showError('code')"
+          [attr.aria-describedby]="showError('code') ? uid + '-code-hint ' + uid + '-code-err' : uid + '-code-hint'" (input)="upperCode($event)" />
+        <span [id]="uid + '-code-hint'" class="hint">مثال: PRJ — يسبق أرقام الأعمال</span>
         @if (showError('code')) {
-          <span class="error" role="alert">{{ serverErrors()['code'] || 'حروف لاتينية كبيرة وأرقام (2–10) وتبدأ بحرف' }}</span>
-        } @else {
-          <span class="hint">مثال: PRJ — يسبق أرقام الأعمال</span>
+          <span [id]="uid + '-code-err'" class="error" role="alert">{{ serverErrors()['code'] || 'حروف لاتينية كبيرة وأرقام (2–10) وتبدأ بحرف' }}</span>
         }
       </div>
     }
     <div class="field" [class.span-2]="isEdit">
-      <label [attr.for]="uid + '-name'">اسم المشروع <span class="req">*</span></label>
-      <input [id]="uid + '-name'" class="input" formControlName="name" maxlength="120" />
+      <label [attr.for]="uid + '-name'">اسم المشروع <span class="req" aria-hidden="true">*</span></label>
+      <input [id]="uid + '-name'" class="input" formControlName="name" maxlength="120" aria-required="true" [attr.aria-invalid]="showError('name')"
+        [attr.aria-describedby]="showError('name') ? uid + '-name-err' : null" />
       @if (showError('name')) {
-        <span class="error" role="alert">{{ serverErrors()['name'] || 'الاسم مطلوب' }}</span>
+        <span [id]="uid + '-name-err'" class="error" role="alert">{{ serverErrors()['name'] || 'الاسم مطلوب' }}</span>
       }
     </div>
     <div class="field span-2">
@@ -35,15 +36,16 @@
       <textarea [id]="uid + '-desc'" class="textarea" formControlName="description"></textarea>
     </div>
     <div class="field">
-      <label [attr.for]="uid + '-owner'">المالك <span class="req">*</span></label>
-      <select [id]="uid + '-owner'" class="select" formControlName="ownerId">
+      <label [attr.for]="uid + '-owner'">المالك <span class="req" aria-hidden="true">*</span></label>
+      <select [id]="uid + '-owner'" class="select" formControlName="ownerId" aria-required="true" [attr.aria-invalid]="showError('ownerId')"
+        [attr.aria-describedby]="showError('ownerId') ? uid + '-owner-err' : null">
         <option value="" disabled>اختر المالك</option>
         @for (u of activeUsers(); track u.id) {
           <option [value]="u.id">{{ u.name }}</option>
         }
       </select>
       @if (showError('ownerId')) {
-        <span class="error" role="alert">{{ serverErrors()['ownerId'] || 'المالك مطلوب' }}</span>
+        <span [id]="uid + '-owner-err'" class="error" role="alert">{{ serverErrors()['ownerId'] || 'المالك مطلوب' }}</span>
       }
     </div>
     @if (!isEdit) {
@@ -72,21 +74,26 @@
       </div>
     }
     <div class="field">
-      <label [attr.for]="uid + '-start'">تاريخ البداية <span class="req">*</span></label>
-      <input [id]="uid + '-start'" type="date" class="input ltr" formControlName="startDate" (change)="onStart()" />
+      <label [attr.for]="uid + '-start'">تاريخ البداية <span class="req" aria-hidden="true">*</span></label>
+      <input [id]="uid + '-start'" type="date" class="input ltr" formControlName="startDate" aria-required="true" [attr.aria-invalid]="showError('startDate')"
+        [attr.aria-describedby]="showError('startDate') ? uid + '-start-err' : null" (change)="onStart()" />
       @if (showError('startDate')) {
-        <span class="error" role="alert">{{ serverErrors()['startDate'] || 'التاريخ مطلوب' }}</span>
+        <span [id]="uid + '-start-err'" class="error" role="alert">{{ serverErrors()['startDate'] || 'التاريخ مطلوب' }}</span>
       }
     </div>
     <div class="field">
-      <label [attr.for]="uid + '-end'">تاريخ النهاية <span class="req">*</span></label>
-      <input [id]="uid + '-end'" type="date" class="input ltr" formControlName="endDate" />
+      <label [attr.for]="uid + '-end'">تاريخ النهاية <span class="req" aria-hidden="true">*</span></label>
+      <input [id]="uid + '-end'" type="date" class="input ltr" formControlName="endDate" aria-required="true" [attr.aria-invalid]="endHasError()"
+        [attr.aria-describedby]="describeEnd()" />
+      @if (showEndHint()) {
+        <span [id]="uid + '-end-hint'" class="hint">تم ضبط تاريخ النهاية حسب القالب</span>
+      }
       @if (serverErrors()['endDate']) {
-        <span class="error" role="alert">{{ serverErrors()['endDate'] }}</span>
+        <span [id]="uid + '-end-err'" class="error" role="alert">{{ serverErrors()['endDate'] }}</span>
       } @else if (form.hasError('dateRange') && form.controls.endDate.touched) {
-        <span class="error" role="alert">تاريخ النهاية يجب ألا يسبق تاريخ البداية</span>
+        <span [id]="uid + '-end-err'" class="error" role="alert">تاريخ النهاية يجب ألا يسبق تاريخ البداية</span>
       } @else if (form.controls.endDate.invalid && form.controls.endDate.touched) {
-        <span class="error" role="alert">التاريخ مطلوب</span>
+        <span [id]="uid + '-end-err'" class="error" role="alert">التاريخ مطلوب</span>
       }
     </div>
   </form>
@@ -102,7 +109,7 @@
   }
   <ng-container dialog-actions>
     <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-    <button type="submit" [attr.form]="uid" class="btn btn--primary" [disabled]="saving()">
+    <button type="submit" [attr.form]="uid" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()">
       {{ saving() ? 'جارٍ الحفظ…' : isEdit ? 'حفظ التعديلات' : 'إنشاء المشروع' }}
     </button>
   </ng-container>

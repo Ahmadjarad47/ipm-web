@@ -10,12 +10,14 @@ import {
 } from '@core/preferences/preferences.store';
 import { RoleLookup, UserLookup } from '@domain/users/user.api';
 import { AppDatePipe } from '@shared/pipes/pipes';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { PageHeader } from '@shared/ui/page-header/page-header';
+import { ChangePasswordDialog } from './change-password-dialog';
 import { TelegramLinkCard } from './telegram-link-card';
 
 const NOTIFY_LABELS: readonly { readonly key: NotifyEvent; readonly label: string }[] = [
   { key: 'assignment', label: 'إسناد عمل إليّ' },
-  { key: 'mention', label: 'الإشارة إليّ في تعليق' },
+  { key: 'mention', label: 'إشارة إليّ في تعليق' },
   { key: 'approvalRequest', label: 'طلب موافقة بانتظاري' },
   { key: 'decision', label: 'قرار على طلب أرسلته' },
   { key: 'comment', label: 'تعليق جديد على عمل أتابعه' },
@@ -40,7 +42,7 @@ const THEMES: readonly { readonly value: ThemePreference; readonly label: string
         @if (auth.user(); as user) {
           <dl class="kv">
             <dt>الاسم</dt><dd>{{ user.name }}</dd>
-            <dt>البريد الإلكتروني</dt><dd class="ltr" dir="ltr">{{ user.email }}</dd>
+            <dt>البريد الإلكتروني</dt><dd><span class="ltr" dir="ltr">{{ user.email }}</span></dd>
             <dt>المسمى الوظيفي</dt><dd>{{ user.title || '—' }}</dd>
             <dt>الأدوار</dt><dd>{{ roles() || '—' }}</dd>
           </dl>
@@ -53,7 +55,13 @@ const THEMES: readonly { readonly value: ThemePreference; readonly label: string
         <dl class="kv">
           <dt>تنتهي في</dt><dd>{{ auth.session()?.expiresAt | appDate: true }}</dd>
         </dl>
-        <button type="button" class="btn btn--danger" (click)="auth.logout()">إنهاء الجلسة</button>
+        <button type="button" class="btn btn--outline" (click)="auth.logout()">تسجيل الخروج</button>
+      </section>
+
+      <section class="card card-body" aria-labelledby="pw-h">
+        <h2 id="pw-h" class="section-title">كلمة المرور</h2>
+        <p class="muted hint">اختر كلمة مرور جديدة تعرفها وحدك. تحتاج إلى كلمة المرور الحالية.</p>
+        <button type="button" class="btn btn--outline" (click)="changePassword()">تغيير كلمة المرور</button>
       </section>
 
       <app-telegram-link-card />
@@ -142,6 +150,7 @@ const THEMES: readonly { readonly value: ThemePreference; readonly label: string
 export class ProfilePage {
   protected readonly auth = inject(AuthService);
   protected readonly prefsStore = inject(PreferencesStore);
+  private readonly dialog = inject(DialogService);
   private readonly users = inject(UserLookup);
   private readonly roleLookup = inject(RoleLookup);
 
@@ -157,6 +166,10 @@ export class ProfilePage {
       .filter((n): n is string => !!n)
       .join('، ');
   });
+
+  protected changePassword(): void {
+    this.dialog.open<ChangePasswordDialog, void, true>(ChangePasswordDialog, { width: DIALOG_WIDTH.sm });
+  }
 
   protected setLanding(e: Event): void {
     this.prefsStore.update({ landingPage: (e.target as HTMLSelectElement).value });

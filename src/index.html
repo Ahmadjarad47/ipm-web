@@ -7,11 +7,97 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0b3d2e" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      // Apply the saved theme before first paint so the boot splash (and the app) never flash the wrong one.
+      try {
+        var t = localStorage.getItem('ipm.theme');
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <style>
+      /* Boot splash: shown until Angular bootstraps and replaces the <app-root> content. Self-contained
+         on purpose (it paints before the app stylesheet and design tokens are ready). */
+      .app-boot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        min-height: 100vh;
+        min-height: 100dvh;
+        background: #f5f4ef;
+        color: #1c1f1e;
+        font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+      }
+      .app-boot__logo {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        background: #b9a779;
+        color: #002623;
+        font-size: 32px;
+        font-weight: 700;
+        box-shadow: 0 0 0 6px rgb(185 167 121 / 22%);
+        animation: boot-pulse 1.6s ease-in-out infinite;
+      }
+      .app-boot__name {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      @keyframes boot-pulse {
+        50% {
+          opacity: 0.7;
+          transform: scale(0.96);
+        }
+      }
+      .app-boot__fail {
+        display: none;
+        margin: 0;
+        font-size: 14px;
+      }
+      .app-boot.is-failed .app-boot__fail {
+        display: block;
+      }
+      .app-boot.is-failed .app-boot__logo {
+        animation: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) .app-boot {
+          background: #0b1514;
+          color: #e8ece9;
+        }
+      }
+      :root[data-theme='dark'] .app-boot {
+        background: #0b1514;
+        color: #e8ece9;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .app-boot__logo {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div class="app-boot" role="status" aria-live="polite">
+        <span class="app-boot__logo" aria-hidden="true">م</span>
+        <p class="app-boot__name">نظام إدارة المشاريع الداخلي</p>
+        <p class="app-boot__fail">تعذّر تحميل التطبيق. أعد تحميل الصفحة.</p>
+      </div>
+    </app-root>
+    <script>
+      // If the app has not replaced the splash after 15 s, say so instead of spinning forever.
+      setTimeout(function () {
+        var boot = document.querySelector('.app-boot');
+        if (boot) boot.classList.add('is-failed');
+      }, 15000);
+    </script>
   </body>
 </html>

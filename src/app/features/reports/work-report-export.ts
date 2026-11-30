@@ -4,7 +4,8 @@ import { ProjectLookup } from '@domain/projects/project.api';
 import { WorkReportApi } from '@domain/reports/report.api';
 import { SettingsStore } from '@domain/settings/settings.api';
 import { UserLookup } from '@domain/users/user.api';
-import { todayIso } from './report-filters.model';
+import { pluralAr } from '@shared/util/plural-ar';
+import { formatIsoDate, todayIso } from './report-filters.model';
 import { RANGE_LABELS, rangeProblem, ReportRange, reportFileName, resolveRange } from './work-report.model';
 
 /**
@@ -21,7 +22,7 @@ import { RANGE_LABELS, rangeProblem, ReportRange, reportFileName, resolveRange }
       <div class="grid">
         <div class="field">
           <label for="wr-range">الفترة</label>
-          <select id="wr-range" class="select" (change)="range.set(asRange(val($event)))">
+          <select id="wr-range" class="select" (change)="range.set(asRange(val($event))); datesTouched.set(false)">
             @for (r of ranges; track r.key) {
               <option [value]="r.key" [selected]="r.key === range()">{{ r.label }}</option>
             }
@@ -30,11 +31,11 @@ import { RANGE_LABELS, rangeProblem, ReportRange, reportFileName, resolveRange }
         @if (range() === 'custom') {
           <div class="field">
             <label for="wr-from">من</label>
-            <input id="wr-from" type="date" class="input" dir="ltr" [value]="from()" [max]="to() || null" (change)="from.set(val($event))" />
+            <input id="wr-from" type="date" class="input" dir="ltr" [value]="from()" [max]="to() || null" (change)="from.set(val($event)); datesTouched.set(true)" />
           </div>
           <div class="field">
             <label for="wr-to">إلى</label>
-            <input id="wr-to" type="date" class="input" dir="ltr" [value]="to()" [min]="from() || null" (change)="to.set(val($event))" />
+            <input id="wr-to" type="date" class="input" dir="ltr" [value]="to()" [min]="from() || null" (change)="to.set(val($event)); datesTouched.set(true)" />
           </div>
         }
         <div class="field">
@@ -52,7 +53,7 @@ import { RANGE_LABELS, rangeProblem, ReportRange, reportFileName, resolveRange }
         <legend>المشاريع</legend>
         <label class="opt">
           <input type="checkbox" [checked]="allProjects()" (change)="toggleAll()" />
-          <span>كل مشاريعي</span>
+          <span>كل المشاريع المتاحة لي</span>
         </label>
         @if (!allProjects()) {
           <div class="list" role="group" aria-label="اختر المشاريع">
@@ -66,7 +67,9 @@ import { RANGE_LABELS, rangeProblem, ReportRange, reportFileName, resolveRange }
         }
       </fieldset>
 
-      @if (problem(); as p) {
+      @if (datesPending()) {
+        <p class="muted" role="status">حدّد تاريخ البداية والنهاية لتفعيل زر التنزيل.</p>
+      } @else if (problem(); as p) {
         <p class="err" role="alert">{{ p }}</p>
       } @else {
         <p class="muted" role="status">{{ summary() }}</p>
@@ -104,6 +107,8 @@ export class WorkReportExport {
   protected readonly allProjects = signal(true);
   protected readonly chosen = signal<ReadonlySet<string>>(new Set());
   protected readonly busy = signal(false);
+  /** A custom period is only reported as invalid once the user has touched its date fields. */
+  protected readonly datesTouched = signal(false);
 
   protected readonly projectOptions = computed(() => this.projects.items());
   private readonly today = computed(() => todayIso(this.settings.value().timeZone));
@@ -111,11 +116,13 @@ export class WorkReportExport {
 
   protected readonly problem = computed(() => rangeProblem(this.bounds()) ?? (!this.allProjects() && this.chosen().size === 0 ? 'اختر مشروعًا واحدًا على الأقل.' : null));
 
+  protected readonly datesPending = computed(() => this.range() === 'custom' && !this.datesTouched() && rangeProblem(this.bounds()) !== null);
+
   protected readonly summary = computed(() => {
     const { from, to } = this.bounds();
-    const scope = this.allProjects() ? 'كل مشاريعك' : `${this.chosen().size} مشروع`;
+    const scope = this.allProjects() ? 'كل المشاريع المتاحة لي' : pluralAr(this.chosen().size, { one: 'مشروع واحد', two: 'مشروعان', few: 'مشاريع', many: 'مشروعًا' });
     const who = this.person() ? ` · ${this.users.get(this.person())?.name ?? ''}` : '';
-    return `من ${from} إلى ${to} · ${scope}${who}`;
+    return `من ${formatIsoDate(from)} إلى ${formatIsoDate(to)} · ${scope}${who}`;
   });
 
   protected val(event: Event): string {

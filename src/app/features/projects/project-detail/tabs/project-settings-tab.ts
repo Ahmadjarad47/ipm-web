@@ -15,14 +15,16 @@ const OVERRIDE_HELP = 'اختر سير عمل مختلفًا لنوع معيّن
 
 let nextId = 0;
 
-/** FR-TYP-04: which work item types this project offers, and the default for new items. */
+/** Which work item types this project offers, and the default for new items. */
 @Component({
   selector: 'app-project-settings-tab',
   imports: [TypeChip, Badge, HelpTip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h3 class="section-title">أنواع الأعمال</h3>
+    <h2 class="section-title">أنواع الأعمال</h2>
     <p class="muted note">إلغاء إتاحة نوع يمنع إنشاء أعمال جديدة منه فقط؛ الأعمال الحالية تبقى قابلة للعرض والتقارير.</p>
+    <fieldset class="group">
+    <legend class="sr-only">الأنواع المتاحة في المشروع والنوع الافتراضي للأعمال الجديدة</legend>
     <ul class="types">
       @for (t of types(); track t.id) {
         <li>
@@ -33,32 +35,33 @@ let nextId = 0;
             <app-badge tone="neutral">معطّل</app-badge>
           }
           <label class="checkbox">
-            <input type="checkbox" [checked]="allowed().includes(t.id)" [disabled]="locked() || (!t.active && !originallyAllowed().includes(t.id))" (change)="toggle(t.id)" />
+            <input type="checkbox" [attr.aria-label]="'متاح في هذا المشروع: ' + t.name" [checked]="allowed().includes(t.id)" [disabled]="locked() || (!t.active && !originallyAllowed().includes(t.id))" (change)="toggle(t.id)" />
             متاح في هذا المشروع
           </label>
           <label class="checkbox">
-            <input type="radio" [name]="uid + '-default-type'" [checked]="defaultId() === t.id" [disabled]="locked() || !allowed().includes(t.id) || !t.active" (change)="defaultId.set(t.id)" />
+            <input type="radio" [attr.aria-label]="'النوع الافتراضي: ' + t.name" [name]="uid + '-default-type'" [checked]="defaultId() === t.id" [disabled]="locked() || !allowed().includes(t.id) || !t.active" (change)="defaultId.set(t.id)" />
             افتراضي
           </label>
         </li>
       }
     </ul>
+    </fieldset>
     @if (error(); as e) {
       <p class="error" role="alert">{{ e }}</p>
     }
     @if (!project().archived) {
       <div class="actions">
-        <button type="button" class="btn btn--primary" [disabled]="!canSave()" (click)="save()">حفظ</button>
+        <button type="button" class="btn btn--primary" [disabled]="!canSave()" [attr.aria-busy]="saving()" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ أنواع الأعمال' }}</button>
       </div>
     } @else {
       <p class="muted note">المشروع مؤرشف، الإعدادات للقراءة فقط.</p>
     }
 
-    <h3 class="section-title overrides-title">
+    <h2 class="section-title overrides-title">
       سير العمل لكل نوع
       <app-help-tip [text]="overrideHelp" />
-    </h3>
-    <p class="muted note">استثناء سير العمل (FR-WF-10) يخص هذا المشروع فقط ولا يغيّر سير العمل الافتراضي للنوع.</p>
+    </h2>
+    <p class="muted note">استثناء سير العمل يخص هذا المشروع فقط ولا يغيّر سير العمل الافتراضي للنوع.</p>
     <ul class="types">
       @for (t of allowedTypes(); track t.id) {
         <li>
@@ -96,11 +99,12 @@ let nextId = 0;
     }
     @if (canOverride()) {
       <div class="actions">
-        <button type="button" class="btn btn--primary" [disabled]="!overridesDirty() || savingOverrides()" (click)="saveOverrides()">حفظ سير العمل</button>
+        <button type="button" class="btn btn--primary" [disabled]="!overridesDirty() || savingOverrides()" [attr.aria-busy]="savingOverrides()" (click)="saveOverrides()">{{ savingOverrides() ? 'جارٍ الحفظ…' : 'حفظ سير العمل' }}</button>
       </div>
     }
   `,
   styles: `
+    .group { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
     .types { list-style: none; margin: 0; padding: 0; }
     .types li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--c-border); flex-wrap: wrap; }
     .note { margin: 0 0 var(--s-3); font-size: var(--fs-sm); }
@@ -143,7 +147,7 @@ export class ProjectSettingsTab {
   protected readonly overrides = linkedSignal<Readonly<Record<string, string>>>(() => this.project().workflowOverrides ?? {});
   protected readonly itemWorkflows = computed(() => this.workflows.items().filter((w) => w.scope === 'work-item'));
   protected readonly allowedTypes = computed(() => this.types().filter((t) => this.project().allowedTypeIds.includes(t.id)));
-  /** FR-WF-10: needs both `workflows.manage` and `project.workitemtypes.configure`. */
+  /** Needs both `workflows.manage` and `project.workitemtypes.configure`. */
   protected readonly canOverride = computed(
     () => !this.project().archived && this.auth.can('workflows.manage') && this.auth.can('project.workitemtypes.configure', this.project().id),
   );

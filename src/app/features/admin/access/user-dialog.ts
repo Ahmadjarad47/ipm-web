@@ -12,12 +12,14 @@ import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { Icon } from '@shared/ui/icon/icon';
+import { PASSWORD_HINT, passwordMessage } from '@shared/util/password-rules';
 import { ActiveToggle } from '../shared/active-toggle';
 import { AdminNotice } from '../shared/admin-notice';
+import { focusFirstInvalid } from '../shared/form-focus';
 
 const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'systemRoleIds', 'active'];
 
-/** Edit profile, manager, activation and system roles of a user; reset password (FR-AUTH-02). Own roles/activation are locked (§2.3). */
+/** Edit profile, manager, activation and system roles of a user; reset password. Own roles/activation are locked. */
 @Component({
   selector: 'app-user-dialog',
   imports: [ReactiveFormsModule, DialogShell, Avatar, ActiveToggle, AdminNotice, Icon],
@@ -35,9 +37,9 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 's
         }
 
         @if (formError(); as msg) {
-          <div class="alert" role="alert">
-            <app-icon name="alert" [size]="18" />
-            <div>
+          <div class="alert alert--danger" role="alert">
+            <app-icon class="alert__icon" name="alert" [size]="18" />
+            <div class="alert__text">
               <strong>{{ msg }}</strong>
               @for (e of extraErrors(); track e.key) {
                 <p>{{ e.message }}</p>
@@ -48,19 +50,19 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 's
 
         <form id="ud-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
           <div class="field">
-            <label for="ud-name">الاسم <span class="req">*</span></label>
-            <input id="ud-name" class="input" formControlName="name" [attr.aria-invalid]="bad('name')" />
-            @if (bad('name')) { <span class="error" role="alert">{{ serverErrors()['name'] ?? 'الاسم مطلوب.' }}</span> }
+            <label for="ud-name">الاسم <span class="req" aria-hidden="true">*</span></label>
+            <input id="ud-name" class="input" formControlName="name" aria-required="true" [attr.aria-invalid]="bad('name') ? 'true' : null" [attr.aria-describedby]="bad('name') ? 'ud-name-err' : null" />
+            @if (bad('name')) { <span id="ud-name-err" class="error-text" role="alert">{{ serverErrors()['name'] ?? 'الاسم مطلوب.' }}</span> }
           </div>
           <div class="field">
-            <label for="ud-email">البريد الإلكتروني <span class="req">*</span></label>
-            <input id="ud-email" class="input ltr" type="email" formControlName="email" [attr.aria-invalid]="bad('email')" />
-            @if (bad('email')) { <span class="error" role="alert">{{ serverErrors()['email'] ?? 'أدخل بريدًا إلكترونيًا صحيحًا.' }}</span> }
+            <label for="ud-email">البريد الإلكتروني <span class="req" aria-hidden="true">*</span></label>
+            <input id="ud-email" class="input ltr" type="email" formControlName="email" aria-required="true" [attr.aria-invalid]="bad('email') ? 'true' : null" [attr.aria-describedby]="bad('email') ? 'ud-email-err' : null" />
+            @if (bad('email')) { <span id="ud-email-err" class="error-text" role="alert">{{ serverErrors()['email'] ?? 'أدخل بريدًا إلكترونيًا صحيحًا.' }}</span> }
           </div>
           <div class="field">
             <label for="ud-title">المسمى الوظيفي</label>
-            <input id="ud-title" class="input" formControlName="title" [attr.aria-invalid]="bad('title')" />
-            @if (bad('title')) { <span class="error" role="alert">{{ serverErrors()['title'] ?? 'الحد الأقصى 100 حرف.' }}</span> }
+            <input id="ud-title" class="input" formControlName="title" [attr.aria-invalid]="bad('title') ? 'true' : null" [attr.aria-describedby]="bad('title') ? 'ud-title-err' : null" />
+            @if (bad('title')) { <span id="ud-title-err" class="error-text" role="alert">{{ serverErrors()['title'] ?? 'الحد الأقصى 100 حرف.' }}</span> }
           </div>
           <div class="field">
             <label for="ud-manager">المدير المباشر</label>
@@ -71,7 +73,7 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 's
               }
             </select>
             <span class="hint">يُستخدم لتحديد «المدير المباشر» في مسارات الموافقة.</span>
-            @if (serverErrors()['managerId']; as e) { <span class="error" role="alert">{{ e }}</span> }
+            @if (serverErrors()['managerId']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
           </div>
         </form>
 
@@ -79,7 +81,7 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 's
           <app-admin-notice tone="warning">
             الحساب مقفل مؤقتًا بسبب محاولات دخول فاشلة متكررة.
             @if (canAssign()) {
-              <button type="button" class="btn btn--outline" [disabled]="unlocking()" (click)="unlock()">
+              <button type="button" class="btn btn--outline" [disabled]="unlocking()" [attr.aria-busy]="unlocking() ? 'true' : null" (click)="unlock()">
                 <app-icon name="lock" [size]="16" /> {{ unlocking() ? 'جارٍ الفك…' : 'فك القفل الآن' }}
               </button>
             }
@@ -104,7 +106,7 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 's
           } @empty {
             <span class="muted">لا توجد أدوار نظام.</span>
           }
-          @if (serverErrors()['systemRoleIds']; as e) { <span class="error" role="alert">{{ e }}</span> }
+          @if (serverErrors()['systemRoleIds']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
         </fieldset>
 
         @if (canAssign()) {
@@ -115,32 +117,41 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 's
               <app-admin-notice tone="warning">تم تعيين كلمة المرور وإنهاء جميع جلسات هذا المستخدم. أرسلها له عبر قناة آمنة.</app-admin-notice>
             } @else {
               <div class="link-box">
-                <input class="input ltr" type="password" autocomplete="new-password" aria-label="كلمة المرور المؤقتة" placeholder="كلمة المرور المؤقتة" [value]="newPassword()" (input)="newPassword.set($any($event.target).value)" />
-                <button type="button" class="btn btn--outline" [disabled]="resetting() || newPassword().length < 8" (click)="reset()">
+                <div class="pw">
+                  <input id="ud-temp-pw" class="input ltr" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" aria-label="كلمة المرور المؤقتة" placeholder="كلمة المرور المؤقتة"
+                    [value]="newPassword()" [attr.aria-invalid]="passwordError() || resetError() ? 'true' : null" [attr.aria-describedby]="tempPasswordDescribedBy()"
+                    (input)="newPassword.set($any($event.target).value)" (blur)="passwordTouched.set(true)" />
+                  <button type="button" class="btn btn--ghost btn--sm pw__toggle" [attr.aria-pressed]="showPassword()" (click)="showPassword.set(!showPassword())">
+                    {{ showPassword() ? 'إخفاء' : 'إظهار' }}
+                  </button>
+                </div>
+                <button type="button" class="btn btn--outline" [disabled]="resetting()" [attr.aria-busy]="resetting() ? 'true' : null" (click)="reset()">
                   <app-icon name="lock" [size]="16" /> {{ resetting() ? 'جارٍ التعيين…' : 'تعيين كلمة المرور' }}
                 </button>
               </div>
+              <span id="ud-temp-pw-hint" class="hint">{{ passwordHint }}.</span>
+              @if (passwordError(); as e) { <span id="ud-temp-pw-err" class="error-text" role="alert">{{ e }}</span> }
             }
-            @if (resetError(); as e) { <p class="error" role="alert">{{ e }}</p> }
+            @if (resetError(); as e) { <p id="ud-temp-pw-reset-err" class="error-text" role="alert">{{ e }}</p> }
           </section>
         }
       </div>
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إغلاق</button>
-        <button type="submit" form="ud-form" class="btn btn--primary" [disabled]="!canAssign() || saving()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ' }}</button>
+        <button type="submit" form="ud-form" class="btn btn--primary" [disabled]="!canAssign() || saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
   styles: `
     .roles { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
     legend { padding-inline: var(--s-2); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
-    .alert { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); background: var(--c-danger-bg); color: var(--c-danger); font-size: var(--fs-sm); }
     .alert p { margin: var(--s-1) 0 0; }
     .reset { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
     .reset p { margin: 0; font-size: var(--fs-sm); }
     .link-box { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-    .link-box .input { flex: 1; min-width: min(100%, 220px); }
-    .error { color: var(--c-danger); font-size: var(--fs-sm); }
+    .pw { position: relative; flex: 1; min-width: min(100%, 220px); }
+    .pw .input { padding-inline-end: 64px; }
+    .pw__toggle { position: absolute; inset-block: 4px; inset-inline-end: 4px; height: auto; }
   `,
 })
 export class UserDialog {
@@ -178,6 +189,13 @@ export class UserDialog {
   protected readonly newPassword = signal('');
   protected readonly resetting = signal(false);
   protected readonly resetError = signal<string | null>(null);
+  protected readonly showPassword = signal(false);
+  protected readonly passwordTouched = signal(false);
+  protected readonly passwordHint = PASSWORD_HINT;
+  protected readonly passwordError = computed(() => (this.passwordTouched() ? passwordMessage(this.newPassword()) : null));
+  protected readonly tempPasswordDescribedBy = computed(() =>
+    ['ud-temp-pw-hint', this.passwordError() ? 'ud-temp-pw-err' : '', this.resetError() ? 'ud-temp-pw-reset-err' : ''].filter(Boolean).join(' '),
+  );
 
   protected readonly form = this.fb.group({
     name: this.fb.control(this.user.name, Validators.required),
@@ -215,6 +233,7 @@ export class UserDialog {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstInvalid('ud-form');
       return;
     }
     const v = this.form.getRawValue();
@@ -270,6 +289,11 @@ export class UserDialog {
   }
 
   protected reset(): void {
+    this.passwordTouched.set(true);
+    if (passwordMessage(this.newPassword())) {
+      document.getElementById('ud-temp-pw')?.focus();
+      return;
+    }
     this.confirm
       .confirm({
         title: 'إعادة تعيين كلمة المرور',
@@ -285,6 +309,8 @@ export class UserDialog {
             this.resetting.set(false);
             this.resetDone.set(true);
             this.newPassword.set('');
+            this.passwordTouched.set(false);
+            this.showPassword.set(false);
           },
           error: (e: unknown) => {
             this.resetting.set(false);

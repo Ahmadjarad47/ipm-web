@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-const PALETTE = ['#14614a', '#a9822c', '#2f6fb5', '#7c5cbf', '#b7791f', '#0f766e', '#9d4b6e'];
+const PALETTE = ['#14614a', '#8a6420', '#2f6fb5', '#7c5cbf', '#955f14', '#0f766e', '#9d4b6e'];
 
 function hash(text: string): number {
   let h = 0;
@@ -57,7 +57,7 @@ export class Avatar {
   styles: `
     :host { display: inline-flex; align-items: center; }
     :host > * + * { margin-inline-start: -8px; }
-    .more { display: inline-grid; place-items: center; border-radius: 50%; background: var(--c-neutral-bg); font-size: 11px; font-weight: 700; border: 2px solid var(--c-surface); }
+    .more { display: inline-grid; place-items: center; border-radius: 50%; background: var(--c-neutral-bg); font-size: var(--fs-xs); font-weight: 700; border: 2px solid var(--c-surface); }
     .muted { font-size: var(--fs-sm); }
   `,
 })

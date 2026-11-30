@@ -14,6 +14,7 @@ import { Icon } from '@shared/ui/icon/icon';
 import { ADMIN_HELP } from '../shared/admin-help';
 import { fieldErrors, splitErrors } from '../shared/api-errors';
 import { AdminNotice } from '../shared/admin-notice';
+import { focusFirstInvalid } from '../shared/form-focus';
 import {
   AllowedSet,
   allowedKey,
@@ -38,7 +39,7 @@ export interface RelationTypeDialogData {
 const LOCKED_KEYS = ['key', 'directed', 'acyclic'] as const;
 const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPairs'];
 
-/** Create / edit a relation type: names, direction, cycle rule and the allowed type pairs (FR-REL-04). */
+/** Create / edit a relation type: names, direction, cycle rule and the allowed type pairs. */
 @Component({
   selector: 'app-relation-type-dialog',
   imports: [ReactiveFormsModule, DialogShell, HelpTip, Icon, AdminNotice],
@@ -46,7 +47,6 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
   styleUrls: ['../shared/matrix.scss'],
   styles: `
     .lock { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-warning-bg); color: var(--c-warning); font-size: var(--fs-xs); font-weight: 700; }
-    .alert { margin: 0; padding: var(--s-3); border-radius: var(--r-sm); background: var(--c-danger-bg); color: var(--c-danger); font-size: var(--fs-sm); }
     .alert ul { margin: var(--s-1) 0 0; padding-inline-start: var(--s-5); }
     .flags { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); align-items: center; }
     .pairs { margin: 0; padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
@@ -54,7 +54,7 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
   `,
   template: `
     <app-dialog-shell [title]="relation ? 'تعديل نوع الرابط' : 'نوع رابط جديد'" subtitle="يمنع تعطيل نوع الرابط إنشاء روابط جديدة منه فقط.">
-      <form id="rel-form" [formGroup]="form" (ngSubmit)="save()" class="stack">
+      <form id="rel-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
         @if (locked()) {
           <app-admin-notice tone="warning">
             <span class="lock"><app-icon name="lock" [size]="13" /> مقفل بعد الاستخدام</span>
@@ -64,23 +64,26 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
 
         <div class="form-grid">
           <div class="field">
-            <label for="r-key">المفتاح الداخلي <span class="req">*</span></label>
-            <input id="r-key" class="input ltr" formControlName="key" autocomplete="off" placeholder="blocks" [attr.aria-invalid]="keyError() ? 'true' : null" />
-            <span class="hint">{{ relation ? 'المفتاح ثابت ولا يتغير.' : 'حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2–31). لا يتغير بعد الإنشاء.' }}</span>
-            @if (keyError(); as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            <label for="r-key">المفتاح الداخلي <span class="req" aria-hidden="true">*</span></label>
+            <input id="r-key" class="input ltr" formControlName="key" autocomplete="off" placeholder="blocks" aria-required="true"
+              [attr.aria-invalid]="keyError() ? 'true' : null" [attr.aria-describedby]="keyError() ? 'r-key-hint r-key-err' : 'r-key-hint'" />
+            <span id="r-key-hint" class="hint">{{ relation ? 'المفتاح ثابت ولا يتغير.' : 'حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2–31). لا يتغير بعد الإنشاء.' }}</span>
+            @if (keyError(); as msg) { <span id="r-key-err" class="error-text" role="alert">{{ msg }}</span> }
           </div>
           <div class="field">
-            <label for="r-name">الاسم <span class="req">*</span></label>
-            <input id="r-name" class="input" formControlName="name" [attr.aria-invalid]="srv()['name'] ? 'true' : null" />
-            @if (form.controls.name.touched && form.controls.name.invalid) { <span class="error">الاسم مطلوب.</span> }
-            @if (srv()['name']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            <label for="r-name">الاسم <span class="req" aria-hidden="true">*</span></label>
+            <input id="r-name" class="input" formControlName="name" aria-required="true"
+              [attr.aria-invalid]="srv()['name'] || (form.controls.name.touched && form.controls.name.invalid) ? 'true' : null" [attr.aria-describedby]="form.controls.name.touched && form.controls.name.invalid ? 'r-name-err' : null" />
+            @if (form.controls.name.touched && form.controls.name.invalid) { <span id="r-name-err" class="error-text" role="alert">الاسم مطلوب.</span> }
+            @if (srv()['name']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
           </div>
           <div class="field">
-            <label for="r-inv">الاسم العكسي <span class="req">*</span></label>
-            <input id="r-inv" class="input" formControlName="inverseName" [attr.aria-invalid]="srv()['inverseName'] ? 'true' : null" />
+            <label for="r-inv">الاسم العكسي <span class="req" aria-hidden="true">*</span></label>
+            <input id="r-inv" class="input" formControlName="inverseName" aria-required="true"
+              [attr.aria-invalid]="srv()['inverseName'] || (!symmetric() && form.controls.inverseName.touched && form.controls.inverseName.invalid) ? 'true' : null" />
             <span class="hint">{{ symmetric() ? 'الرابط متماثل: يطابق الاسم العكسي الاسمَ تلقائيًا.' : 'يظهر من جهة العمل الهدف.' }}</span>
-            @if (!symmetric() && form.controls.inverseName.touched && form.controls.inverseName.invalid) { <span class="error">الاسم العكسي مطلوب.</span> }
-            @if (srv()['inverseName']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            @if (!symmetric() && form.controls.inverseName.touched && form.controls.inverseName.invalid) { <span class="error-text" role="alert">الاسم العكسي مطلوب.</span> }
+            @if (srv()['inverseName']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
           </div>
           <div class="field flags">
             <label class="checkbox">
@@ -93,8 +96,8 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
             <app-help-tip [text]="acyclicHelp" />
             @if (locked()) { <span class="lock"><app-icon name="lock" [size]="13" /> مقفل</span> }
             @if (symmetric()) { <span class="hint">{{ symmetricHelp }}</span> }
-            @if (srv()['directed']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
-            @if (srv()['acyclic']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            @if (srv()['directed']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
+            @if (srv()['acyclic']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
           </div>
         </div>
 
@@ -132,24 +135,27 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
               </table>
             </div>
           }
-          @if (pairsError(); as msg) { <p class="error" role="alert">{{ msg }}</p> }
-          @if (srv()['allowedPairs']; as msg) { <p class="error" role="alert">{{ msg }}</p> }
+          @if (pairsError(); as msg) { <p class="error-text" role="alert">{{ msg }}</p> }
+          @if (srv()['allowedPairs']; as msg) { <p class="error-text" role="alert">{{ msg }}</p> }
         </fieldset>
 
         @if (serverMessage() || rest().length) {
-          <div class="alert" role="alert">
-            @if (serverMessage(); as m) { <strong>{{ m }}</strong> }
-            @if (rest().length) {
-              <ul>
-                @for (e of rest(); track e[0]) { <li><span class="ltr">{{ e[0] }}</span>: {{ e[1] }}</li> }
-              </ul>
-            }
+          <div class="alert alert--danger" role="alert">
+            <app-icon class="alert__icon" name="alert" [size]="18" />
+            <div class="alert__text">
+              @if (serverMessage(); as m) { <strong>{{ m }}</strong> }
+              @if (rest().length) {
+                <ul>
+                  @for (e of rest(); track e[0]) { <li><span class="ltr">{{ e[0] }}</span>: {{ e[1] }}</li> }
+                </ul>
+              }
+            </div>
           </div>
         }
       </form>
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="rel-form" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'جارٍ الحفظ…' : relation ? 'حفظ' : 'إنشاء نوع الرابط' }}</button>
+        <button type="submit" form="rel-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : relation ? 'حفظ' : 'إنشاء نوع الرابط' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -198,7 +204,8 @@ export class RelationTypeDialog {
     const server = this.srv()['key'];
     if (server) return server;
     const c = this.form.controls.key;
-    return !this.relation && this.submitted() && c.invalid ? 'مفتاح غير صالح: حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2–31).' : null;
+    if (this.relation || !this.submitted() || c.valid) return null;
+    return c.hasError('required') ? 'المفتاح الداخلي مطلوب.' : 'مفتاح غير صالح: حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2–31).';
   });
 
   constructor() {
@@ -234,6 +241,7 @@ export class RelationTypeDialog {
     this.submitted.set(true);
     if (this.form.invalid || allowedPairsError(this.anyType(), this.selected())) {
       this.form.markAllAsTouched();
+      focusFirstInvalid('rel-form');
       return;
     }
     const v = this.form.getRawValue();

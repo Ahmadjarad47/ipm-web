@@ -22,7 +22,7 @@ import { Icon } from '@shared/ui/icon/icon';
 import { KpiCard } from '@shared/ui/kpi-card/kpi-card';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { fetchAllPages } from './fetch-all-pages';
-import { dayNumber, downloadCsv, isClosedCategory, PERIOD_LABELS, ReportFilters, resolvePeriod, todayIso } from './report-filters.model';
+import { dayNumber, downloadCsv, formatIsoDate, isClosedCategory, PERIOD_LABELS, ReportFilters, resolvePeriod, todayIso } from './report-filters.model';
 
 const PAGE_SIZE = 100;
 
@@ -38,7 +38,7 @@ const HELP_ALL_ITEMS = 'كل الأعمال: تشمل الأعمال الأب و
 const HELP_LEAF_ITEMS = 'الأعمال الطرفية: أعمال دون أبناء، مع استبعاد الملغاة. منها تُحسب نسبة الإنجاز حتى لا يُحتسب الأب وأبناؤه مرتين.';
 const HELP_DEPENDENCY = 'محجوب: عمل مفتوح يحجبه رابط من عمل لم يكتمل. حاجب: عمل مفتوح يحجب غيره. النسبة: الأعمال ذات اعتمادية مفتوحة ÷ أعمال النطاق.';
 
-/** KPI report (SRS §6.3, FR-UI-08): metrics, distribution by stable category, per-project progress, overdue items, export. */
+/** KPI report: metrics, distribution by stable category, per-project progress, overdue items, export. */
 @Component({
   selector: 'app-kpi-report',
   imports: [RouterLink, KpiCard, EmptyState, ErrorState, HelpTip, Skeleton, Icon, StatusBadge, TypeChip, AvatarStack, AppDatePipe, UserNamesPipe],
@@ -104,9 +104,10 @@ export class KpiReport {
   protected readonly summary = computed(() => {
     const f = this.filters();
     const { from, to } = resolvePeriod(f, this.today());
-    const period = f.period === 'all' ? PERIOD_LABELS.all : from || to ? `${PERIOD_LABELS[f.period]} (${from ?? '…'} → ${to ?? '…'})` : PERIOD_LABELS[f.period];
+    const range = from && to ? `من ${formatIsoDate(from)} إلى ${formatIsoDate(to)}` : from ? `من ${formatIsoDate(from)}` : to ? `حتى ${formatIsoDate(to)}` : '';
+    const period = f.period === 'all' || !range ? PERIOD_LABELS[f.period] : `${PERIOD_LABELS[f.period]} (${range})`;
     return [
-      { label: 'المشروع', value: f.projectId ? (this.projects.get(f.projectId)?.name ?? '—') : 'كل المشاريع' },
+      { label: 'المشروع', value: f.projectId ? (this.projects.get(f.projectId)?.name ?? '—') : 'كل المشاريع المتاحة لي' },
       { label: 'الفترة', value: period },
       { label: 'فئة الحالة', value: f.category ? STATUS_CATEGORY_LABELS[f.category] : 'كل الفئات' },
       { label: 'المكلّف', value: f.assigneeId ? this.users.nameOf(f.assigneeId) : 'الجميع' },
@@ -221,7 +222,7 @@ export class KpiReport {
       ['النوع (الأعمال الطرفية)', ...this.categories.map((c) => c.label), 'منجز', 'الإجمالي'],
       ...this.typeRows().map((t) => [t.name, ...t.cells, t.done, t.total]),
       [],
-      ['الرمز', 'المشروع', 'الحالة', 'التقدم %', 'أعمال منجزة', 'أعمال محسوبة', 'متأخرة'],
+      ['الرمز', 'المشروع', 'الحالة', 'التقدّم %', 'أعمال منجزة', 'أعمال محسوبة', 'متأخرة'],
       ...this.projectRows().map((p) => [
         p.code, p.name, this.statuses.get(p.statusId)?.name ?? '—',
         p.progress.percent ?? 'لا توجد بيانات', p.progress.doneLeaves, p.progress.countedLeaves, p.overdueCount,

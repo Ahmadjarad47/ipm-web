@@ -5,7 +5,7 @@ import { RelationTypeLookup, RelationTypesApi, WorkItemTypeLookup } from '@domai
 import { RelationType } from '@domain/work-items/work-item.models';
 import { Badge } from '@shared/ui/badge/badge';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { HelpTip } from '@shared/ui/help-tip/help-tip';
 import { Icon } from '@shared/ui/icon/icon';
@@ -114,7 +114,7 @@ export class RelationTypesSection {
         locked: !!relation && this.lockedIds().has(relation.id),
         onLocked: () => relation && this.lockedIds.update((ids) => new Set(ids).add(relation.id)),
       },
-      width: 'min(760px, calc(100vw - 32px))',
+      width: DIALOG_WIDTH.lg,
     });
   }
 

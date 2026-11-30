@@ -19,7 +19,7 @@ describe('OfflineBanner', () => {
 
     window.dispatchEvent(new Event('online'));
     fixture.detectChanges();
-    expect(el.querySelector('[role="status"]')?.textContent).toContain('تم استعادة الاتصال');
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('تمت استعادة الاتصال');
 
     vi.advanceTimersByTime(3100);
     fixture.detectChanges();

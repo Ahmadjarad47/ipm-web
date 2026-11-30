@@ -73,9 +73,9 @@ const OPEN = (category: string | undefined) => category !== 'done' && category !
     </div>
 
     @if (graph().nodes.length) {
-      <div class="canvas" tabindex="0" aria-label="مخطط العلاقات — قابل للتمرير">
+      <div class="canvas" tabindex="0" role="region" aria-label="مخطط العلاقات — قابل للتمرير">
         <svg [attr.viewBox]="'0 0 ' + graph().width + ' ' + graph().height" [attr.width]="graph().width" [attr.height]="graph().height"
-          role="img" [attr.aria-label]="summary()">
+          role="group" [attr.aria-label]="summary()">
           <defs>
             <marker id="dg-arrow-blocks" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--c-danger)" /></marker>
             <marker id="dg-arrow-duplicates" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--c-gold-600)" /></marker>
@@ -147,17 +147,17 @@ const OPEN = (category: string | undefined) => category !== 'done' && category !
     .edge--other { stroke: var(--c-muted); }
     .dim { opacity: .18; }
     .node { cursor: pointer; outline: none; transition: opacity .15s; }
-    .box { fill: var(--c-surface); stroke: var(--c-border-strong); stroke-width: 1; filter: drop-shadow(0 1px 2px rgb(16 40 30 / 8%)); }
+    .box { fill: var(--c-surface); stroke: var(--c-border-strong); stroke-width: 1; filter: drop-shadow(0 1px 2px var(--c-shadow-soft)); }
     .node:hover .box, .node:focus-visible .box { stroke: var(--c-emerald-600); stroke-width: 2; }
     .node:focus-visible .box { stroke-width: 3; }
     .node.focus .box { stroke: var(--c-gold-500); stroke-width: 2.5; fill: var(--c-gold-100); }
     .node.blocked .box { stroke: var(--c-warning); stroke-dasharray: 5 3; }
     text { font-family: var(--font); }
-    .ref { font-family: 'IBM Plex Mono', Consolas, monospace; font-size: 11px; fill: var(--c-muted); }
-    .type { font-size: 11px; font-weight: 700; }
+    .ref { font-family: var(--font-mono); font-size: var(--fs-xs); fill: var(--c-muted); }
+    .type { font-size: var(--fs-xs); font-weight: 700; }
     .title { font-size: 13px; font-weight: 600; fill: var(--c-text); }
-    .status { font-size: 11px; fill: var(--c-text-2); }
-    .blocked-tag { font-size: 11px; font-weight: 700; fill: var(--c-warning); }
+    .status { font-size: var(--fs-xs); fill: var(--c-text-2); }
+    .blocked-tag { font-size: var(--fs-xs); font-weight: 700; fill: var(--c-warning); }
     .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-4); font-size: var(--fs-xs); color: var(--c-text-2); }
     .legend li { display: inline-flex; align-items: center; gap: 6px; }
     .ln { width: 26px; border-top: 2px solid; }

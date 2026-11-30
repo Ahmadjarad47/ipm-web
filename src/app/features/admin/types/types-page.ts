@@ -6,7 +6,7 @@ import { WorkItemTypeLookup, WorkItemTypesApi } from '@domain/work-items/work-it
 import { WorkItemType } from '@domain/work-items/work-item.models';
 import { WorkflowLookup } from '@domain/workflow/workflow.api';
 import { TypeChip } from '@shared/domain-ui/domain-ui';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
@@ -32,9 +32,11 @@ type TypesTab = 'types' | 'hierarchy' | 'relations';
   styleUrl: '../shared/admin-table.scss',
   template: `
     <app-page-header title="أنواع الأعمال" subtitle="عرّف أنواع الأعمال وحقولها الإضافية وسير عملها دون تعديل الكود.">
-      <button type="button" class="btn btn--primary" [disabled]="!canManage()" (click)="open(null)">
-        <app-icon name="plus" [size]="16" /> نوع جديد
-      </button>
+      @if (tab() === 'types') {
+        <button type="button" class="btn btn--primary" [disabled]="!canManage()" (click)="open(null)">
+          <app-icon name="plus" [size]="16" /> نوع جديد
+        </button>
+      }
     </app-page-header>
 
     <app-tabs [tabs]="tabItems()" [(active)]="tab" />
@@ -42,7 +44,7 @@ type TypesTab = 'types' | 'hierarchy' | 'relations';
     <div class="stack panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
       @switch (tab()) {
         @case ('types') {
-          <app-admin-notice>الأنواع لا تُحذف بل تُعطَّل (FR-TYP-09)؛ المفتاح الداخلي ثابت، وتغيير الاسم لا يُعيد كتابة السجل التاريخي.</app-admin-notice>
+          <app-admin-notice>الأنواع لا تُحذف بل تُعطَّل؛ المفتاح الداخلي ثابت، وتغيير الاسم لا يُعيد كتابة السجل التاريخي.</app-admin-notice>
 
           <section class="card" aria-label="قائمة أنواع الأعمال">
             @if (types.isLoading() && !types.hasValue()) {
@@ -150,7 +152,7 @@ export class TypesPage implements HasUnsavedChanges {
 
   protected open(type: WorkItemType | null): void {
     this.dialog
-      .open<TypeFormDialog, TypeFormData, WorkItemType>(TypeFormDialog, { data: { type }, width: 'min(860px, calc(100vw - 32px))' })
+      .open<TypeFormDialog, TypeFormData, WorkItemType>(TypeFormDialog, { data: { type }, width: DIALOG_WIDTH.lg })
       .afterClosed.subscribe(() => {
         this.types.reload();
       });
@@ -161,7 +163,7 @@ export class TypesPage implements HasUnsavedChanges {
       this.persist(type, true);
       return;
     }
-    // FR-TYP-09: show who is affected before switching a type off.
+    // Show who is affected before switching a type off.
     this.impact
       .confirm({
         title: 'تعطيل نوع العمل',

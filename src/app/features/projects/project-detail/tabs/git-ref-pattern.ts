@@ -9,14 +9,14 @@ import { effectivePattern, testRefPattern } from './git-logic';
 
 let nextId = 0;
 
-/** FR-GIT-03: the project's work item reference pattern with a live tester. Shown to `git.manage` holders. */
+/** The project's work item reference pattern with a live tester. Shown to `git.manage` holders. */
 @Component({
   selector: 'app-git-ref-pattern',
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card card-body" [attr.aria-labelledby]="uid + '-title'">
-      <h3 class="section-title" [id]="uid + '-title'">نمط رمز العمل في Git</h3>
+      <h2 class="section-title" [id]="uid + '-title'">نمط رمز العمل في Git</h2>
       <p class="muted">يُربط كل إيداع أو فرع أو طلب دمج برمز العمل الذي يطابق هذا النمط (مجموعة التقاط واحدة).</p>
       <div class="field">
         <label [attr.for]="uid + '-pattern'">النمط (تعبير نمطي)</label>

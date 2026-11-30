@@ -17,6 +17,7 @@
   transition: border-color 0.15s, opacity 0.15s;
 
   &.drop-ok { border-color: var(--c-emerald-500); background: var(--c-emerald-50); }
+  &.drop-approval { border-color: var(--c-gold-500); background: var(--c-gold-100); }
   &.drop-no { opacity: 0.5; }
 }
 
@@ -40,13 +41,14 @@
   border-radius: var(--r-md);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  cursor: grab;
+
+  &[draggable='true'] { cursor: grab; }
 
   &.busy { opacity: 0.6; pointer-events: none; }
   &.is-dragging { opacity: 0.4; }
   .ref { font-size: var(--fs-xs); color: var(--c-muted); font-weight: 600; }
   .title { font-weight: 600; color: var(--c-text); }
-  .due { font-size: var(--fs-xs); color: var(--c-muted); &.late { color: var(--c-danger); font-weight: 700; } }
+  .due { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--fs-xs); color: var(--c-muted); &.late { color: var(--c-danger); font-weight: 700; } }
   .cfield { font-size: var(--fs-xs); }
   .kebab { min-inline-size: 28px; min-block-size: 28px; padding: 0; }
   .row { display: flex; align-items: center; gap: var(--s-2); }
@@ -54,6 +56,12 @@
 }
 
 .none { text-align: center; padding: var(--s-3); }
+
+.stale { margin: var(--s-4) var(--s-4) 0; align-items: center; }
+
+// Moving cards by drag needs a mouse; on touch screens point people to the ⋮ menu.
+.touch-hint { display: none; margin: var(--s-3) var(--s-4) 0; font-size: var(--fs-sm); }
+@media (pointer: coarse) { .touch-hint { display: block; } }
 
 
 @media (max-width: 768px) {

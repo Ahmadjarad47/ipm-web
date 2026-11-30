@@ -13,7 +13,7 @@ interface ChangeView {
   readonly rows: readonly DiffRow[];
 }
 
-/** Read-only event details: side-by-side diff of every change and tamper-evidence metadata. No edit or delete (FR-AUD-04). */
+/** Read-only event details: side-by-side diff of every change and tamper-evidence metadata. No edit or delete. */
 @Component({
   selector: 'app-audit-event-dialog',
   imports: [DialogShell, AppDatePipe, UserNamePipe],
@@ -22,7 +22,7 @@ interface ChangeView {
     <app-dialog-shell title="تفاصيل الحدث" [subtitle]="actionLabel">
       <dl class="kv">
         <dt>الوقت</dt><dd>{{ event.at | appDate: true }}</dd>
-        <dt>المنفّذ</dt><dd>{{ event.actorId | userName }}</dd>
+        <dt>المستخدم</dt><dd>{{ event.actorId | userName }}</dd>
         <dt>الموضوع</dt><dd>{{ event.subjectLabel }} ({{ subjectType }})</dd>
         <dt>المصدر</dt><dd>{{ source }}</dd>
         <dt>معرّف الارتباط</dt>
@@ -30,7 +30,7 @@ interface ChangeView {
           <span class="ltr muted code">{{ event.correlationId }}</span>
           <button type="button" class="btn btn--ghost btn--sm" (click)="copy(event.correlationId, 'معرّف الارتباط')">نسخ</button>
         </dd>
-        <dt>البصمة (Hash)</dt>
+        <dt>البصمة</dt>
         <dd class="copyable">
           <span class="ltr muted code" [title]="event.hash">{{ short(event.hash) }}</span>
           <button type="button" class="btn btn--ghost btn--sm" (click)="copy(event.hash, 'البصمة')">نسخ</button>
@@ -54,8 +54,8 @@ interface ChangeView {
             <div class="diff-head" role="row"><span role="columnheader">قبل</span><span role="columnheader">بعد</span></div>
             @for (r of c.rows; track $index) {
               <div class="diff-row" role="row">
-                <pre role="cell" class="cell" [class.cell--del]="r.kind === 'removed' || r.kind === 'changed'" [class.cell--empty]="r.left === null">{{ r.left ?? '' }}</pre>
-                <pre role="cell" class="cell" [class.cell--add]="r.kind === 'added' || r.kind === 'changed'" [class.cell--empty]="r.right === null">{{ r.right ?? '' }}</pre>
+                <pre role="cell" class="cell" [class.cell--del]="r.kind === 'removed' || r.kind === 'changed'" [class.cell--empty]="r.left === null">@if (r.left !== null && (r.kind === 'removed' || r.kind === 'changed')) {<span class="mark" aria-hidden="true">−&nbsp;</span><span class="sr-only">محذوف: </span>}{{ r.left ?? '' }}</pre>
+                <pre role="cell" class="cell" [class.cell--add]="r.kind === 'added' || r.kind === 'changed'" [class.cell--empty]="r.right === null">@if (r.right !== null && (r.kind === 'added' || r.kind === 'changed')) {<span class="mark" aria-hidden="true">+&nbsp;</span><span class="sr-only">مضاف: </span>}{{ r.right ?? '' }}</pre>
               </div>
             } @empty {
               <p class="muted pad">لا قيمة قبل أو بعد.</p>
@@ -88,6 +88,7 @@ interface ChangeView {
     .cell--del { background: var(--c-danger-bg); color: var(--c-danger); }
     .cell--add { background: var(--c-success-bg); color: var(--c-success); }
     .cell--empty { background: var(--c-surface-2); }
+    .mark { font-weight: 700; }
     .pad { padding: var(--s-2); margin: 0; }
     .raw { max-height: 200px; overflow: auto; margin: 0; padding: var(--s-3); border-radius: 8px; background: var(--c-surface-2); font-size: var(--fs-xs); white-space: pre-wrap; }
   `,

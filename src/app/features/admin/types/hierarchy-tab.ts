@@ -15,7 +15,7 @@ import { AdminNotice } from '../shared/admin-notice';
 import { errorEntries } from '../shared/api-errors';
 import { diffSets, PairSet, pairsToSet, sameSet, setToPairs, toggleCell, pairKey } from './hierarchy-matrix';
 
-/** Parent × child matrix of allowed hierarchy rules; saved as the full pair list (FR-REL-01). */
+/** Parent × child matrix of allowed hierarchy rules; saved as the full pair list. */
 @Component({
   selector: 'app-hierarchy-tab',
   imports: [AdminNotice, EmptyState, ErrorState, HelpTip, Icon, Skeleton],
@@ -74,8 +74,8 @@ import { diffSets, PairSet, pairsToSet, sameSet, setToPairs, toggleCell, pairKey
           </div>
 
           <ul class="legend" aria-label="دليل الألوان">
-            <li>☑ مسموح أن يكون الابن (العمود) تحت الأب (الصف)</li>
-            <li>☐ غير مسموح</li>
+            <li><span class="leg-box on" aria-hidden="true"><app-icon name="check" [size]="12" /></span> مسموح أن يكون الابن (العمود) تحت الأب (الصف)</li>
+            <li><span class="leg-box" aria-hidden="true"></span> غير مسموح</li>
             <li>لا يُسمح بالحلقات ولا بنقل عمل تحت أحد أبنائه.</li>
           </ul>
 
@@ -93,7 +93,7 @@ import { diffSets, PairSet, pairsToSet, sameSet, setToPairs, toggleCell, pairKey
             <span class="muted">تغييرات غير محفوظة: {{ diff().added }} قاعدة مضافة، {{ diff().removed }} قاعدة محذوفة.</span>
             <span class="spacer"></span>
             <button type="button" class="btn btn--outline" [disabled]="saving()" (click)="undo()"><app-icon name="refresh" [size]="14" /> تراجع</button>
-            <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ القواعد' }}</button>
+            <button type="button" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ القواعد' }}</button>
           </div>
         }
       </div>

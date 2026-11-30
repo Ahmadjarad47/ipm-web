@@ -19,7 +19,7 @@
 }
 
 .lbl {
-  flex: 0 0 280px;
+  flex: 0 0 clamp(120px, 38vw, 280px);
   position: sticky;
   inset-inline-start: 0;
   z-index: 2;
@@ -71,6 +71,7 @@
   opacity: 0.9;
   box-sizing: border-box;
   &--project { top: 12px; height: 14px; opacity: 0.6; }
+  &::before { content: ''; position: absolute; inset-block: -3px; inset-inline: -4px; }
   &:hover { opacity: 1; box-shadow: var(--shadow-md); }
   &:focus-visible { outline: 3px solid var(--c-gold-500); outline-offset: 2px; opacity: 1; }
   &.overdue { outline: 2px solid var(--c-danger); outline-offset: 1px; }
@@ -84,6 +85,7 @@
   margin-inline-start: 1px;
   transform: rotate(45deg);
   border-radius: 2px;
+  &::before { content: ''; position: absolute; inset: -5px; }
   &:hover { box-shadow: var(--shadow-md); }
   &:focus-visible { outline: 3px solid var(--c-gold-500); outline-offset: 2px; }
   &.overdue { outline: 2px solid var(--c-danger); outline-offset: 1px; }
@@ -136,11 +138,31 @@
   border-radius: var(--r-sm);
   background: var(--c-surface);
   color: var(--c-text-2);
-  font-weight: 700;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
   cursor: pointer;
   &:focus-visible { outline: 2px solid var(--c-emerald-600); outline-offset: 1px; }
+  &::before { content: ''; position: absolute; inset: -4px; }
+  app-icon { transition: transform 0.15s var(--ease); }
+  // Collapsed chevron points toward the inline-end side where the hidden rows would continue (left in RTL).
+  &.collapsed app-icon { transform: rotate(90deg); }
 }
+:host-context([dir='ltr']) .toggle.collapsed app-icon { transform: rotate(-90deg); }
+
+// Touch targets: 44px hit areas on coarse pointers without changing the drawn size.
+@media (pointer: coarse) {
+  .bar::before { inset-block: -13px; inset-inline: -8px; }
+  .diamond::before { inset: -15px; }
+  .toggle::before { inset: -10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle app-icon { transition: none; }
+}
+
+.more-hint { margin: 0; }
 
 .tip {
   position: fixed;
@@ -152,7 +174,7 @@
   padding: var(--s-2) var(--s-3);
   border-radius: var(--r-sm);
   background: var(--c-ink-2);
-  color: #fff;
+  color: var(--c-on-primary);
   font-size: var(--fs-sm);
   line-height: 1.6;
   box-shadow: var(--shadow-lg);

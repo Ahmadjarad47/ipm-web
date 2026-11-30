@@ -10,7 +10,9 @@ import { SettingsStore } from '@domain/settings/settings.api';
 import { RelativeTimePipe, UserNamePipe } from '@shared/pipes/pipes';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
+import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
+import { Skeleton } from '@shared/ui/skeleton/skeleton';
 
 interface UploadState {
   readonly key: string;
@@ -27,7 +29,7 @@ interface UploadState {
  */
 @Component({
   selector: 'app-attachments-panel',
-  imports: [Icon, EmptyState, RelativeTimePipe, UserNamePipe],
+  imports: [Icon, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (canUpload()) {
@@ -49,7 +51,7 @@ interface UploadState {
               <span class="err">{{ u.error }}</span>
               <button type="button" class="btn btn--ghost btn--icon btn--sm" (click)="dismiss(u.key)" aria-label="إخفاء"><app-icon name="close" [size]="14" /></button>
             } @else {
-              <span class="bar" role="progressbar" [attr.aria-valuenow]="u.progress" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="u.progress"></span></span>
+              <span class="bar" role="progressbar" [attr.aria-label]="'جارٍ رفع ' + u.name" [attr.aria-valuenow]="u.progress" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="u.progress"></span></span>
             }
           </li>
         }
@@ -57,9 +59,9 @@ interface UploadState {
     }
 
     @if (files.error()) {
-      <app-empty-state icon="alert" title="تعذّر تحميل المرفقات">
-        <button type="button" class="btn btn--outline btn--sm" (click)="files.reload()">إعادة المحاولة</button>
-      </app-empty-state>
+      <app-error-state title="تعذّر تحميل المرفقات" (retry)="files.reload()" />
+    } @else if (files.isLoading() && !files.value().length) {
+      <app-skeleton variant="lines" [count]="3" />
     } @else {
       <ul class="files">
         @for (f of files.value(); track f.id) {
@@ -100,7 +102,7 @@ interface UploadState {
     .bar { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--c-surface); overflow: hidden; }
     .bar span { display: block; height: 100%; background: var(--c-emerald-600); transition: width .2s; }
     .files li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
-    .ext { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--r-sm); background: var(--c-gold-100); color: var(--c-gold-600); font-size: 10px; font-weight: 700; text-transform: uppercase; direction: ltr; }
+    .ext { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--r-sm); background: var(--c-gold-100); color: var(--c-gold-600); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; direction: ltr; }
     .ext[data-ext='pdf'] { background: var(--c-danger-bg); color: var(--c-danger); }
     .ext[data-ext='png'], .ext[data-ext='jpg'], .ext[data-ext='jpeg'], .ext[data-ext='gif'] { background: var(--c-info-bg); color: var(--c-info); }
     .ext[data-ext='xlsx'], .ext[data-ext='csv'] { background: var(--c-success-bg); color: var(--c-success); }

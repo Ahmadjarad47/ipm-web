@@ -109,17 +109,44 @@ export class ProjectForm {
     if (this.isEdit) this.form.controls.code.disable();
   }
 
+  /** True while the end date shown is the template's suggestion (the user has not typed their own). */
+  protected readonly endFromTemplate = signal(false);
+
   protected onTemplate(event: Event): void {
     const t = this.templateLookup.get((event.target as HTMLSelectElement).value);
     this.template.set(t);
-    const start = this.form.controls.startDate.value;
-    if (t && start) this.form.controls.endDate.setValue(addDays(start, t.durationDays));
+    this.applyTemplateEnd();
   }
 
   protected onStart(): void {
+    this.applyTemplateEnd();
+  }
+
+  /** The template's duration only fills the end date while the user has not entered one themselves. */
+  private applyTemplateEnd(): void {
     const t = this.template();
     const start = this.form.controls.startDate.value;
-    if (t && start && !this.form.controls.endDate.dirty) this.form.controls.endDate.setValue(addDays(start, t.durationDays));
+    const end = this.form.controls.endDate;
+    if (t && start && !end.dirty) {
+      end.setValue(addDays(start, t.durationDays));
+      this.endFromTemplate.set(true);
+    } else if (!t || end.dirty) {
+      this.endFromTemplate.set(false);
+    }
+  }
+
+  protected showEndHint(): boolean {
+    return this.endFromTemplate() && !this.form.controls.endDate.dirty;
+  }
+
+  protected endHasError(): boolean {
+    const end = this.form.controls.endDate;
+    return !!this.serverErrors()['endDate'] || ((this.form.hasError('dateRange') || end.invalid) && end.touched);
+  }
+
+  protected describeEnd(): string | null {
+    const ids = [this.showEndHint() ? `${this.uid}-end-hint` : '', this.endHasError() ? `${this.uid}-end-err` : ''].filter(Boolean);
+    return ids.length ? ids.join(' ') : null;
   }
 
   protected upperCode(event: Event): void {

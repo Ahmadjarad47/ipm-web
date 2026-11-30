@@ -85,6 +85,13 @@ describe('AuthService session (refresh cookie)', () => {
     expect(auth.can('projects.view')).toBe(true);
   });
 
+  it('login() sends X-Silent-Error so the login form shows the failure inline, without a toast', () => {
+    auth.login({ username: 'u', password: 'p' }).subscribe({ error: () => undefined });
+    const call = http.expectOne((r) => r.url.endsWith('/auth/login'));
+    expect(call.request.headers.get('X-Silent-Error')).toBe('1');
+    call.flush({ detail: 'x' }, { status: 401, statusText: 'Unauthorized' });
+  });
+
   it('stays signed out when there is no valid refresh cookie', async () => {
     const started = auth.initialize();
     http.expectOne((r) => r.url.endsWith('/auth/refresh')).flush({ detail: 'x' }, { status: 401, statusText: 'Unauthorized' });

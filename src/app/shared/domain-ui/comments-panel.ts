@@ -21,47 +21,53 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
 /** Comments for any subject (FR-COL-01/02/06/07). `@username` mentions notify that user. */
 @Component({
   selector: 'app-comments-panel',
-  imports: [FormsModule, Avatar, EmptyState, RelativeTimePipe, UserNamePipe],
+  imports: [FormsModule, Avatar, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ol class="comments">
-      @for (c of comments.value(); track c.id) {
-        <li>
-          <app-avatar [name]="c.authorId | userName" [size]="32" />
-          <div class="bubble">
-            <header>
-              <strong>{{ c.authorId | userName }}</strong>
-              <small class="muted">{{ c.createdAt | relativeTime }}</small>
-              @if (c.edited) {
-                <button type="button" class="edited" aria-haspopup="dialog" (click)="showRevisions(c)">معدّل</button>
+    @if (comments.error()) {
+      <app-error-state title="تعذّر تحميل التعليقات" (retry)="comments.reload()" />
+    } @else if (comments.isLoading() && !comments.value().length) {
+      <app-skeleton variant="lines" [count]="3" />
+    } @else {
+      <ol class="comments">
+        @for (c of comments.value(); track c.id) {
+          <li>
+            <app-avatar [name]="c.authorId | userName" [size]="32" />
+            <div class="bubble">
+              <header>
+                <strong>{{ c.authorId | userName }}</strong>
+                <small class="muted">{{ c.createdAt | relativeTime }}</small>
+                @if (c.edited) {
+                  <button type="button" class="edited" aria-haspopup="dialog" (click)="showRevisions(c)">معدّل</button>
+                }
+                <span class="spacer"></span>
+                @if (!c.deleted && canEdit(c)) {
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="startEdit(c)">تعديل</button>
+                }
+                @if (!c.deleted && c.authorId === me()) {
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="remove(c)">حذف</button>
+                }
+              </header>
+              @if (c.deleted) {
+                <p class="muted deleted">حُذف هذا التعليق.</p>
+              } @else if (editingId() === c.id) {
+                <textarea class="textarea" [(ngModel)]="editText" aria-label="تعديل التعليق"></textarea>
+                <div class="row end">
+                  <button type="button" class="btn btn--outline btn--sm" (click)="editingId.set(null)">إلغاء</button>
+                  <button type="button" class="btn btn--primary btn--sm" [disabled]="!editText.trim()" (click)="saveEdit(c)">حفظ</button>
+                </div>
+              } @else {
+                <p class="body">{{ c.body }}</p>
               }
-              <span class="spacer"></span>
-              @if (!c.deleted && canEdit(c)) {
-                <button type="button" class="btn btn--ghost btn--sm" (click)="startEdit(c)">تعديل</button>
-              }
-              @if (!c.deleted && c.authorId === me()) {
-                <button type="button" class="btn btn--ghost btn--sm" (click)="remove(c)">حذف</button>
-              }
-            </header>
-            @if (c.deleted) {
-              <p class="muted deleted">حُذف هذا التعليق.</p>
-            } @else if (editingId() === c.id) {
-              <textarea class="textarea" [(ngModel)]="editText" aria-label="تعديل التعليق"></textarea>
-              <div class="row end">
-                <button type="button" class="btn btn--outline btn--sm" (click)="editingId.set(null)">إلغاء</button>
-                <button type="button" class="btn btn--primary btn--sm" [disabled]="!editText.trim()" (click)="saveEdit(c)">حفظ</button>
-              </div>
-            } @else {
-              <p class="body">{{ c.body }}</p>
-            }
-          </div>
-        </li>
-      } @empty {
-        @if (!comments.isLoading()) {
-          <app-empty-state icon="comment" title="لا توجد تعليقات بعد" />
+            </div>
+          </li>
+        } @empty {
+          @if (!comments.isLoading()) {
+            <app-empty-state icon="comment" title="لا توجد تعليقات بعد" />
+          }
         }
-      }
-    </ol>
+      </ol>
+    }
 
     @if (canComment()) {
       <form class="composer" (ngSubmit)="add()">

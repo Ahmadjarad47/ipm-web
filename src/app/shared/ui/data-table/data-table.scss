@@ -56,7 +56,7 @@ tr.clickable {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--c-gold-500);
+    outline: 2px solid var(--c-emerald-600);
     outline-offset: -2px;
     box-shadow: none;
   }
@@ -144,6 +144,26 @@ tbody tr:last-child td {
   }
 }
 
+// "Sort by" control: only useful when the header row is hidden (stacked cards).
+.sort-mobile {
+  display: none;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+
+  .sort-label {
+    flex: none;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-text-2);
+  }
+
+  .select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 .density {
   display: inline-flex;
   gap: 2px;
@@ -165,6 +185,10 @@ tbody tr:last-child td {
 
 // ---------- Hidden columns + stacked cards on narrow screens ----------
 @media (max-width: 640px) {
+  .sort-mobile {
+    display: flex;
+  }
+
   .hide-mobile {
     display: none !important;
   }

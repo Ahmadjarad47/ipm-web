@@ -10,13 +10,15 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
+import { formatNumber } from '@shared/util/format';
+import { pluralAr } from '@shared/util/plural-ar';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { TabItem, Tabs } from '@shared/ui/tabs/tabs';
 import { groupByDay, isMention, KIND_LABELS, KindFilter, matchesKind } from './notification-groups';
 
 type NotificationTab = 'all' | 'unread';
 
-/** Notification centre (UX system #2): tabs, kind chips, day groups, bulk read, paging. Backed by the shared NotificationStore. */
+/** Notification centre: tabs, kind chips, day groups, bulk read, paging. Backed by the shared NotificationStore. */
 @Component({
   selector: 'app-notifications-page',
   imports: [RouterLink, PageHeader, Tabs, EmptyState, Badge, Icon, RelativeTimePipe, Skeleton, ErrorState, NotificationSeenDirective],
@@ -50,7 +52,9 @@ type NotificationTab = 'all' | 'unread';
             <ul class="list">
               @for (n of g.items; track n.id) {
                 <li class="item" [class.unread]="!n.read" [appNotificationSeen]="n">
-                  <input type="checkbox" class="sel" [checked]="selected().has(n.id)" (change)="toggle(n.id)" [attr.aria-label]="'تحديد: ' + n.title" />
+                  <label class="selbox">
+                    <input type="checkbox" class="sel" [checked]="selected().has(n.id)" (change)="toggle(n.id)" [attr.aria-label]="'تحديد: ' + n.title" />
+                  </label>
                   <button type="button" class="main" (click)="open(n)">
                     <span class="dot" [class.dot--on]="!n.read" aria-hidden="true"></span>
                     <span class="txt">
@@ -61,7 +65,7 @@ type NotificationTab = 'all' | 'unread';
                       <small class="muted">{{ n.createdAt | relativeTime }}</small>
                     </span>
                     @if (mention(n)) {
-                      <app-badge tone="info">منشن</app-badge>
+                      <app-badge tone="info">إشارة</app-badge>
                     }
                     @if (!n.read) {
                       <span class="sr-only">غير مقروء</span>
@@ -86,10 +90,18 @@ type NotificationTab = 'all' | 'unread';
         }
       </div>
 
+      @if (store.error() && store.items().length) {
+        <div class="alert alert--danger fail" role="alert">
+          <app-icon class="alert__icon" name="alert" [size]="18" />
+          <div class="alert__text">تعذّر تحديث الإشعارات. القائمة المعروضة قد لا تكون الأحدث.</div>
+          <button type="button" class="btn btn--outline btn--sm" (click)="store.reload()"><app-icon name="refresh" [size]="14" /> إعادة المحاولة</button>
+        </div>
+      }
+
       <footer class="foot">
-        <span class="muted" role="status">عُرض {{ store.items().length }} من {{ store.total() }} إشعارًا</span>
+        <span class="muted" role="status">{{ footerText() }}</span>
         @if (store.hasMore()) {
-          <button type="button" class="btn btn--outline btn--sm" [disabled]="store.loadingMore()" (click)="store.loadMore()">
+          <button type="button" class="btn btn--outline btn--sm" [disabled]="store.loadingMore()" [attr.aria-busy]="store.loadingMore() ? 'true' : null" (click)="store.loadMore()">
             <app-icon name="chevronDown" [size]="14" /> {{ store.loadingMore() ? 'جارٍ التحميل…' : 'تحميل المزيد' }}
           </button>
         }
@@ -100,14 +112,21 @@ type NotificationTab = 'all' | 'unread';
     .top { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; padding: var(--s-3) var(--s-4) 0; }
     .chips { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-4); }
     .kchip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding-inline: var(--s-3); border: 1px solid var(--c-border-strong); border-radius: var(--r-pill); background: var(--c-surface); color: var(--c-text-2); font-size: var(--fs-sm); cursor: pointer; }
-    .kchip[aria-pressed='true'] { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
+    .kchip[aria-pressed='true'] { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }
     .kchip:focus-visible { outline: 2px solid var(--c-emerald-600); outline-offset: 2px; }
     .n { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; opacity: 0.85; }
     .day { margin: 0; padding: var(--s-2) var(--s-4); background: var(--c-surface-2); font-size: var(--fs-sm); color: var(--c-muted); }
     .list { list-style: none; margin: 0; padding: 0; }
     .item { display: flex; align-items: center; gap: var(--s-2); padding-inline-start: var(--s-4); border-bottom: 1px solid var(--c-border); }
     .item.unread { background: var(--c-emerald-50); }
-    .sel { width: 18px; height: 18px; flex: none; }
+    .selbox { display: inline-grid; place-items: center; flex: none; cursor: pointer; }
+    .sel { width: 18px; height: 18px; flex: none; margin: 0; cursor: inherit; }
+    .fail { margin: 0 var(--s-4) var(--s-3); align-items: center; }
+    .fail .alert__text { flex: 1; }
+    @media (pointer: coarse) {
+      .selbox { min-width: 44px; min-height: 44px; }
+      .kchip { min-height: 44px; }
+    }
     .main { flex: 1; display: flex; align-items: center; gap: var(--s-3); min-width: 0; padding: var(--s-3) var(--s-4); border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
     .main:hover { background: var(--c-surface-2); }
     .main:focus-visible { outline: 2px solid var(--c-emerald-600); outline-offset: -2px; }
@@ -138,6 +157,17 @@ export class NotificationsPage {
     const unreadOnly = this.tab() === 'unread';
     const kind = this.kind();
     return this.store.items().filter((n) => (!unreadOnly || !n.read) && matchesKind(n, kind));
+  });
+
+  /** «عُرض 3 إشعارات» when everything is shown, otherwise «عُرض 20 من أصل 45 إشعارًا». */
+  protected readonly footerText = computed(() => {
+    const shown = this.store.items().length;
+    const total = this.store.total();
+    if (!total) return 'لا توجد إشعارات.';
+    if (shown >= total) return `عُرض ${pluralAr(total, { one: 'إشعار واحد', two: 'إشعاران', few: 'إشعارات', many: 'إشعارًا' })}`;
+    const rest = total % 100;
+    const noun = rest >= 3 && rest <= 10 ? 'إشعارات' : 'إشعارًا';
+    return `عُرض ${formatNumber(shown)} من أصل ${formatNumber(total)} ${noun}`;
   });
 
   protected readonly groups = computed(() => groupByDay(this.visible(), this.settings.value().timeZone));

@@ -3,6 +3,7 @@ import { PERMISSION_LABELS } from '@core/auth/permission-labels';
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
 import { STATUS_CATEGORY_LABELS, Transition } from '@domain/workflow/workflow.models';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
+import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { AdminNotice } from '../shared/admin-notice';
 import { DiagramLayout, layoutWorkflow, NODE_H, NODE_W, readableTextColor } from './workflow-diagram-layout';
@@ -34,7 +35,7 @@ interface EdgeView {
   readonly badges: readonly RuleBadge[];
 }
 
-const badge = (text: string, title: string): RuleBadge => ({ text, title, width: text.length * 7 + 14 });
+const badge = (text: string, title: string): RuleBadge => ({ text, title, width: text.length * 8 + 18 });
 
 /** Rules of one transition as short badges (permission, assignee, approval, blocked by dependencies). */
 export function ruleBadges(t: Transition): readonly RuleBadge[] {
@@ -46,10 +47,10 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
   ];
 }
 
-/** «المخطط»: read-only SVG state diagram of the selected workflow, no external libraries (FR-WF). */
+/** «المخطط»: read-only SVG state diagram of the selected workflow, no external libraries. */
 @Component({
   selector: 'app-workflow-diagram-tab',
-  imports: [AdminNotice, EmptyState, Skeleton],
+  imports: [AdminNotice, EmptyState, ErrorState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .scroll { overflow: auto; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
@@ -63,9 +64,13 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
     .node:focus-visible rect.ring, .node:hover rect.ring { stroke: var(--c-emerald-700); }
     rect.ring { fill: none; stroke: transparent; stroke-width: 3; }
     .nm { font-size: 14px; font-weight: 700; }
-    .tag { font-size: 11px; font-weight: 700; fill: var(--c-gold-600); }
+    .tag { font-size: 12px; font-weight: 700; fill: var(--c-gold-600); }
     .bd { fill: var(--c-gold-100); stroke: var(--c-gold-500); }
-    .bt { font-size: 10.5px; font-weight: 700; fill: var(--c-gold-600); }
+    .bt { font-size: 12px; font-weight: 700; fill: var(--c-gold-600); }
+    .pick { max-inline-size: 360px; }
+    .edges { color: var(--c-text-2); }
+    .sw.initial-sw { background: transparent; border: 3px solid var(--c-gold-500); }
+    .sw.edge-sw { background: var(--c-text-2); }
     .legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--c-muted); }
     .sw { display: inline-block; inline-size: 12px; block-size: 12px; margin-inline-end: 6px; border-radius: 3px; vertical-align: middle; }
     .tl { display: flex; flex-direction: column; gap: var(--s-1); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
@@ -73,14 +78,16 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
     .rb { display: inline-block; margin-inline-start: var(--s-1); padding: 0 8px; border-radius: var(--r-pill); background: var(--c-gold-100); color: var(--c-gold-600); font-size: var(--fs-xs); font-weight: 700; }
   `,
   template: `
-    @if (workflows.loading() && !workflows.items().length) {
+    @if (workflows.error()) {
+      <app-error-state title="تعذّر تحميل مسارات العمل" (retry)="workflows.reload()" />
+    } @else if (workflows.loading() && !workflows.items().length) {
       <app-skeleton variant="chart" />
     } @else if (!workflows.items().length) {
       <app-empty-state icon="flow" title="لا توجد مسارات عمل" text="أنشئ مسارًا من تبويب «سير العمل» ليظهر مخططه هنا." />
     } @else if (workflow(); as wf) {
       <div class="stack">
         <div class="card"><div class="card-body">
-          <div class="field" style="max-inline-size: 360px">
+          <div class="field pick">
             <label for="dg-pick">سير العمل</label>
             <select id="dg-pick" class="select" (change)="pick($event)">
               @for (w of workflows.items(); track w.id) {
@@ -102,16 +109,16 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
                   <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
                 </marker>
               </defs>
-              <g aria-hidden="true" style="color: var(--c-text-2)">
+              <g class="edges" aria-hidden="true">
                 @for (e of edges(); track e.key) {
                   <path class="edge" [class.hl]="isLinked(e)" [class.dim]="active() !== null && !isLinked(e)" [attr.d]="e.path" marker-end="url(#wf-arrow)" />
                 }
                 @for (e of edges(); track e.key) {
                   @for (b of e.badges; track b.text; let i = $index) {
-                    <g [class.dim]="active() !== null && !isLinked(e)" [attr.transform]="'translate(' + (e.mid.x - b.width / 2) + ',' + (e.mid.y - (e.badges.length * 18) / 2 + i * 18) + ')'">
+                    <g [class.dim]="active() !== null && !isLinked(e)" [attr.transform]="'translate(' + (e.mid.x - b.width / 2) + ',' + (e.mid.y - (e.badges.length * 20) / 2 + i * 20) + ')'">
                       <title>{{ b.title }}</title>
-                      <rect class="bd" [attr.width]="b.width" height="16" rx="8" />
-                      <text class="bt" [attr.x]="b.width / 2" y="11.5" text-anchor="middle">{{ b.text }}</text>
+                      <rect class="bd" [attr.width]="b.width" height="18" rx="9" />
+                      <text class="bt" [attr.x]="b.width / 2" y="13" text-anchor="middle">{{ b.text }}</text>
                     </g>
                   }
                 }
@@ -132,8 +139,8 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
           </div>
 
           <ul class="legend" aria-label="دليل المخطط">
-            <li><span class="sw" style="background: transparent; border: 3px solid var(--c-gold-500)"></span>حالة ابتدائية</li>
-            <li><span class="sw" style="background: var(--c-text-2)"></span>انتقال مسموح (يشير السهم إلى الحالة التالية)</li>
+            <li><span class="sw initial-sw"></span>حالة ابتدائية</li>
+            <li><span class="sw edge-sw"></span>انتقال مسموح (يشير السهم إلى الحالة التالية)</li>
             <li><span class="rb">صلاحية</span> صلاحية إضافية</li>
             <li><span class="rb">مكلَّف</span> يتطلب مكلَّفًا</li>
             <li><span class="rb">موافقة</span> يتطلب موافقة</li>

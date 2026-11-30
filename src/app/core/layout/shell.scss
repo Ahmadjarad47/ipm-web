@@ -1,6 +1,7 @@
 :host {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .skip-link {
@@ -26,6 +27,7 @@
   flex-direction: column;
   width: var(--sidebar-w);
   height: 100vh;
+  height: 100dvh;
   flex-shrink: 0;
   background: var(--c-ink-2);
   color: #c9d8d4;
@@ -83,9 +85,8 @@
 
 .nav-title {
   margin: var(--s-5) var(--s-3) var(--s-2);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: #fff;
   opacity: 0.5;
 }
@@ -123,7 +124,9 @@
       top: 9px;
       bottom: 9px;
       width: 3px;
-      border-radius: 0 3px 3px 0;
+      // Round the inner side only: logical so it also holds in RTL (the bar sits on the outer edge).
+      border-start-end-radius: 3px;
+      border-end-end-radius: 3px;
       background: var(--c-gold-500);
     }
 
@@ -228,14 +231,15 @@
     position: absolute;
     top: 2px;
     inset-inline-end: 2px;
-    min-width: 18px;
-    height: 18px;
+    min-width: 20px;
+    height: 20px;
     padding: 0 5px;
+    line-height: 1;
     border-radius: var(--r-pill);
     background: var(--c-danger-solid);
     box-shadow: 0 0 0 2px var(--c-bg);
     color: #fff;
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 700;
     display: grid;
     place-items: center;
@@ -329,9 +333,18 @@
       background: var(--c-emerald-50);
     }
 
+    // The panel clips outer rings (overflow), so the ring is drawn inside the row.
+    &:focus-visible {
+      outline: 2px solid var(--c-emerald-600);
+      outline-offset: -2px;
+      box-shadow: none;
+    }
+
     &.unread {
       background: color-mix(in srgb, var(--c-gold-100) 70%, var(--c-surface));
-      box-shadow: inset 3px 0 0 var(--c-gold-500);
+      // Accent on the start side (right in RTL); the padding gives back the 3px so text does not shift.
+      border-inline-start: 3px solid var(--c-gold-500);
+      padding-inline-start: calc(var(--s-4) - 3px);
 
       &:hover {
         background: var(--c-gold-100);
@@ -431,11 +444,18 @@
     position: fixed;
     inset-inline-start: 0;
     transform: translateX(100%);
-    transition: transform 0.2s ease;
+    // Closed: also hidden once the slide-out finishes, so nothing in it can be tabbed to or read
+    // (the template additionally sets `inert`).
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0s linear 0.2s;
     box-shadow: var(--shadow-lg);
 
     &.open {
       transform: none;
+      visibility: visible;
+      transition-delay: 0s;
     }
   }
 
@@ -492,7 +512,7 @@
     border: 1px solid var(--c-border-strong);
     border-radius: 4px;
     font-family: inherit;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     direction: ltr;
   }
 
@@ -531,6 +551,11 @@
     border-color: var(--c-border-strong);
   }
 
+  // Keeps the resting shadow; `box-shadow` above would otherwise replace the global focus ring.
+  &:focus-visible {
+    box-shadow: var(--shadow-xs), var(--focus-ring);
+  }
+
   .who {
     display: flex;
     flex-direction: column;
@@ -541,7 +566,7 @@
     }
 
     small {
-      font-size: 11px;
+      font-size: var(--fs-xs);
       color: var(--c-muted);
     }
   }
@@ -639,8 +664,12 @@
   }
 }
 
+// Same width and gutters as `.content`, so the trail lines up with the page below it.
 .route-crumbs {
-  padding: var(--s-2) var(--s-6) 0;
+  width: 100%;
+  max-width: 1560px;
+  margin-inline: auto;
+  padding: var(--s-2) 28px 0;
   font-size: var(--fs-sm);
 
   ol {

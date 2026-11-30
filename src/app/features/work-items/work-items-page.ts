@@ -15,10 +15,12 @@ import { AppDatePipe, UserNamesPipe } from '@shared/pipes/pipes';
 import { AvatarStack } from '@shared/ui/avatar/avatar';
 import { CellContext, ColumnDef, loadTablePrefs } from '@shared/ui/data-table/data-table.models';
 import { DataTable } from '@shared/ui/data-table/data-table';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
+import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
+import { pluralAr } from '@shared/util/plural-ar';
 import { BulkActionData, BulkActionDialog, BulkResultDialog, NamedOption } from './bulk-dialogs';
 import { buildCustomColumns, contextTypes, formatFieldValue } from './custom-columns';
 import { DevIndicatorView } from './dev-indicator';
@@ -27,7 +29,7 @@ import { KanbanBoard } from './kanban-board';
 import { activeChips, asList, FilterChip, FilterMap, stateFromParams, stateToParams, withoutChip } from './work-item-filters';
 import { WorkItemForm, WorkItemFormData } from './work-item-form';
 import { WorkItemListStore } from './work-item-list.store';
-import { isItemOverdue, ltr } from './work-item-utils';
+import { isItemOverdue, ltr, WORK_ITEM_COUNT } from './work-item-utils';
 import { loadDefaultView, ViewMode, ViewsMenu, ViewState } from './views-menu';
 
 const VIEW_KEY = 'ipm.workItems.view';
@@ -45,7 +47,7 @@ function loadView(): ViewMode {
 @Component({
   selector: 'app-work-items-page',
   imports: [
-    PageHeader, DataTable, ErrorState, Icon, KanbanBoard, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe,
+    PageHeader, DataTable, ErrorState, EmptyState, Icon, KanbanBoard, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe,
     ViewsMenu, DevIndicatorView, FiltersPopover,
   ],
   providers: [WorkItemListStore],
@@ -87,6 +89,7 @@ export class WorkItemsPage {
 
   private readonly refCell = viewChild.required<TemplateRef<CellContext<WorkItem>>>('refCell');
   private readonly typeCell = viewChild.required<TemplateRef<CellContext<WorkItem>>>('typeCell');
+  private readonly titleCell = viewChild.required<TemplateRef<CellContext<WorkItem>>>('titleCell');
   private readonly projectCell = viewChild.required<TemplateRef<CellContext<WorkItem>>>('projectCell');
   private readonly statusCell = viewChild.required<TemplateRef<CellContext<WorkItem>>>('statusCell');
   private readonly priorityCell = viewChild.required<TemplateRef<CellContext<WorkItem>>>('priorityCell');
@@ -108,7 +111,7 @@ export class WorkItemsPage {
       { key: '_select', header: '', srHeader: 'تحديد', width: '56px', required: true, template: this.selectCell() },
       { key: 'ref', header: 'المرجع', sortable: true, width: '110px', template: this.refCell() },
       { key: 'typeId', header: 'النوع', sortable: true, template: this.typeCell(), hideOnMobile: true },
-      { key: 'title', header: 'العنوان', sortable: true },
+      { key: 'title', header: 'العنوان', sortable: true, template: this.titleCell() },
       { key: 'projectId', header: 'المشروع', template: this.projectCell(), hideOnMobile: true },
       { key: 'statusId', header: 'الحالة', sortable: true, template: this.statusCell() },
       { key: 'priority', header: 'الأولوية', sortable: true, template: this.priorityCell(), hideOnMobile: true },
@@ -130,6 +133,10 @@ export class WorkItemsPage {
   protected readonly selection = signal<ReadonlyMap<string, WorkItem>>(new Map());
   protected readonly selectedCount = computed(() => this.selection().size);
   protected readonly pageAllSelected = computed(() => this.store.items().length > 0 && this.store.items().every((i) => this.selection().has(i.id)));
+  protected readonly pageSomeSelected = computed(() => !this.pageAllSelected() && this.store.items().some((i) => this.selection().has(i.id)));
+  protected readonly selectedLabel = computed(() => pluralAr(this.selectedCount(), WORK_ITEM_COUNT));
+  /** Whether any filter or search narrows the list (picks the right empty-table message). */
+  protected readonly narrowed = computed(() => this.chips().length > 0 || !!this.store.query().search);
   protected readonly bulkBusy = signal(false);
   /** Bumped to make the board reload after a change made on this page. */
   protected readonly boardRefresh = signal(0);
@@ -274,7 +281,7 @@ export class WorkItemsPage {
     this.dialog
       .open<WorkItemForm, WorkItemFormData, WorkItem>(WorkItemForm, {
         data: { projectId: projectId ?? (this.selectedProjectId() || undefined) },
-        width: 'min(760px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.md,
       })
       .afterClosed.subscribe((item) => {
         if (!item) return;
@@ -337,7 +344,7 @@ export class WorkItemsPage {
     this.dialog
       .open<BulkActionDialog, BulkActionData, BulkAction>(BulkActionDialog, {
         data: { kind, count: items.length, users, statuses },
-        width: 'min(480px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.sm,
       })
       .afterClosed.subscribe((action) => {
         if (action) this.runBulk(items.map((i) => i.id), action);
@@ -366,13 +373,13 @@ export class WorkItemsPage {
     const failed = results.filter((r) => !r.ok).length;
     const ok = results.length - failed;
     if (!failed) {
-      this.toast.success(`تم تحديث ${ok} من ${results.length}`);
+      this.toast.success(`تمّ تحديث ${ok} من ${results.length}`);
       return;
     }
     const show = (): void => {
-      this.dialog.open<BulkResultDialog, readonly BulkResult[]>(BulkResultDialog, { data: results, width: 'min(520px, calc(100vw - 32px))' });
+      this.dialog.open<BulkResultDialog, readonly BulkResult[]>(BulkResultDialog, { data: results, width: DIALOG_WIDTH.sm });
     };
-    const message = `تم تحديث ${ok} من ${results.length} — ${failed} فشلت`;
+    const message = `تمّ تحديث ${ok} · تعذّر تحديث ${failed}`;
     const options = { action: { label: 'عرض التفاصيل', run: show }, ttl: 10000 };
     if (ok) this.toast.info(message, options);
     else this.toast.error(message, options);

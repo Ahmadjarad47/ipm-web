@@ -4,7 +4,7 @@ export type ConnectionState = 'online' | 'offline' | 'restored';
 
 /**
  * Strip above the topbar driven by the browser `online` / `offline` events.
- * Offline: persistent alert. Back online: a short «تم استعادة الاتصال» flash.
+ * Offline: persistent alert. Back online: a short «تمت استعادة الاتصال» flash.
  */
 @Component({
   selector: 'app-offline-banner',
@@ -20,7 +20,7 @@ export type ConnectionState = 'online' | 'offline' | 'restored';
         <div class="bar off" role="alert">أنت غير متصل — ستُعاد المحاولة تلقائيًا</div>
       }
       @case ('restored') {
-        <div class="bar on" role="status">تم استعادة الاتصال</div>
+        <div class="bar on" role="status">تمت استعادة الاتصال</div>
       }
     }
   `,

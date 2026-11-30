@@ -4,7 +4,9 @@
 .rule { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
 .rule-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); }
 .rule-link { font-size: var(--fs-sm); font-weight: 600; }
-.rule-text, .rule-scope { margin: 0; font-size: var(--fs-sm); }
+.refresh-error { margin-block-end: var(--s-4); }
+.refresh-error .alert__text { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.rule-text { margin: 0; font-size: var(--fs-sm); }
 .tabs-card { overflow: hidden; }
 .panel { padding: var(--s-5); }
 .loading { display: grid; gap: var(--s-4); }

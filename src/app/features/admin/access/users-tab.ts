@@ -9,11 +9,12 @@ import { Avatar } from '@shared/ui/avatar/avatar';
 import { Badge } from '@shared/ui/badge/badge';
 import { CellContext, ColumnDef } from '@shared/ui/data-table/data-table.models';
 import { DataTable } from '@shared/ui/data-table/data-table';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { pluralAr } from '@shared/util/plural-ar';
 import { UserCreateDialog } from './user-create-dialog';
 import { UserDialog } from './user-dialog';
 import { UserListStore } from './user-list.store';
@@ -43,7 +44,7 @@ import { UserListStore } from './user-list.store';
           }
         </select>
         <span class="spacer"></span>
-        <span class="muted">{{ store.total() }} مستخدم</span>
+        <span class="muted" aria-live="polite">{{ countLabel() }}</span>
         <button *appCan="'roles.manage'" type="button" class="btn btn--primary" (click)="create()">
           <app-icon name="plus" [size]="16" /> مستخدم جديد
         </button>
@@ -105,6 +106,9 @@ export class UsersTab {
   private readonly toast = inject(ToastService);
 
   protected readonly search$ = new Subject<string>();
+  protected readonly countLabel = computed(() =>
+    pluralAr(this.store.total(), { one: 'مستخدم واحد', two: 'مستخدمان', few: 'مستخدمين', many: 'مستخدمًا', zero: 'لا يوجد مستخدمون' }),
+  );
   protected readonly systemRoles = computed(() => this.roles.items().filter((r) => r.scope === 'system'));
   /** The email column is hidden unless the server returned at least one address (it is blanked without `roles.manage`). */
   private readonly hasEmail = computed(() => this.store.items().some((u) => !!u.email));
@@ -132,10 +136,10 @@ export class UsersTab {
     this.store.setFilter(field, (event.target as HTMLSelectElement).value || undefined);
   }
 
-  /** FR-AUTH-02: create an internal account; the dialog reloads the user lookup itself. */
+  /** Create an internal account; the dialog reloads the user lookup itself. */
   protected create(): void {
     this.dialog
-      .open<UserCreateDialog, void, User>(UserCreateDialog, { width: 'min(560px, calc(100vw - 32px))' })
+      .open<UserCreateDialog, void, User>(UserCreateDialog, { width: DIALOG_WIDTH.md })
       .afterClosed.subscribe((created) => {
         if (created) this.store.reload();
       });
@@ -152,7 +156,7 @@ export class UsersTab {
 
   protected open(user: User): void {
     this.dialog
-      .open<UserDialog, User, User>(UserDialog, { data: user, width: 'min(560px, calc(100vw - 32px))' })
+      .open<UserDialog, User, User>(UserDialog, { data: user, width: DIALOG_WIDTH.md })
       .afterClosed.subscribe(() => {
         this.store.reload();
       });

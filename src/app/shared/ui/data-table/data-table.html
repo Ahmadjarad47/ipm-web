@@ -25,6 +25,30 @@
   <ng-content select="[toolbar]" />
 </div>
 
+@if (!error() && sortableColumns().length) {
+  <div class="sort-mobile">
+    <label class="sort-label" for="dt-sort-{{ uid }}">ترتيب حسب</label>
+    <select class="select" id="dt-sort-{{ uid }}" [value]="sort()?.field ?? ''" (change)="onSortField($event)">
+      <option value="" [selected]="!sort()">بدون ترتيب</option>
+      @for (c of sortableColumns(); track c.key) {
+        <option [value]="c.key" [selected]="sort()?.field === c.key">{{ sortLabel(c) }}</option>
+      }
+      @if (unlistedSort(); as field) {
+        <option [value]="field" selected>{{ field }}</option>
+      }
+    </select>
+    <button type="button" class="btn btn--outline btn--icon" [disabled]="!sort()" (click)="flipDirection()"
+      [attr.aria-label]="sort()?.direction === 'desc' ? 'الاتجاه: تنازلي. اضغط للتبديل إلى تصاعدي' : 'الاتجاه: تصاعدي. اضغط للتبديل إلى تنازلي'">
+      <span aria-hidden="true">{{ sort()?.direction === 'desc' ? '▼' : '▲' }}</span>
+    </button>
+  </div>
+}
+
+@if (error()) {
+  <div class="table-wrap">
+    <app-error-state [text]="errorMessage()" (retry)="retry.emit()" />
+  </div>
+} @else {
 <div class="table-wrap" [class.is-loading]="loading() && rows().length" [class.compact]="prefs().density === 'compact'">
   <table role="table" [attr.aria-rowcount]="rowCount()" [attr.aria-busy]="loading()">
     @if (caption()) {
@@ -70,10 +94,10 @@
         @for (row of rows(); track row.id; let i = $index) {
           <tr
             role="row"
-            [attr.aria-rowindex]="i + 2"
+            [attr.aria-rowindex]="rowOffset() + i + 2"
             [class.clickable]="clickable()"
             [attr.tabindex]="clickable() ? 0 : null"
-            (click)="clickable() && rowClick.emit(row)"
+            (click)="onRowClick($event, row)"
             (keydown)="clickable() && onRowKey($event, row)"
           >
             @for (col of visibleColumns(); track col.key) {
@@ -92,9 +116,10 @@
   </table>
 
   @if (!loading() && !rows().length) {
-    <app-empty-state icon="search" [title]="emptyTitle()" [text]="emptyText()" />
+    <app-empty-state [icon]="filtered() ? 'search' : 'list'" [title]="emptyTitle()" [text]="emptyMessage()" />
   }
 </div>
+}
 
 @if (showPaginator()) {
   <app-paginator [page]="page()" [pageSize]="pageSize()" [total]="total() ?? 0" (pageChange)="pageChange.emit($event)"

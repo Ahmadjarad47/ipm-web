@@ -19,7 +19,7 @@ export const EMPTY_AUDIT_FILTERS: AuditUiFilters = {
 export type AuditFilterKey = keyof AuditUiFilters;
 
 export const AUDIT_FILTER_NAMES: Readonly<Record<AuditFilterKey, string>> = {
-  search: 'بحث', projectId: 'المشروع', actorId: 'المنفّذ', subjectType: 'نوع الموضوع', action: 'الإجراء',
+  search: 'بحث', projectId: 'المشروع', actorId: 'المستخدم', subjectType: 'نوع الموضوع', action: 'الإجراء',
   subjectId: 'معرّف الموضوع', correlationId: 'معرّف الارتباط', security: 'أحداث أمنية', from: 'من', to: 'إلى',
 };
 

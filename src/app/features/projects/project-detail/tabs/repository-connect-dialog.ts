@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { isApiError } from '@core/models/api-error.model';
@@ -30,56 +30,59 @@ export interface RepositoryConnectData {
     <app-dialog-shell title="ربط مستودع">
       <form [id]="uid" [formGroup]="form" (ngSubmit)="submit()" novalidate class="form-grid">
         <div class="field">
-          <label [attr.for]="uid + '-provider'">المزوّد <span class="req">*</span></label>
-          <select [id]="uid + '-provider'" class="select" formControlName="provider">
+          <label [attr.for]="uid + '-provider'">المزوّد <span class="req" aria-hidden="true">*</span></label>
+          <select [id]="uid + '-provider'" class="select" formControlName="provider" aria-required="true">
             @for (p of providers; track p.value) {
               <option [value]="p.value">{{ p.label }}</option>
             }
           </select>
         </div>
         <div class="field">
-          <label [attr.for]="uid + '-name'">اسم المستودع <span class="req">*</span></label>
-          <input [id]="uid + '-name'" class="input ltr" formControlName="name" placeholder="owner/repository" autocomplete="off" />
+          <label [attr.for]="uid + '-name'">اسم المستودع <span class="req" aria-hidden="true">*</span></label>
+          <input [id]="uid + '-name'" class="input ltr" formControlName="name" placeholder="owner/repository" autocomplete="off" aria-required="true" [attr.aria-invalid]="showError('name')"
+            [attr.aria-describedby]="showError('name') ? uid + '-name-err' : null" />
           @if (showError('name')) {
-            <span class="error" role="alert">{{ serverErrors()['name'] || 'الصيغة: owner/repository' }}</span>
+            <span [id]="uid + '-name-err'" class="error" role="alert">{{ serverErrors()['name'] || 'الصيغة: owner/repository' }}</span>
           }
         </div>
         <div class="field span-2">
-          <label [attr.for]="uid + '-url'">الرابط <span class="req">*</span></label>
-          <input [id]="uid + '-url'" class="input ltr" formControlName="url" placeholder="https://git.example.com/owner/repository" autocomplete="off" />
+          <label [attr.for]="uid + '-url'">الرابط <span class="req" aria-hidden="true">*</span></label>
+          <input [id]="uid + '-url'" class="input ltr" type="url" inputmode="url" formControlName="url" placeholder="https://git.example.com/owner/repository" autocomplete="off" aria-required="true"
+            [attr.aria-invalid]="showError('url')" [attr.aria-describedby]="showError('url') ? uid + '-url-err' : null" />
           @if (showError('url')) {
-            <span class="error" role="alert">{{ serverErrors()['url'] || 'أدخل رابط https صالحًا' }}</span>
+            <span [id]="uid + '-url-err'" class="error" role="alert">{{ serverErrors()['url'] || 'أدخل رابط https صالحًا' }}</span>
           }
         </div>
         <div class="field">
-          <label [attr.for]="uid + '-branch'">الفرع الافتراضي <span class="req">*</span></label>
-          <input [id]="uid + '-branch'" class="input ltr" formControlName="defaultBranch" autocomplete="off" />
+          <label [attr.for]="uid + '-branch'">الفرع الافتراضي <span class="req" aria-hidden="true">*</span></label>
+          <input [id]="uid + '-branch'" class="input ltr" formControlName="defaultBranch" autocomplete="off" aria-required="true" [attr.aria-invalid]="showError('defaultBranch')"
+            [attr.aria-describedby]="showError('defaultBranch') ? uid + '-branch-err' : null" />
           @if (showError('defaultBranch')) {
-            <span class="error" role="alert">{{ serverErrors()['defaultBranch'] || 'الفرع مطلوب' }}</span>
+            <span [id]="uid + '-branch-err'" class="error" role="alert">{{ serverErrors()['defaultBranch'] || 'الفرع مطلوب' }}</span>
           }
         </div>
         <div class="field">
-          <label [attr.for]="uid + '-token'">رمز الوصول <span class="req">*</span></label>
-          <input [id]="uid + '-token'" class="input ltr" type="password" formControlName="accessToken" autocomplete="off" />
+          <label [attr.for]="uid + '-token'">رمز الوصول <span class="req" aria-hidden="true">*</span></label>
+          <input [id]="uid + '-token'" class="input ltr" type="password" formControlName="accessToken" autocomplete="new-password" aria-required="true" [attr.aria-invalid]="showError('accessToken')"
+            [attr.aria-describedby]="showError('accessToken') ? uid + '-token-hint ' + uid + '-token-err' : uid + '-token-hint'" />
+          <span [id]="uid + '-token-hint'" class="hint">يُحفظ في مخزن الأسرار ولا يُعرض مرة أخرى</span>
           @if (showError('accessToken')) {
-            <span class="error" role="alert">{{ serverErrors()['accessToken'] || 'رمز الوصول مطلوب' }}</span>
-          } @else {
-            <span class="hint">يُحفظ في مخزن الأسرار ولا يُعرض مرة أخرى</span>
+            <span [id]="uid + '-token-err'" class="error" role="alert">{{ serverErrors()['accessToken'] || 'رمز الوصول مطلوب' }}</span>
           }
         </div>
         <div class="field span-2">
-          <label [attr.for]="uid + '-secret'">سر توقيع Webhook <span class="req">*</span></label>
+          <label [attr.for]="uid + '-secret'">سر توقيع Webhook <span class="req" aria-hidden="true">*</span></label>
           <div class="secret-row">
-            <input [id]="uid + '-secret'" class="input ltr" type="password" formControlName="webhookSecret" autocomplete="off" />
+            <input #secretInput [id]="uid + '-secret'" class="input ltr" [type]="secretVisible() ? 'text' : 'password'" formControlName="webhookSecret" autocomplete="new-password" aria-required="true"
+              [attr.aria-invalid]="showError('webhookSecret')" [attr.aria-describedby]="showError('webhookSecret') ? uid + '-secret-hint ' + uid + '-secret-err' : uid + '-secret-hint'" />
             <button type="button" class="btn btn--outline btn--sm" (click)="generate()">توليد</button>
             <button type="button" class="btn btn--ghost btn--sm" [disabled]="!form.controls.webhookSecret.value" (click)="copySecret()">
-              <app-icon name="link" [size]="14" /> نسخ
+              <app-icon name="copy" [size]="14" /> نسخ
             </button>
           </div>
+          <span [id]="uid + '-secret-hint'" class="hint">أدخله نفسه في إعدادات Webhook لدى مزوّد Git؛ لن يُعرض مرة أخرى</span>
           @if (showError('webhookSecret')) {
-            <span class="error" role="alert">{{ serverErrors()['webhookSecret'] || 'السر مطلوب (16 حرفًا على الأقل)' }}</span>
-          } @else {
-            <span class="hint">أدخله نفسه في إعدادات Webhook لدى مزوّد Git؛ لن يُعرض مرة أخرى</span>
+            <span [id]="uid + '-secret-err'" class="error" role="alert">{{ serverErrors()['webhookSecret'] || 'السر مطلوب (16 حرفًا على الأقل)' }}</span>
           }
         </div>
       </form>
@@ -94,7 +97,7 @@ export interface RepositoryConnectData {
       </details>
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" [attr.form]="uid" class="btn btn--primary" [disabled]="saving()">ربط</button>
+        <button type="submit" [attr.form]="uid" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()">{{ saving() ? 'جارٍ الربط…' : 'ربط' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -109,6 +112,9 @@ export class RepositoryConnectDialog {
 
   protected readonly providers = (Object.keys(GIT_CONNECTORS) as Repository['provider'][]).map((value) => ({ value, label: providerLabel(value) }));
   protected readonly saving = signal(false);
+  /** The webhook secret is shown as plain text only when copying failed, so the user can select and copy it by hand. */
+  protected readonly secretVisible = signal(false);
+  private readonly secretInput = viewChild<ElementRef<HTMLInputElement>>('secretInput');
   protected readonly serverErrors = signal<Readonly<Record<string, string>>>({});
 
   protected readonly form = this.fb.group({
@@ -134,7 +140,18 @@ export class RepositoryConnectDialog {
   }
 
   protected copySecret(): void {
-    void navigator.clipboard.writeText(this.form.controls.webhookSecret.value).then(() => this.toast.success('نُسخ السر'));
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(this.form.controls.webhookSecret.value))
+      .then(() => this.toast.success('نُسخ السر'))
+      .catch(() => {
+        this.toast.error('تعذّر النسخ، حدّد النص وانسخه يدويًا');
+        this.secretVisible.set(true);
+        setTimeout(() => {
+          const el = this.secretInput()?.nativeElement;
+          el?.focus();
+          el?.select();
+        });
+      });
   }
 
   protected showError(name: keyof typeof this.form.controls): boolean {

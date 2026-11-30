@@ -3,11 +3,45 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--s-4);
-  margin-bottom: var(--s-4);
+  margin-block-end: var(--s-4);
 
   .field {
-    min-width: 150px;
+    min-inline-size: 150px;
   }
+
+  @media (max-width: 639px) {
+    .field,
+    .reset {
+      flex: 1 1 100%;
+      min-inline-size: 0;
+    }
+
+    .reset {
+      min-block-size: 44px;
+    }
+  }
+}
+
+.lbl-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+
+  label {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-text-2);
+  }
+}
+
+.busy {
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.more {
+  margin: var(--s-3) 0 0;
+  font-size: var(--fs-sm);
 }
 
 .kpis {
@@ -37,7 +71,7 @@
 
   dd {
     margin: 0;
-    font-size: 24px;
+    font-size: var(--fs-2xl);
     font-weight: 700;
     color: var(--c-emerald-900);
     font-variant-numeric: tabular-nums;

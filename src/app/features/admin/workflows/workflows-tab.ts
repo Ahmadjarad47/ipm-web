@@ -7,9 +7,11 @@ import { StatusesApi, StatusLookup, WorkflowLookup, WorkflowsApi } from '@domain
 import { Status, Transition } from '@domain/workflow/workflow.models';
 import { HELP } from '@shared/help/help-texts';
 import { Badge } from '@shared/ui/badge/badge';
+import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
+import { ErrorState } from '@shared/ui/error-state/error-state';
 import { HelpTip } from '@shared/ui/help-tip/help-tip';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { ADMIN_HELP } from '../shared/admin-help';
@@ -21,14 +23,16 @@ import { TransitionRuleData, TransitionRuleDialog } from './transition-rule-dial
 
 @Component({
   selector: 'app-workflows-tab',
-  imports: [Badge, Icon, EmptyState, AdminNotice, TransitionMatrix, HelpTip, Skeleton],
+  imports: [Badge, Icon, EmptyState, AdminNotice, TransitionMatrix, HelpTip, Skeleton, ErrorState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './workflows-tab.scss',
   template: `
     <div class="stack">
-      <app-admin-notice tone="warning">الأعمال الحالية تحتفظ بحالتها الحالية ولا تتأثر بتغيير سير العمل؛ التغييرات تحكم الانتقالات القادمة فقط (FR-WF-11).</app-admin-notice>
+      <app-admin-notice tone="warning">الأعمال الحالية تحتفظ بحالتها الحالية ولا تتأثر بتغيير سير العمل؛ التغييرات تحكم الانتقالات القادمة فقط.</app-admin-notice>
 
-      @if (workflows.loading() && !workflows.items().length) {
+      @if (workflows.error()) {
+        <app-error-state title="تعذّر تحميل مسارات العمل" (retry)="workflows.reload()" />
+      } @else if (workflows.loading() && !workflows.items().length) {
         <app-skeleton variant="detail" [count]="4" />
       } @else if (!workflows.items().length) {
         <app-empty-state icon="flow" title="لا توجد مسارات عمل" text="تُنشأ المسارات مع بيانات النظام الأولية؛ تواصل مع مدير النظام إن كنت تتوقع مسارًا هنا." />
@@ -51,7 +55,7 @@ import { TransitionRuleData, TransitionRuleDialog } from './transition-rule-dial
                   <option [value]="s.id" [selected]="s.id === initialId()">{{ s.name }}</option>
                 }
               </select>
-              @if (serverErrors()['initialStatusId']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+              @if (serverErrors()['initialStatusId']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
             </div>
           </div>
 
@@ -104,7 +108,7 @@ import { TransitionRuleData, TransitionRuleDialog } from './transition-rule-dial
 
         @if (canManage()) {
           <div class="row">
-            <button type="button" class="btn btn--primary" [disabled]="!dirty() || saving()" (click)="save(wf.id, wf.version)">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ سير العمل' }}</button>
+            <button type="button" class="btn btn--primary" [disabled]="!dirty() || saving()" [attr.aria-busy]="saving() ? 'true' : null" (click)="save(wf.id, wf.version)">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ سير العمل' }}</button>
             <button type="button" class="btn btn--outline" [disabled]="!dirty()" (click)="reset()">تراجع عن التغييرات</button>
             @if (dirty()) {
               <span class="muted">توجد تغييرات غير محفوظة.</span>
@@ -149,6 +153,7 @@ export class WorkflowsTab {
   private readonly dialog = inject(DialogService);
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
+  private readonly confirm = inject(ConfirmService);
 
   protected readonly canManage = computed(() => this.auth.can('workflows.manage'));
   protected readonly saving = signal(false);
@@ -196,7 +201,26 @@ export class WorkflowsTab {
   }
 
   protected select(event: Event): void {
-    this.selectedId.set((event.target as HTMLSelectElement).value);
+    const select = event.target as HTMLSelectElement;
+    const current = this.workflow()?.id ?? '';
+    if (select.value === current) return;
+    if (!this.dirty()) {
+      this.selectedId.set(select.value);
+      return;
+    }
+    // Switching workflows resets the draft: ask first, and put the select back when the admin keeps editing.
+    const next = select.value;
+    this.confirm
+      .confirm({
+        title: 'تغييرات غير محفوظة',
+        message: 'لديك تغييرات لم تُحفظ في هذا المسار. إن انتقلت إلى مسار آخر فستُفقد. هل تريد المتابعة؟',
+        confirmText: 'تجاهل التغييرات',
+        danger: true,
+      })
+      .subscribe((ok) => {
+        if (ok) this.selectedId.set(next);
+        else select.value = current;
+      });
   }
 
   protected setInitial(event: Event): void {
@@ -213,7 +237,7 @@ export class WorkflowsTab {
     select.value = '';
   }
 
-  /** FR-WF-06: preview the impact first, then drop the status (and its transitions) from the draft. */
+  /** Preview the impact first, then drop the status (and its transitions) from the draft. */
   protected removeStatus(id: string): void {
     const name = this.nameOf(id);
     this.impact
@@ -246,7 +270,7 @@ export class WorkflowsTab {
     this.dialog
       .open<TransitionRuleDialog, TransitionRuleData, Transition>(TransitionRuleDialog, {
         data: { fromName: this.nameOf(transition.fromStatusId), toName: this.nameOf(transition.toStatusId), transition },
-        width: 'min(480px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.sm,
       })
       .afterClosed.subscribe((updated) => {
         if (!updated) return;

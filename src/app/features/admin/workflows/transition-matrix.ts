@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Status, Transition } from '@domain/workflow/workflow.models';
+import { Icon } from '@shared/ui/icon/icon';
 
 export interface TransitionToggle {
   readonly fromStatusId: string;
@@ -10,6 +11,7 @@ export interface TransitionToggle {
 /** From (rows) × To (columns) grid of allowed transitions; allowed cells expose a "rules" button. */
 @Component({
   selector: 'app-transition-matrix',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../shared/matrix.scss'],
   template: `
@@ -54,7 +56,7 @@ export interface TransitionToggle {
       </table>
     </div>
     <ul class="legend" aria-label="دليل المصفوفة">
-      <li>☑ انتقال مسموح · [قواعد] لإضافة شروط للانتقال</li>
+      <li><span class="leg-box on" aria-hidden="true"><app-icon name="check" [size]="12" /></span> انتقال مسموح · زر «قواعد» لإضافة شروط للانتقال</li>
       <li><span class="rule has">قواعد</span> توجد شروط (صلاحية، مكلَّف، موافقة، اعتماديات)</li>
       <li>— الحالة نفسها (غير مسموح)</li>
     </ul>
@@ -64,6 +66,9 @@ export interface TransitionToggle {
     .rule { min-block-size: 28px; padding: 1px 10px; border: 1px solid var(--c-border-strong); border-radius: var(--r-pill); background: var(--c-surface); font-size: var(--fs-xs); cursor: pointer; }
     .rule.has { border-color: var(--c-gold-500); background: var(--c-gold-100); color: var(--c-gold-600); font-weight: 700; }
     .legend { margin-block-start: var(--s-3); }
+    @media (pointer: coarse) {
+      .rule { min-block-size: 44px; min-inline-size: 44px; padding-inline: var(--s-3); }
+    }
   `,
 })
 export class TransitionMatrix {

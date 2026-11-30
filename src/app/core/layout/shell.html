@@ -1,6 +1,6 @@
 <a class="skip-link" href="#main">تخطّي إلى المحتوى</a>
 
-<aside class="sidebar" [class.open]="sidebarOpen()" aria-label="القائمة الرئيسية">
+<aside id="sidebar" class="sidebar" [class.open]="sidebarOpen()" [attr.inert]="drawerHidden() ? '' : null" aria-label="القائمة الرئيسية">
   <div class="brand">
     <span class="logo" aria-hidden="true">م</span>
     <div>
@@ -41,20 +41,21 @@
   <div class="scrim" (click)="sidebarOpen.set(false)" aria-hidden="true"></div>
 }
 
-<div class="main-col">
+<div class="main-col" [attr.inert]="drawerOpen() ? '' : null">
   <div class="top">
     <app-offline-banner />
     <header class="topbar">
-      <button type="button" class="btn btn--ghost btn--icon menu-btn" (click)="sidebarOpen.set(true)" aria-label="فتح القائمة">
+      <button #menuBtn type="button" class="btn btn--ghost btn--icon menu-btn" (click)="sidebarOpen.set(true)" aria-label="فتح القائمة"
+        [attr.aria-expanded]="sidebarOpen()" aria-controls="sidebar">
         <app-icon name="menu" />
       </button>
-      <button type="button" class="search-trigger" (click)="openSearch()" aria-label="بحث شامل" aria-keyshortcuts="Control+K">
+      <button type="button" class="search-trigger" (click)="openSearch()" aria-label="ابحث عن مشروع أو عمل أو صفحة" aria-keyshortcuts="Control+K Meta+K">
         <app-icon name="search" [size]="16" />
         <span>ابحث عن مشروع أو عمل أو صفحة…</span>
         <kbd>{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
       </button>
       <div class="spacer"></div>
-      <span class="today"><app-icon name="calendar" [size]="16" />{{ today }}</span>
+      <span class="today"><app-icon name="calendar" [size]="16" />{{ today() }}</span>
       <button type="button" class="btn btn--ghost btn--icon" (click)="toggleTheme()" [attr.aria-label]="isDark() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'" [title]="isDark() ? 'الوضع الفاتح' : 'الوضع الداكن'">
         <app-icon [name]="isDark() ? 'sun' : 'moon'" />
       </button>

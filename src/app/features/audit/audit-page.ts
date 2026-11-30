@@ -12,11 +12,13 @@ import { Avatar } from '@shared/ui/avatar/avatar';
 import { Badge } from '@shared/ui/badge/badge';
 import { DataTable } from '@shared/ui/data-table/data-table';
 import { loadTablePrefs } from '@shared/ui/data-table/data-table.models';
+import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { CellContext, ColumnDef } from '@shared/ui/data-table/data-table.models';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
+import { pluralAr } from '@shared/util/plural-ar';
 import { AuditEventDialog } from './audit-event-dialog';
 import { activeChips, AuditFilterKey, AuditUiFilters, EMPTY_AUDIT_FILTERS } from './audit-filters';
 import { SUBJECT_TYPE_LABELS } from './audit-labels';
@@ -24,10 +26,10 @@ import { AuditListStore } from './audit-list.store';
 
 type Cell = TemplateRef<CellContext<AuditEvent>>;
 
-/** FR-AUD-01..09: read-only, append-only audit log with filters and (permitted) CSV export. */
+/** Read-only, append-only audit log with filters and (permitted) CSV export. */
 @Component({
   selector: 'app-audit-page',
-  imports: [PageHeader, DataTable, ErrorState, Avatar, Badge, Icon, AppDatePipe, UserNamePipe],
+  imports: [PageHeader, DataTable, EmptyState, ErrorState, Avatar, Badge, Icon, AppDatePipe, UserNamePipe],
   providers: [AuditListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit-page.html',
@@ -63,6 +65,14 @@ export class AuditPage {
     }),
   );
 
+  /** Filters that live behind the «مرشحات إضافية» disclosure. */
+  private static readonly EXTRA_KEYS: readonly AuditFilterKey[] = ['subjectType', 'action', 'subjectId', 'correlationId', 'security', 'from', 'to'];
+  protected readonly moreOpen = signal(false);
+  protected readonly extraCount = computed(() => this.chips().filter((c) => AuditPage.EXTRA_KEYS.includes(c.key)).length);
+  protected readonly exportCount = computed(() =>
+    pluralAr(this.store.total(), { one: 'حدث واحد', two: 'حدثان', few: 'أحداث', many: 'حدثًا' }),
+  );
+
   protected readonly verifying = signal(false);
   protected readonly verification = signal<AuditVerification | null>(null);
   protected readonly verifyFailed = signal(false);
@@ -94,7 +104,7 @@ export class AuditPage {
     this.set(key, EMPTY_AUDIT_FILTERS[key]);
   }
 
-  /** FR-AUD-09: server recomputes the hash chain; the banner shows the first broken event if any. */
+  /** The server recomputes the hash chain; the banner shows the first broken event if any. */
   protected verify(): void {
     if (this.verifying()) return;
     this.verifying.set(true);
@@ -121,7 +131,7 @@ export class AuditPage {
 
   protected readonly columns = computed<readonly ColumnDef<AuditEvent>[]>(() => [
     { key: 'at', header: 'الوقت', sortable: true, template: this.timeCell() },
-    { key: 'actorId', header: 'المنفّذ', template: this.actorCell() },
+    { key: 'actorId', header: 'المستخدم', template: this.actorCell() },
     { key: 'action', header: 'الإجراء', template: this.actionCell() },
     { key: 'subjectLabel', header: 'الموضوع', template: this.subjectCell() },
     { key: 'source', header: 'المصدر', hideOnMobile: true },
@@ -142,7 +152,7 @@ export class AuditPage {
   }
 
   protected open(row: AuditEvent): void {
-    this.dialog.open<AuditEventDialog, AuditEvent>(AuditEventDialog, { data: row, width: 'min(820px, calc(100vw - 32px))' });
+    this.dialog.open<AuditEventDialog, AuditEvent>(AuditEventDialog, { data: row, width: DIALOG_WIDTH.lg });
   }
 
   protected actionLabel(action: string): string | undefined {
@@ -153,7 +163,7 @@ export class AuditPage {
     return SUBJECT_TYPE_LABELS[type];
   }
 
-  /** FR-AUD-08: the server builds the CSV of every event matching the current filters and records the export in the audit log. */
+  /** The server builds the CSV of every event matching the current filters and records the export in the audit log. */
   protected exportCsv(): void {
     if (this.exporting()) return;
     this.exporting.set(true);

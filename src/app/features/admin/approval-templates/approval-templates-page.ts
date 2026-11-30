@@ -5,7 +5,7 @@ import { ToastService } from '@core/notifications/toast.service';
 import { ApprovalTemplatesApi } from '@domain/approvals/approval.api';
 import { APPROVAL_EVENT_LABELS, ApprovalTemplate } from '@domain/approvals/approval.models';
 import { Badge } from '@shared/ui/badge/badge';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
@@ -28,7 +28,7 @@ import { TemplateFormData, TemplateFormDialog } from './template-form-dialog';
     </app-page-header>
 
     <div class="stack">
-      <app-admin-notice>تغيير القالب يسري على الطلبات الجديدة فقط ولا يؤثر على الطلبات الجارية (§4.3).</app-admin-notice>
+      <app-admin-notice>تغيير القالب يسري على الطلبات الجديدة فقط ولا يؤثر على الطلبات الجارية.</app-admin-notice>
       <section class="card" aria-label="قوالب الموافقات">
         @if (templates.isLoading()) {
           <app-skeleton variant="table" [count]="4" />
@@ -88,7 +88,7 @@ export class ApprovalTemplatesPage {
     this.dialog
       .open<TemplateFormDialog, TemplateFormData, ApprovalTemplate>(TemplateFormDialog, {
         data: { template },
-        width: 'min(820px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.lg,
       })
       .afterClosed.subscribe(() => {
         this.templates.reload();

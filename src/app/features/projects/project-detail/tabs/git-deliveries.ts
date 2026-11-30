@@ -27,13 +27,13 @@ let nextId = 0;
 
 type Cell = TemplateRef<CellContext<WebhookDelivery>>;
 
-/** FR-GIT-05/06: received webhook deliveries with outcome, filters, plain-Arabic explanations and redelivery of failed ones. */
+/** Received webhook deliveries with outcome, filters, plain-Arabic explanations and redelivery of failed ones. */
 @Component({
   selector: 'app-git-deliveries',
   imports: [DataTable, Badge, Icon, CanDirective, AppDatePipe, RouterLink, FormsModule, ErrorState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h3 class="section-title">سجل التسليمات (Webhook)</h3>
+    <h2 class="section-title">سجل التسليمات (Webhook)</h2>
     <div class="filters">
       <div class="field">
         <label [attr.for]="uid + '-outcome'">النتيجة</label>
@@ -89,13 +89,15 @@ type Cell = TemplateRef<CellContext<WebhookDelivery>>;
     <ng-template #idCell let-row><span class="ltr id" [attr.title]="row.deliveryId">{{ row.deliveryId }}</span></ng-template>
     <ng-template #sigCell let-row>
       @if (row.signatureValid) {
-        <span class="ok" role="img" aria-label="التوقيع صالح">✓</span>
+        <span class="ok" role="img" aria-label="التوقيع صالح"><app-icon name="check" [size]="16" /></span>
       } @else {
-        <span class="bad" role="img" aria-label="التوقيع غير صالح">✗</span>
+        <span class="bad" role="img" aria-label="التوقيع غير صالح"><app-icon name="x" [size]="16" /></span>
       }
     </ng-template>
     <ng-template #outcomeCell let-row>
       <app-badge [tone]="tone(row.outcome)">{{ label(row.outcome) }}</app-badge>
+      <!-- The «الشرح» column is hidden on small screens, so its text moves under the badge there. -->
+      <span class="msg msg--inline">{{ explain(row) }}</span>
     </ng-template>
     <ng-template #msgCell let-row>
       <span class="msg" [attr.title]="row.message">{{ explain(row) }}</span>
@@ -118,8 +120,11 @@ type Cell = TemplateRef<CellContext<WebhookDelivery>>;
   styles: `
     .filters { display: flex; gap: var(--s-3); align-items: flex-end; flex-wrap: wrap; margin-block-end: var(--s-3); }
     .id { display: inline-block; max-inline-size: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
-    .ok { color: var(--c-success); font-weight: 700; }
-    .bad { color: var(--c-danger); font-weight: 700; }
+    .ok, .bad { display: inline-flex; }
+    .ok { color: var(--c-success); }
+    .bad { color: var(--c-danger); }
+    .msg--inline { display: none; margin-block-start: var(--s-1); color: var(--c-text-2); }
+    @media (max-width: 640px) { .msg--inline { display: block; } }
     .msg { font-size: var(--fs-sm); }
     .refs { display: inline-flex; gap: var(--s-2); flex-wrap: wrap; }
     .ref { color: var(--c-primary); font-weight: 600; }

@@ -22,7 +22,7 @@ import {
   toFieldDefinition,
 } from './type-form.models';
 
-/** Repeatable editor for the extra fields of a work item type (FR-TYP-06) with display config and a live preview. */
+/** Repeatable editor for the extra fields of a work item type with display config and a live preview. */
 @Component({
   selector: 'app-fields-editor',
   imports: [ReactiveFormsModule, Icon, DynamicFields, HelpTip],
@@ -38,10 +38,10 @@ import {
       @if (!array().length) {
         <p class="muted">لا توجد حقول إضافية لهذا النوع.</p>
       } @else {
-        <p class="muted">يُحفظ ترتيب الحقول كما يظهر هنا. اسحب المقبض أو استخدم السهمين (أو مفتاحي ↑ ↓ على المقبض) لإعادة الترتيب.</p>
+        <p class="muted">يُحفظ ترتيب الحقول كما يظهر هنا. اسحب المقبض أو استخدم زرّي التحريك (أو مفتاحي ↑ ↓ على المقبض) لإعادة الترتيب.</p>
       }
       @if (array().errors?.['duplicateKey']; as dup) {
-        <p class="error" role="alert">المفتاح «{{ dup }}» مكرر؛ مفاتيح الحقول يجب أن تكون فريدة.</p>
+        <p class="error-text" role="alert">المفتاح «{{ dup }}» مكرر؛ مفاتيح الحقول يجب أن تكون فريدة.</p>
       }
 
       @for (row of array().controls; track row; let i = $index) {
@@ -50,27 +50,28 @@ import {
           <div class="frow-head">
             <button type="button" class="btn btn--ghost btn--sm btn--icon grip" [id]="'fdrag-' + i"
               [attr.aria-label]="'ترتيب الحقل ' + (i + 1) + ': استخدم مفتاحي السهم للأعلى وللأسفل'"
-              (mousedown)="armed = i" (mouseup)="armed = null" (keydown.arrowup)="key($event, i, -1)" (keydown.arrowdown)="key($event, i, 1)">⠿</button>
+              (mousedown)="armed = i" (mouseup)="armed = null" (keydown.arrowup)="key($event, i, -1)" (keydown.arrowdown)="key($event, i, 1)"><app-icon name="menu" [size]="16" /></button>
             <span class="num">{{ i + 1 }}</span>
             <span class="spacer"></span>
-            <button type="button" class="btn btn--ghost btn--sm btn--icon" [disabled]="i === 0" (click)="move(i, -1)" aria-label="تحريك للأعلى">▲</button>
-            <button type="button" class="btn btn--ghost btn--sm btn--icon" [disabled]="i === array().length - 1" (click)="move(i, 1)" aria-label="تحريك للأسفل">▼</button>
-            <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="remove(i)" aria-label="حذف الحقل"><app-icon name="trash" [size]="15" /></button>
+            <button type="button" class="btn btn--ghost btn--sm btn--icon up" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'تحريك الحقل ' + (i + 1) + ' للأعلى'"><app-icon name="chevronDown" [size]="16" /></button>
+            <button type="button" class="btn btn--ghost btn--sm btn--icon" [disabled]="i === array().length - 1" (click)="move(i, 1)" [attr.aria-label]="'تحريك الحقل ' + (i + 1) + ' للأسفل'"><app-icon name="chevronDown" [size]="16" /></button>
+            <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="remove(i)" [attr.aria-label]="'حذف الحقل ' + (i + 1)"><app-icon name="trash" [size]="15" /></button>
           </div>
           <div class="form-grid">
             <div class="field">
-              <label [for]="'fk-' + i">المفتاح <span class="req">*</span></label>
-              <input class="input ltr" [id]="'fk-' + i" formControlName="key" placeholder="story_points"
+              <label [for]="'fk-' + i">المفتاح <span class="req" aria-hidden="true">*</span></label>
+              <input class="input ltr" [id]="'fk-' + i" formControlName="key" placeholder="story_points" aria-required="true"
                 [attr.aria-invalid]="keyError(i) ? 'true' : null" [attr.aria-describedby]="keyError(i) ? 'fk-err-' + i : null" />
               @if (keyError(i); as msg) {
-                <span class="error" [id]="'fk-err-' + i" role="alert">{{ msg }}</span>
+                <span class="error-text" [id]="'fk-err-' + i" role="alert">{{ msg }}</span>
               }
             </div>
             <div class="field">
-              <label [for]="'fl-' + i">العنوان <span class="req">*</span></label>
-              <input class="input" [id]="'fl-' + i" formControlName="label" [attr.aria-invalid]="srv(i, 'label') ? 'true' : null" />
-              @if (srv(i, 'label'); as msg) {
-                <span class="error" role="alert">{{ msg }}</span>
+              <label [for]="'fl-' + i">العنوان <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" [id]="'fl-' + i" formControlName="label" aria-required="true"
+                [attr.aria-invalid]="labelError(i) ? 'true' : null" [attr.aria-describedby]="labelError(i) ? 'fl-err-' + i : null" />
+              @if (labelError(i); as msg) {
+                <span class="error-text" [id]="'fl-err-' + i" role="alert">{{ msg }}</span>
               }
             </div>
             <div class="field">
@@ -81,7 +82,7 @@ import {
                 }
               </select>
               @if (srv(i, 'type'); as msg) {
-                <span class="error" role="alert">{{ msg }}</span>
+                <span class="error-text" role="alert">{{ msg }}</span>
               }
             </div>
             <div class="field">
@@ -93,18 +94,18 @@ import {
                 <label [for]="'fmin-' + i">الحد الأدنى</label>
                 <input class="input" type="number" [id]="'fmin-' + i" formControlName="min" [attr.aria-invalid]="row.errors?.['minMax'] || srv(i, 'min') ? 'true' : null" />
                 @if (srv(i, 'min'); as msg) {
-                  <span class="error" role="alert">{{ msg }}</span>
+                  <span class="error-text" role="alert">{{ msg }}</span>
                 }
               </div>
               <div class="field">
                 <label [for]="'fmax-' + i">الحد الأعلى</label>
                 <input class="input" type="number" [id]="'fmax-' + i" formControlName="max" [attr.aria-invalid]="row.errors?.['minMax'] || srv(i, 'max') ? 'true' : null" />
                 @if (srv(i, 'max'); as msg) {
-                  <span class="error" role="alert">{{ msg }}</span>
+                  <span class="error-text" role="alert">{{ msg }}</span>
                 }
               </div>
               @if (row.errors?.['minMax']) {
-                <p class="error span-2" role="alert">الحد الأدنى يجب ألا يتجاوز الحد الأعلى.</p>
+                <p class="error-text span-2" role="alert">الحد الأدنى يجب ألا يتجاوز الحد الأعلى.</p>
               }
             }
             <div class="span-2 flags">
@@ -126,19 +127,19 @@ import {
               </div>
               @for (opt of row.controls.options.controls; track opt; let j = $index) {
                 <div class="opt" [formGroupName]="j">
-                  <input class="input ltr" formControlName="value" placeholder="value" aria-label="قيمة الخيار" />
+                  <input class="input ltr" formControlName="value" placeholder="القيمة" aria-label="قيمة الخيار" />
                   <input class="input" formControlName="label" placeholder="العنوان" aria-label="عنوان الخيار" />
-                  <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="row.controls.options.removeAt(j)" aria-label="حذف الخيار"><app-icon name="close" [size]="14" /></button>
+                  <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="row.controls.options.removeAt(j)" [attr.aria-label]="'حذف الخيار ' + (j + 1)"><app-icon name="close" [size]="14" /></button>
                 </div>
               }
               @if (row.errors?.['noOptions']) {
-                <span class="error" role="alert">حقل القائمة يحتاج خيارًا واحدًا على الأقل.</span>
+                <span class="error-text" role="alert">حقل القائمة يحتاج خيارًا واحدًا على الأقل.</span>
               }
               @if (row.errors?.['dupOption']; as dupOpt) {
-                <span class="error" role="alert">قيمة الخيار «{{ dupOpt }}» مكررة.</span>
+                <span class="error-text" role="alert">قيمة الخيار «{{ dupOpt }}» مكررة.</span>
               }
               @if (srv(i, 'options'); as msg) {
-                <span class="error" role="alert">{{ msg }}</span>
+                <span class="error-text" role="alert">{{ msg }}</span>
               }
             </div>
           }
@@ -197,7 +198,15 @@ export class FieldsEditor {
     if (key && duplicateKeyIndexes(this.array().controls.map((c) => c.controls.key.value)).has(index)) {
       return `المفتاح «${key}» مكرر في حقل آخر.`;
     }
-    return row.controls.key.touched && row.controls.key.invalid ? 'حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2-31).' : null;
+    if (!row.controls.key.touched || !row.controls.key.invalid) return null;
+    return row.controls.key.hasError('required') ? 'المفتاح مطلوب.' : 'حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2-31).';
+  }
+
+  protected labelError(index: number): string | null {
+    const server = this.srv(index, 'label');
+    if (server) return server;
+    const c = this.array().at(index).controls.label;
+    return c.touched && c.invalid ? 'العنوان مطلوب.' : null;
   }
 
   protected add(): void {

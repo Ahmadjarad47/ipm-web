@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { AuthService } from '@core/auth/auth.service';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
@@ -46,11 +46,11 @@ let nextId = 0;
                   <app-icon name="trash" [size]="16" />
                 </button>
               } @else {
-                <span class="owner-lock" title="لا يمكن إزالة مالك المشروع. غيّر المالك من «تعديل المشروع» أولًا.">
-                  <button type="button" class="btn btn--ghost btn--icon" disabled [attr.aria-label]="'لا يمكن إزالة ' + nameOf(m.userId) + ' لأنه مالك المشروع'">
+                <span class="owner-lock">
+                  <button type="button" class="btn btn--ghost btn--icon" disabled [attr.aria-label]="'لا يمكن إزالة ' + nameOf(m.userId)" [attr.aria-describedby]="uid + '-owner-' + m.userId">
                     <app-icon name="lock" [size]="16" />
                   </button>
-                  <span class="muted owner">المالك</span>
+                  <span class="muted owner" [id]="uid + '-owner-' + m.userId">مالك المشروع؛ غيّر المالك من «تعديل المشروع» أولًا لإزالته.</span>
                 </span>
               }
             } @else {
@@ -103,7 +103,7 @@ let nextId = 0;
     .role { width: auto; min-width: min(100%, 160px); }
     .role-name { font-weight: 600; color: var(--c-emerald-700); }
     .owner-lock { display: inline-flex; align-items: center; gap: var(--s-1); }
-    .owner { min-width: 38px; text-align: center; font-size: var(--fs-sm); }
+    .owner { font-size: var(--fs-sm); max-inline-size: 260px; }
     .row-error { flex-basis: 100%; margin: 0; }
     .add-error { flex-basis: 100%; margin: 0; }
     .error { color: var(--c-danger); font-size: var(--fs-sm); }
@@ -256,6 +256,6 @@ export class ProjectMembersTab {
 
   private showWarnings(result: ProjectMembersResult): void {
     const data: MemberWarningsData = { projectId: result.id, warnings: result.warnings ?? [] };
-    this.dialog.open<MemberWarningsDialog, MemberWarningsData>(MemberWarningsDialog, { data, width: 'min(520px, calc(100vw - 32px))' });
+    this.dialog.open<MemberWarningsDialog, MemberWarningsData>(MemberWarningsDialog, { data, width: DIALOG_WIDTH.sm });
   }
 }

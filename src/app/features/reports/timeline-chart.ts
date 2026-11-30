@@ -10,6 +10,8 @@ import { WorkItem } from '@domain/work-items/work-item.models';
 import { StatusLookup } from '@domain/workflow/workflow.api';
 import { StatusCategory } from '@domain/workflow/workflow.models';
 import { TypeChip } from '@shared/domain-ui/domain-ui';
+import { Icon } from '@shared/ui/icon/icon';
+import { APP_LOCALE } from '@shared/util/format';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
@@ -24,12 +26,15 @@ const ZOOMS: readonly { key: Zoom; label: string; pxPerDay: number }[] = [
   { key: 'quarter', label: 'ربع', pxPerDay: 3 },
 ];
 
-const LABEL_WIDTH = 280;
+/** Label column width: same clamp(120px, 38vw, 280px) as the stylesheet, so the chart width and the today line match it. */
+const LABEL_MIN = 120;
+const LABEL_MAX = 280;
+const LABEL_VW = 0.38;
 const PAGE_SIZE = 100;
 const NEUTRAL = 'var(--c-neutral)';
 
-const monthFmt = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-const dayFmt = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const monthFmt = new Intl.DateTimeFormat(APP_LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const dayFmt = new Intl.DateTimeFormat(APP_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 interface TimelineRow {
   readonly id: string;
@@ -58,11 +63,12 @@ interface Tick {
   readonly width: number;
 }
 
-/** Simple Gantt-lite (FR-UI-04): CSS-positioned bars, RTL so the earliest date is on the right. No critical path. */
+/** Simple Gantt-lite: CSS-positioned bars, RTL so the earliest date is on the right. No critical path. */
 @Component({
   selector: 'app-timeline-chart',
-  imports: [RouterLink, TypeChip, EmptyState, ErrorState, Skeleton],
+  imports: [RouterLink, TypeChip, EmptyState, ErrorState, Skeleton, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:resize)': 'onResize()' },
   templateUrl: './timeline-chart.html',
   styleUrl: './timeline-chart.scss',
 })
@@ -77,7 +83,12 @@ export class TimelineChart {
 
   protected readonly zooms = ZOOMS;
   protected readonly zoom = signal<Zoom>('month');
-  protected readonly labelWidth = LABEL_WIDTH;
+  protected readonly viewportWidth = signal(globalThis.innerWidth);
+  protected onResize(): void {
+    this.viewportWidth.set(globalThis.innerWidth);
+  }
+
+  protected readonly labelWidth = computed(() => Math.min(LABEL_MAX, Math.max(LABEL_MIN, Math.round(this.viewportWidth() * LABEL_VW))));
   /** Day number of today in the ORGANISATION time zone (NFR-10). */
   protected readonly today = computed(() => dayNumber(todayIso(this.settings.value().timeZone)));
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
@@ -91,7 +102,7 @@ export class TimelineChart {
       const left = this.todayLeft();
       if (centred || !el || left === null) return;
       centred = true;
-      el.scrollLeft = -Math.max(0, LABEL_WIDTH + left - el.clientWidth / 2);
+      el.scrollLeft = -Math.max(0, this.labelWidth() + left - el.clientWidth / 2);
     });
   }
 

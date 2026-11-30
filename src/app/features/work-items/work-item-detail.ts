@@ -23,7 +23,7 @@ import { ApprovalStatusBadge, PriorityBadge, StatusBadge, TypeChip } from '@shar
 import { AppDatePipe, UserNamePipe, UserNamesPipe } from '@shared/pipes/pipes';
 import { AvatarStack } from '@shared/ui/avatar/avatar';
 import { Badge } from '@shared/ui/badge/badge';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
@@ -125,6 +125,7 @@ export class WorkItemDetail {
 
   protected readonly project = computed(() => this.projects.get(this.item()?.projectId));
   protected readonly type = computed(() => this.types.get(this.item()?.typeId));
+  protected readonly statusName = computed(() => this.statuses.get(this.item()?.statusId)?.name ?? '');
   protected readonly priorityLabel = computed(() => PRIORITY_LABELS[this.item()?.priority ?? 'medium']);
   protected readonly priorities = PRIORITY_OPTIONS;
   protected readonly ltr = ltr;
@@ -230,7 +231,7 @@ export class WorkItemDetail {
 
   // ---------- approvals ----------
   /** Approval requests about this item, merged from the three boxes (FR-APR-13). */
-  private readonly approvals = rxResource({
+  protected readonly approvals = rxResource({
     params: () => (this.item() ? { id: this.item()?.id ?? '' } : undefined),
     stream: () => {
       const q = { page: 1, pageSize: 20 };
@@ -304,7 +305,7 @@ export class WorkItemDetail {
     this.dialog
       .open<RequestApprovalDialog, RequestApprovalData, ApprovalRequest>(RequestApprovalDialog, {
         data: { itemId: item.id, ref: item.ref },
-        width: 'min(480px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.sm,
       })
       .afterClosed.subscribe((request) => {
         if (!request) return;
@@ -330,7 +331,7 @@ export class WorkItemDetail {
     this.dialog
       .open<TransitionDialog, TransitionDialogData, string>(TransitionDialog, {
         data: { ref: item.ref, fromName: this.statuses.get(item.statusId)?.name ?? '—', toName: t.name },
-        width: 'min(460px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.sm,
       })
       .afterClosed.subscribe((comment) => {
         if (comment === undefined) return;
@@ -357,7 +358,7 @@ export class WorkItemDetail {
     this.dialog
       .open<CloseReopenDialog, CloseReopenData, CloseReopenResult>(CloseReopenDialog, {
         data: { mode, ref: item.ref, choices, mustChoose, initialComment: comment },
-        width: 'min(480px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.sm,
       })
       .afterClosed.subscribe((result) => {
         if (!result) return;
@@ -419,51 +420,69 @@ export class WorkItemDetail {
     this.editing.set(null);
   }
 
-  /** Enter saves, Escape cancels (Escape must not reach the dialog/shell shortcuts). */
+  /** Escape cancels (it must not reach the dialog/shell shortcuts); Enter saves a select or date input. */
   protected onInlineKey(event: KeyboardEvent, field: InlineField): void {
     if (event.key === 'Escape') {
       event.stopPropagation();
-      this.cancelEdit();
-    } else if (event.key === 'Enter' && field !== 'assignees') {
+      if (!this.savingInline()) this.cancelEdit();
+    } else if (event.key === 'Enter' && event.target instanceof HTMLSelectElement) {
       event.preventDefault();
-      this.commit(field, (event.target as HTMLInputElement | HTMLSelectElement).value);
+      this.commit(field, event.target.value);
+    } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && field === 'dueDate') {
+      event.preventDefault();
+      this.saveDueDate(event.target);
     }
   }
 
-  protected onInlineBlur(field: InlineField, event: Event): void {
-    this.commit(field, (event.target as HTMLInputElement | HTMLSelectElement).value);
+  /** Saves only on Save or Enter: some browsers fire `change` on every arrow key of a closed select. */
+  protected savePriority(select: HTMLSelectElement): void {
+    this.commit('priority', select.value);
   }
 
-  /** Blur of the assignee group saves only when focus actually left it. */
-  protected onAssigneesFocusOut(event: FocusEvent): void {
-    const group = event.currentTarget as HTMLElement;
-    if (event.relatedTarget instanceof Node && group.contains(event.relatedTarget)) return;
-    this.commit('assignees', this.draftAssignees());
+  /** The value the user tried to save, shown if the save loses to a concurrent edit. */
+  private draftText(field: InlineField, value: string | readonly string[]): string {
+    switch (field) {
+      case 'priority':
+        return PRIORITY_LABELS[value as Priority] ?? String(value);
+      case 'dueDate':
+        return (value as string) || 'بدون تاريخ';
+      case 'assignees':
+        return (value as readonly string[]).map((id) => this.users.nameOf(id)).join('، ') || 'بدون مكلّفين';
+    }
+  }
+
+  /** Saves only on an explicit action, and never a half-typed date (an incomplete input reads as empty). */
+  protected saveDueDate(input: HTMLInputElement): void {
+    if (input.validity.badInput) {
+      this.toast.info('أكمل إدخال التاريخ أو اضغط «إلغاء».');
+      return;
+    }
+    this.commit('dueDate', input.value);
   }
 
   protected saveAssignees(): void {
     this.commit('assignees', this.draftAssignees());
   }
 
+  /** The editor stays open (controls disabled) while the request runs, and after a failure so nothing typed is lost. */
   private commit(field: InlineField, value: string | readonly string[]): void {
     const item = this.item();
-    if (!item || this.editing() !== field) return;
-    this.editing.set(null);
+    if (!item || this.editing() !== field || this.savingInline()) return;
     let changes: Partial<UpdateDto<WorkItem>>;
     switch (field) {
       case 'priority':
-        if (value === item.priority) return;
+        if (value === item.priority) return this.cancelEdit();
         changes = { priority: value as Priority };
         break;
       case 'dueDate': {
         const next = (value as string) || null;
-        if (next === (dateInputValue(item.dueDate) || null)) return;
+        if (next === (dateInputValue(item.dueDate) || null)) return this.cancelEdit();
         changes = { dueDate: next };
         break;
       }
       case 'assignees': {
         const next = value as readonly string[];
-        if (JSON.stringify([...next].sort()) === JSON.stringify([...item.assigneeIds].sort())) return;
+        if (JSON.stringify([...next].sort()) === JSON.stringify([...item.assigneeIds].sort())) return this.cancelEdit();
         changes = { assigneeIds: next };
         break;
       }
@@ -472,6 +491,7 @@ export class WorkItemDetail {
     this.api.update(item.id, { ...changes, version: item.version }).subscribe({
       next: () => {
         this.savingInline.set(false);
+        this.editing.set(null);
         this.toast.success('تم الحفظ');
         this.refresh();
       },
@@ -479,9 +499,11 @@ export class WorkItemDetail {
         this.savingInline.set(false);
         const err = asApiError(e);
         if (err?.status === 409) {
-          this.toast.info('تم تعديل العمل من مستخدم آخر. جارٍ تحديث البيانات.');
+          this.editing.set(null);
+          this.toast.info(`تم تعديل العمل من مستخدم آخر فلم يُحفظ تغييرك (قيمتك: ${this.draftText(field, value)}). جارٍ تحديث البيانات.`, { ttl: 10000 });
           this.refresh();
         } else if (err?.details?.['code'] === 'approval_required') {
+          this.editing.set(null);
           this.toast.info('هذا الحقل محمي ويتطلب طلب تعديل حساس. استخدم زر «تعديل».');
         }
       },
@@ -492,7 +514,7 @@ export class WorkItemDetail {
     const item = this.item();
     if (!item) return;
     this.dialog
-      .open<WorkItemEditDialog, WorkItemEditData, WorkItem>(WorkItemEditDialog, { data: { item }, width: 'min(720px, calc(100vw - 32px))' })
+      .open<WorkItemEditDialog, WorkItemEditData, WorkItem>(WorkItemEditDialog, { data: { item }, width: DIALOG_WIDTH.md })
       .afterClosed.subscribe((updated) => {
         if (updated) this.refresh();
       });
@@ -502,7 +524,7 @@ export class WorkItemDetail {
     const item = this.item();
     if (!item) return;
     this.dialog
-      .open<TypeChangeDialog, TypeChangeData, WorkItem>(TypeChangeDialog, { data: { item }, width: 'min(520px, calc(100vw - 32px))' })
+      .open<TypeChangeDialog, TypeChangeData, WorkItem>(TypeChangeDialog, { data: { item }, width: DIALOG_WIDTH.sm })
       .afterClosed.subscribe((updated) => {
         if (updated) this.refresh();
       });

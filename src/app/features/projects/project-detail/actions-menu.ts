@@ -1,4 +1,4 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, effect, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core';
 import { Icon } from '@shared/ui/icon/icon';
 
 export interface MenuAction {
@@ -20,7 +20,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:click)': 'onDocClick($event)', '(keydown.escape)': 'onEscape($event)' },
   template: `
-    <button #trigger type="button" class="btn btn--outline" aria-haspopup="menu" [attr.aria-expanded]="open()" [attr.aria-controls]="open() ? menuId : null"
+    <button #trigger type="button" class="btn btn--outline" aria-haspopup="menu" [disabled]="disabled()" [attr.aria-busy]="disabled()" [attr.aria-expanded]="open()" [attr.aria-controls]="open() ? menuId : null"
       (click)="toggle()" (keydown)="onTriggerKey($event)">
       {{ label() }} <app-icon name="chevronDown" [size]="14" />
     </button>
@@ -53,6 +53,8 @@ let nextId = 0;
 export class ActionsMenu {
   readonly items = input.required<readonly MenuAction[]>();
   readonly label = input('المزيد');
+  /** Disables the trigger (and closes the menu) while an action is running. */
+  readonly disabled = input(false);
   readonly select = output<string>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -61,6 +63,13 @@ export class ActionsMenu {
 
   protected readonly menuId = `actions-menu-${++nextId}`;
   protected readonly open = signal(false);
+
+  constructor() {
+    // Closes an open menu when the trigger becomes disabled (an action is running).
+    effect(() => {
+      if (this.disabled()) this.open.set(false);
+    });
+  }
 
   protected toggle(): void {
     if (this.open()) this.close(false);

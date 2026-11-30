@@ -25,7 +25,7 @@ let nextId = 0;
   imports: [DialogShell, DynamicFields],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-dialog-shell title="تحويل نوع العمل" [subtitle]="ltr(item.ref)">
+    <app-dialog-shell title="تغيير النوع" [subtitle]="ltr(item.ref)">
       <div class="field">
         <label [attr.for]="uid + '-tc-type'">النوع الجديد</label>
         <select [id]="uid + '-tc-type'" class="select" (change)="pick($event)">
@@ -46,30 +46,32 @@ let nextId = 0;
           @if (check.isLoading()) {
             <p class="muted">جارٍ فحص التوافق…</p>
           } @else if (check.error()) {
-            <p class="error" role="alert">تعذّر فحص التوافق.</p>
+            <p class="error-text" role="alert">تعذّر فحص التوافق.</p>
           } @else if (shown().length) {
-            <p class="error"><strong>لا يمكن التحويل بسبب التعارضات التالية:</strong></p>
+            <p class="error-text" role="alert"><strong>لا يمكن تغيير النوع بسبب التعارضات التالية:</strong></p>
             <ul>
               @for (c of shown(); track $index) {
                 <li>{{ c.reason }}</li>
               }
             </ul>
           } @else if (conflicts().length) {
-            <p class="muted">عبّئ الحقول المطلوبة أعلاه لإتمام التحويل.</p>
+            <p class="muted">عبّئ الحقول المطلوبة أعلاه لإتمام تغيير النوع.</p>
           } @else {
-            <p class="ok">لا توجد تعارضات، يمكن التحويل.</p>
+            <p class="ok">لا توجد تعارضات، يمكن تغيير النوع.</p>
           }
         </div>
       }
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="button" class="btn btn--primary" [disabled]="!canConvert()" (click)="convert()">تحويل</button>
+        <button type="button" class="btn btn--primary" [disabled]="!canConvert()" [attr.aria-busy]="saving()" (click)="convert()">
+          {{ saving() ? 'جارٍ التغيير…' : 'تغيير النوع' }}
+        </button>
       </ng-container>
     </app-dialog-shell>
   `,
   styles: `
-    .result { margin-top: var(--s-4); }
-    .needed { margin-top: var(--s-4); }
+    .result { margin-block-start: var(--s-4); }
+    .needed { margin-block-start: var(--s-4); }
     .needed__title { margin: 0 0 var(--s-2); font-weight: 600; }
     ul { margin: var(--s-2) 0 0; padding-inline-start: var(--s-5); color: var(--c-danger); }
     .ok { color: var(--c-success); font-weight: 600; }
@@ -88,7 +90,7 @@ export class TypeChangeDialog {
   private readonly projects = inject(ProjectLookup);
 
   protected readonly targetId = signal('');
-  private readonly saving = signal(false);
+  protected readonly saving = signal(false);
   /** Values typed for the new type's missing required fields; the check re-runs when they settle. */
   protected readonly form = new FormRecord<FormControl<FieldValue>>({});
   private readonly supplied = signal<Readonly<Record<string, FieldValue>> | undefined>(undefined);
@@ -148,7 +150,7 @@ export class TypeChangeDialog {
     this.saving.set(true);
     this.api.changeType(this.item.id, this.targetId(), this.item.version, this.supplied()).subscribe({
       next: (updated) => {
-        this.toast.success('تم تحويل النوع');
+        this.toast.success('تم تغيير النوع');
         this.ref.close(updated);
       },
       error: () => this.saving.set(false),

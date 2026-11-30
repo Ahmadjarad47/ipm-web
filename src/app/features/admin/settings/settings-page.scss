@@ -5,6 +5,9 @@ h2 { font-size: var(--fs-lg); color: var(--c-emerald-900); margin: 0 0 var(--s-1
 .chip-x { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border: 0; border-radius: 50%; background: transparent; color: var(--c-muted); cursor: pointer; }
 .chip-x:hover { background: var(--c-border); color: var(--c-danger); }
 .chip-x:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+@media (pointer: coarse) {
+  .chip-x { inline-size: 44px; block-size: 44px; }
+}
 .add-row { display: flex; gap: var(--s-2); max-inline-size: 340px; }
 .add-row .input { flex: 1; }
 .opt { display: flex; align-items: flex-start; gap: var(--s-3); cursor: pointer; }
@@ -18,4 +21,3 @@ h2 { font-size: var(--fs-lg); color: var(--c-emerald-900); margin: 0 0 var(--s-1
 .clear { align-self: flex-start; }
 .example { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--c-surface-2); border: 1px dashed var(--c-border-strong); font-size: var(--fs-sm); line-height: 1.8; }
 .example .hl { color: var(--c-emerald-800); font-weight: 600; }
-.error { font-size: var(--fs-xs); color: var(--c-danger); }

@@ -7,7 +7,7 @@ import { RoleLookup } from '@domain/users/user.api';
 import { StatusLookup } from '@domain/workflow/workflow.api';
 import { TypeChip } from '@shared/domain-ui/domain-ui';
 import { Badge } from '@shared/ui/badge/badge';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
@@ -33,7 +33,7 @@ import { TemplateDialog, TemplateDialogData } from './template-dialog';
     dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   `,
   template: `
-    <app-page-header title="قوالب المشاريع" subtitle="إعدادات مسبقة تُطبَّق مرة واحدة عند إنشاء مشروع جديد (FR-PRJ-10).">
+    <app-page-header title="قوالب المشاريع" subtitle="إعدادات مسبقة تُطبَّق مرة واحدة عند إنشاء مشروع جديد.">
       <button type="button" class="btn btn--primary" [disabled]="!canManage()" (click)="open(null)">
         <app-icon name="plus" [size]="16" /> قالب جديد
       </button>
@@ -117,7 +117,7 @@ export class ProjectTemplatesPage {
     this.dialog
       .open<TemplateDialog, TemplateDialogData, ProjectTemplate>(TemplateDialog, {
         data: { template },
-        width: 'min(640px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.md,
       })
       .afterClosed.subscribe(() => this.refresh());
   }

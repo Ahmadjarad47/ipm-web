@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProjectLookup } from '@domain/projects/project.api';
@@ -6,7 +6,7 @@ import { RoleLookup, RolesApi } from '@domain/users/user.api';
 import { Role } from '@domain/users/user.models';
 import { Badge } from '@shared/ui/badge/badge';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
@@ -38,17 +38,16 @@ import { RoleDialog, RoleDialogData } from './role-dialog';
                 <div class="row">
                   <h3>{{ r.name }}</h3>
                   <span class="spacer"></span>
-                  <button type="button" class="btn btn--ghost btn--sm" (click)="open(r)" [attr.aria-label]="'تعديل الدور ' + r.name"><app-icon name="edit" [size]="15" /> تعديل</button>
-                  @if (r.builtIn) {
-                    <span class="lock" title="الأدوار المدمجة لا تُحذف، تُعدَّل فقط">
-                      <button type="button" class="btn btn--ghost btn--sm" disabled [attr.aria-label]="'لا يمكن حذف الدور المدمج ' + r.name"><app-icon name="lock" [size]="15" /> حذف</button>
-                    </span>
-                  } @else {
-                    <span class="lock" [title]="usage(r) ? 'لا يمكن حذف دور مستخدم. أزله من حامليه أولًا.' : ''">
-                      <button type="button" class="btn btn--ghost btn--sm" [disabled]="usage(r) > 0" (click)="remove(r)" [attr.aria-label]="'حذف الدور ' + r.name"><app-icon name="trash" [size]="15" /> حذف</button>
-                    </span>
-                  }
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="open(r)" [disabled]="opening() === r.id" [attr.aria-busy]="opening() === r.id ? 'true' : null"
+                    [attr.aria-label]="'تعديل الدور ' + r.name"><app-icon name="edit" [size]="15" /> تعديل</button>
+                  <button type="button" class="btn btn--ghost btn--sm" [attr.aria-disabled]="deleteBlock(r) ? 'true' : null"
+                    [attr.aria-describedby]="deleteBlock(r) ? 'del-hint-' + r.id : null" (click)="remove(r)" [attr.aria-label]="'حذف الدور ' + r.name">
+                    <app-icon [name]="deleteBlock(r) ? 'lock' : 'trash'" [size]="15" /> حذف
+                  </button>
                 </div>
+                @if (deleteBlock(r); as why) {
+                  <p class="muted why" [id]="'del-hint-' + r.id">{{ why }}</p>
+                }
                 <span class="ltr muted">{{ r.key }}</span>
                 @if (r.description) {
                   <p class="muted">{{ r.description }}</p>
@@ -76,7 +75,8 @@ import { RoleDialog, RoleDialogData } from './role-dialog';
     .grow { flex: 1; min-width: min(100%, 260px); }
     .role .stack { gap: var(--s-2); }
     .stack > .row { flex-wrap: wrap; }
-    .lock { display: inline-flex; }
+    .why { font-size: var(--fs-xs); }
+    .btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
   `,
 })
 export class RolesTab {
@@ -96,6 +96,9 @@ export class RolesTab {
     return holders;
   });
 
+  /** roleId whose full record is being fetched for the edit dialog. */
+  protected readonly opening = signal<string | null>(null);
+
   protected usage(role: Role): number {
     return role.scope === 'system' ? (role.userCount ?? 0) : (this.projectHolders().get(role.id)?.size ?? 0);
   }
@@ -104,7 +107,14 @@ export class RolesTab {
     return role.permissionCount ?? role.permissions.length;
   }
 
+  /** Visible reason the role cannot be deleted, or `null` when it can. */
+  protected deleteBlock(role: Role): string | null {
+    if (role.builtIn) return 'الدور المدمج لا يُحذف، ويمكن تعديله فقط.';
+    return this.usage(role) > 0 ? 'لا يمكن حذف دور مستخدم. أزله من حامليه أولًا.' : null;
+  }
+
   protected remove(role: Role): void {
+    if (this.deleteBlock(role)) return;
     this.confirm
       .confirm({ title: 'حذف الدور', message: `سيُحذف الدور «${role.name}». لا يمكن التراجع.`, confirmText: 'حذف', danger: true })
       .subscribe((ok) => {
@@ -125,13 +135,21 @@ export class RolesTab {
   protected open(role: Role | null): void {
     // The list rows carry counts only; editing needs the full role (permissions, denied, current version), or saving would wipe them.
     if (!role) return this.openDialog(null);
-    this.api.getById(role.id).subscribe((full) => this.openDialog(full));
+    this.opening.set(role.id);
+    // On failure the HTTP interceptor already shows the error toast; only the busy state needs clearing.
+    this.api.getById(role.id).subscribe({
+      next: (full) => {
+        this.opening.set(null);
+        this.openDialog(full);
+      },
+      error: () => this.opening.set(null),
+    });
   }
 
   private openDialog(role: Role | null): void {
     this.dialog.open<RoleDialog, RoleDialogData, Role>(RoleDialog, {
       data: { role },
-      width: 'min(820px, calc(100vw - 32px))',
+      width: DIALOG_WIDTH.lg,
     });
   }
 }

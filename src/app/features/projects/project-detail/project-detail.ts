@@ -1,5 +1,5 @@
 import { environment } from '@env/environment';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
@@ -23,10 +23,11 @@ import { CommentsPanel } from '@shared/domain-ui/comments-panel';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
 import { Badge } from '@shared/ui/badge/badge';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { HelpTip } from '@shared/ui/help-tip/help-tip';
+import { Icon } from '@shared/ui/icon/icon';
 import { KpiCard } from '@shared/ui/kpi-card/kpi-card';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
@@ -53,7 +54,7 @@ const PROGRESS_HELP = 'تُحتسب الأعمال الطرفية فقط (الت
 @Component({
   selector: 'app-project-detail',
   imports: [
-    CanDirective, PageHeader, EmptyState, ErrorState, Skeleton, HelpTip, StatusBadge, Badge, KpiCard, Tabs, ProjectProgress, AppDatePipe, UserNamePipe, RouterLink,
+    CanDirective, PageHeader, EmptyState, ErrorState, Skeleton, HelpTip, Icon, StatusBadge, Badge, KpiCard, Tabs, ProjectProgress, AppDatePipe, UserNamePipe, RouterLink,
     ActionsMenu, ProjectStatusHistory,
     ProjectWorkItemsTab, ProjectGraphTab, ProjectSettingsTab, AttachmentsPanel, ProjectMembersTab, ProjectGitTab, ProjectApprovalsTab, CommentsPanel, ActivityLog,
   ],
@@ -98,7 +99,11 @@ export class ProjectDetail {
     stream: ({ params }) => this.api.getById(params),
   });
 
-  protected readonly project = computed(() => this.resource.value());
+  /** The loaded project. A failed background refresh keeps the last good copy of the SAME project (the page shows a banner instead of going blank). */
+  protected readonly project = linkedSignal<ProjectSummary | undefined, ProjectSummary | undefined>({
+    source: () => this.resource.value(),
+    computation: (value, previous) => value ?? (previous?.value?.id === this.id() ? previous.value : undefined),
+  });
   protected readonly notFound = computed(() => {
     const err = this.resource.error();
     if (!err) return false;
@@ -163,7 +168,7 @@ export class ProjectDetail {
     const r = this.decidableRequest();
     if (!r || this.busy()) return;
     this.dialog
-      .open<DecisionDialog, DecisionDialogData, string>(DecisionDialog, { data: { decision: 'reject', requestTitle: r.title }, width: 'min(520px, calc(100vw - 32px))' })
+      .open<DecisionDialog, DecisionDialogData, string>(DecisionDialog, { data: { decision: 'reject', requestTitle: r.title }, width: DIALOG_WIDTH.sm })
       .afterClosed.subscribe((comment) => {
         if (comment) this.decide('reject', comment);
       });
@@ -226,15 +231,14 @@ export class ProjectDetail {
     return this.transitions().find((t) => this.statuses.get(t.toStatusId)?.category === 'active') ?? null;
   });
 
-  /** Approval actions, manual moves, editing and archiving all live in the «المزيد» menu. */
+  /** Requesting approval, manual moves, editing and archiving live in the «المزيد» menu. */
   protected readonly menuActions = computed<readonly MenuAction[]>(() => {
     const p = this.project();
     if (!p) return [];
     const items: MenuAction[] = [];
     const canEdit = !p.archived && this.auth.can('projects.edit', p.id);
-    if (this.decidableRequest()) {
-      items.push({ key: 'approve', label: 'موافقة', icon: 'check' }, { key: 'reject', label: 'رفض', icon: 'close', danger: true });
-    } else if (!this.hasApprovedRequest() && !this.hasPendingRequest() && this.auth.can('approvals.request', p.id)) {
+    // A pending request the caller can decide is handled by the visible «موافقة» / «رفض» header buttons, not this menu.
+    if (!this.decidableRequest() && !this.hasApprovedRequest() && !this.hasPendingRequest() && this.auth.can('approvals.request', p.id)) {
       items.push({ key: 'request-approval', label: 'طلب موافقة', icon: 'approval' });
     }
     const activation = this.activation();
@@ -249,11 +253,10 @@ export class ProjectDetail {
     return items;
   });
 
-  protected readonly crumbs = computed(() => [
-    { label: 'الرئيسية', link: '/dashboard' },
-    { label: 'المشاريع', link: '/projects' },
-    { label: this.project()?.name ?? '…' },
-  ]);
+  protected readonly crumbs = computed(() => {
+    const name = this.project()?.name;
+    return [{ label: 'الرئيسية', link: '/dashboard' }, { label: 'المشاريع', link: '/projects' }, ...(name ? [{ label: name }] : [])];
+  });
 
   protected setTab(key: DetailTab): void {
     void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: key === 'items' ? null : key }, queryParamsHandling: 'merge', replaceUrl: true });
@@ -268,8 +271,6 @@ export class ProjectDetail {
   protected onMenu(project: ProjectSummary, key: string): void {
     if (key === 'edit') this.edit(project);
     else if (key === 'archive') this.toggleArchive(project);
-    else if (key === 'approve') this.approvePending();
-    else if (key === 'reject') this.rejectPending();
     else if (key === 'request-approval') this.requestApproval(project);
     else if (key === 'activate') {
       const a = this.activation();
@@ -283,7 +284,7 @@ export class ProjectDetail {
 
   protected edit(project: ProjectSummary): void {
     this.dialog
-      .open<ProjectForm, ProjectFormData, ProjectSummary>(ProjectForm, { data: { project }, width: 'min(680px, calc(100vw - 32px))' })
+      .open<ProjectForm, ProjectFormData, ProjectSummary>(ProjectForm, { data: { project }, width: DIALOG_WIDTH.md })
       .afterClosed.subscribe((saved) => {
         if (saved) this.toast.success('تم حفظ التعديلات');
         this.refresh();
@@ -322,7 +323,7 @@ export class ProjectDetail {
     this.dialog
       .open<TransitionDialog, TransitionDialogData, string>(TransitionDialog, {
         data: { projectName: project.name, toStatusName: t.name, requiresApproval: t.requiresApproval },
-        width: 'min(500px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.sm,
       })
       .afterClosed.subscribe((comment) => {
         if (comment === undefined) return;
@@ -360,7 +361,7 @@ export class ProjectDetail {
     this.dialog
       .open<ApprovalRequestDialog, ApprovalRequestData, boolean>(ApprovalRequestDialog, {
         data: { projectId: project.id, projectName: project.name },
-        width: 'min(500px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.sm,
       })
       .afterClosed.subscribe((sent) => {
         if (!sent) return;

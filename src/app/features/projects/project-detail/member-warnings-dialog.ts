@@ -9,7 +9,7 @@ export interface MemberWarningsData {
   readonly warnings: readonly MemberWarning[];
 }
 
-/** Open work still assigned to removed members (FR-PRJ-05): data is kept, the caller must re-assign it. */
+/** Open work still assigned to removed members : data is kept, the caller must re-assign it. */
 @Component({
   selector: 'app-member-warnings-dialog',
   imports: [DialogShell, RouterLink],
@@ -24,7 +24,7 @@ export interface MemberWarningsData {
             <ul class="refs">
               @for (r of w.refs; track r) {
                 <li>
-                  <a class="ltr" [routerLink]="['/work-items']" [queryParams]="{ projectId: data.projectId }" (click)="ref.close()" [attr.aria-label]="'فتح أعمال المشروع للعمل ' + r">{{ r }}</a>
+                  <a class="ltr" [routerLink]="['/work-items']" [queryParams]="{ q: r, projectId: data.projectId }" (click)="ref.close()" [attr.aria-label]="'فتح ' + r">{{ r }}</a>
                 </li>
               }
             </ul>

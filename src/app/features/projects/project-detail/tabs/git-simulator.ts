@@ -29,7 +29,7 @@ interface LinkedRef {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card card-body sim" [attr.aria-labelledby]="uid + '-title'">
-      <h3 class="section-title" [id]="uid + '-title'">محاكاة حدث Git <app-badge tone="gold">وضع تجريبي</app-badge></h3>
+      <h2 class="section-title" [id]="uid + '-title'">محاكاة حدث Git <app-badge tone="gold">وضع تجريبي</app-badge></h2>
       <p class="muted note">أداة للعرض التجريبي فقط (لا تظهر مع الخادم الحقيقي). يوقّع الحدث بسر المستودع ويمر عبر مسار التحقق الحقيقي (التوقيع، منع التكرار، الربط التلقائي).@if (headers(); as h) { الترويسات المرسلة لهذا المزوّد: <span class="ltr">{{ h }}</span>. }</p>
       <form class="form-grid" (ngSubmit)="submit()">
         <div class="field">

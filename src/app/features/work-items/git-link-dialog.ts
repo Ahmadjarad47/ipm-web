@@ -21,7 +21,7 @@ export interface GitLinkDialogData {
   imports: [DialogShell, RelativeTimePipe, ErrorState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-dialog-shell title="ربط Commit يدويًا" [subtitle]="'اختر نشاطًا لربطه بـ ' + ltr(data.ref)">
+    <app-dialog-shell title="ربط إيداع يدويًا" [subtitle]="'اختر نشاطًا لربطه بـ ' + ltr(data.ref)">
       @if (events.isLoading()) {
         <app-skeleton variant="lines" [count]="3" />
       } @else if (events.error()) {

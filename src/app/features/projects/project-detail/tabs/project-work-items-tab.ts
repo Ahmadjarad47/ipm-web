@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, TemplateRef, viewChild } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CanDirective } from '@core/auth/can.directive';
 import { emptyPage, PagedResult } from '@core/models/entity.model';
 import { ProjectSummary } from '@domain/projects/project.models';
@@ -14,6 +14,7 @@ import { CellContext, ColumnDef } from '@shared/ui/data-table/data-table.models'
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
+import { Skeleton } from '@shared/ui/skeleton/skeleton';
 
 interface TreeNode {
   readonly item: WorkItem;
@@ -25,12 +26,12 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-project-work-items-tab',
-  imports: [CanDirective, DataTable, Icon, EmptyState, ErrorState, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe],
+  imports: [CanDirective, DataTable, Icon, EmptyState, ErrorState, Skeleton, RouterLink, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="row bar">
       <button type="button" class="btn btn--outline btn--sm" [attr.aria-pressed]="tree()" (click)="toggleTree()">
-        <app-icon name="tree" [size]="16" /> {{ tree() ? 'عرض جدول' : 'شجرة' }}
+        <app-icon name="tree" [size]="16" /> عرض شجري
       </button>
       <span class="spacer"></span>
       @if (!project().archived) {
@@ -43,22 +44,26 @@ const PAGE_SIZE = 10;
     @if (list.error()) {
       <app-error-state title="تعذّر تحميل الأعمال" (retry)="list.reload()" />
     } @else if (tree()) {
-      @if (nodes().length) {
-        <ul class="tree" role="tree" aria-label="شجرة الأعمال">
+      @if (list.isLoading() && !nodes().length) {
+        <app-skeleton variant="lines" [count]="5" />
+      } @else if (nodes().length) {
+        <ul class="tree" aria-label="أعمال المشروع حسب التسلسل">
           @for (n of nodes(); track n.item.id) {
-            <li role="treeitem" [style.padding-inline-start.px]="n.depth * 24" (click)="open(n.item)" (keydown.enter)="open(n.item)" tabindex="0">
-              <app-type-chip [typeId]="n.item.typeId" [iconOnly]="true" />
-              <span class="ltr ref">{{ n.item.ref }}</span>
-              <span class="title">{{ n.item.title }}</span>
-              <span class="spacer"></span>
-              <app-status-badge [statusId]="n.item.statusId" />
+            <li>
+              <a [routerLink]="['/work-items', n.item.id]" [style.padding-inline-start.px]="n.depth * 24 + 12">
+                <app-type-chip [typeId]="n.item.typeId" [iconOnly]="true" />
+                <span class="ltr ref">{{ n.item.ref }}</span>
+                <span class="title">{{ n.item.title }}</span>
+                <span class="spacer"></span>
+                <app-status-badge [statusId]="n.item.statusId" />
+              </a>
             </li>
           }
         </ul>
         @if (list.value().total > nodes().length) {
           <p class="muted note">تُعرض أول {{ nodes().length }} من أصل {{ list.value().total }} من الأعمال.</p>
         }
-      } @else if (!list.isLoading()) {
+      } @else {
         <app-empty-state icon="list" title="لا توجد أعمال" />
       }
     } @else {
@@ -88,16 +93,18 @@ const PAGE_SIZE = 10;
     .bar { margin-bottom: var(--s-3); }
     .ref { font-weight: 600; color: var(--c-emerald-700); }
     .tree { list-style: none; margin: 0; padding: 0; border: 1px solid var(--c-border); border-radius: var(--r-md); }
-    .tree li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--c-border); cursor: pointer; }
+    .tree li { border-bottom: 1px solid var(--c-border); }
     .tree li:last-child { border-bottom: 0; }
-    .tree li:hover, .tree li:focus-visible { background: var(--c-emerald-50); }
+    .tree a { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); color: inherit; text-decoration: none; }
+    .tree a:hover, .tree a:focus-visible { background: var(--c-emerald-50); }
+    .tree a:focus-visible { outline: 2px solid var(--c-emerald-600); outline-offset: -2px; }
     .note { margin-top: var(--s-3); font-size: var(--fs-sm); }
     .bar { flex-wrap: wrap; }
-    .tree li { flex-wrap: wrap; }
+    .tree a { flex-wrap: wrap; }
     .title { min-inline-size: 0; overflow-wrap: anywhere; }
     .ref { overflow-wrap: anywhere; }
-    @media (max-width: 768px) { .tree li .spacer { display: none; } }
-    @media (pointer: coarse), (max-width: 768px) { .tree li { min-block-size: 44px; } }
+    @media (max-width: 768px) { .tree a .spacer { display: none; } }
+    @media (pointer: coarse), (max-width: 768px) { .tree a { min-block-size: 44px; } }
   `,
 })
 export class ProjectWorkItemsTab {

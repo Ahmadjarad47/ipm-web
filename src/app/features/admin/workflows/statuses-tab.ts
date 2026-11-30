@@ -7,7 +7,7 @@ import { HelpTip } from '@shared/ui/help-tip/help-tip';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { Badge } from '@shared/ui/badge/badge';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { Icon } from '@shared/ui/icon/icon';
 import { ActiveToggle } from '../shared/active-toggle';
 import { AdminNotice } from '../shared/admin-notice';
@@ -33,46 +33,47 @@ interface StatusGroup {
         <app-error-state title="تعذّر تحميل الحالات" (retry)="lookup.reload()" />
       } @else if (lookup.loading() && !lookup.items().length) {
         <app-skeleton variant="table" [count]="5" />
-      }
-      @for (g of groups(); track g.scope) {
-        <section class="card" [attr.aria-labelledby]="'grp-' + g.scope">
-          <div class="card-body row">
-            <h2 class="section-title" [id]="'grp-' + g.scope">{{ g.title }}</h2>
-            <span class="spacer"></span>
-            <button type="button" class="btn btn--outline btn--sm" (click)="open(null, g.scope)"><app-icon name="plus" [size]="14" /> حالة جديدة</button>
-          </div>
-          <div class="scroll">
-            <table class="atable">
-              <caption class="sr-only">{{ g.title }}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">الحالة</th>
-                  <th scope="col">المفتاح</th>
-                  <th scope="col">فئة الحالة <app-help-tip [text]="categoryHelp" /></th>
-                  <th scope="col" class="num">الترتيب</th>
-                  <th scope="col" class="num">نشطة</th>
-                  <th scope="col"><span class="sr-only">إجراءات</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (s of g.rows; track s.id) {
+      } @else {
+        @for (g of groups(); track g.scope) {
+          <section class="card" [attr.aria-labelledby]="'grp-' + g.scope">
+            <div class="card-body row">
+              <h2 class="section-title" [id]="'grp-' + g.scope">{{ g.title }}</h2>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn--outline btn--sm" (click)="open(null, g.scope)"><app-icon name="plus" [size]="14" /> حالة جديدة</button>
+            </div>
+            <div class="scroll">
+              <table class="atable">
+                <caption class="sr-only">{{ g.title }}</caption>
+                <thead>
                   <tr>
-                    <td><div class="cell-name" [style.--sw]="s.color"><span class="dot"></span>{{ s.name }}</div></td>
-                    <td><span class="ltr">{{ s.key }}</span></td>
-                    <td><app-badge tone="neutral">{{ categoryLabels[s.category] }}</app-badge></td>
-                    <td class="num">{{ s.order }}</td>
-                    <td class="num"><app-active-toggle [checked]="s.active" [label]="'تفعيل ' + s.name" (toggled)="setActive(s, $event)" /></td>
-                    <td class="actions">
-                      <button type="button" class="btn btn--ghost btn--sm" (click)="open(s, s.scope)" [attr.aria-label]="'تعديل ' + s.name"><app-icon name="edit" [size]="15" /> تعديل</button>
-                    </td>
+                    <th scope="col">الحالة</th>
+                    <th scope="col">المفتاح</th>
+                    <th scope="col">فئة الحالة <app-help-tip [text]="categoryHelp" /></th>
+                    <th scope="col" class="num">الترتيب</th>
+                    <th scope="col" class="num">نشطة</th>
+                    <th scope="col"><span class="sr-only">إجراءات</span></th>
                   </tr>
-                } @empty {
-                  <tr><td colspan="6" class="muted">لا توجد حالات في هذه المجموعة. <button type="button" class="btn btn--outline btn--sm" (click)="open(null, g.scope)"><app-icon name="plus" [size]="14" /> حالة جديدة</button></td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
+                </thead>
+                <tbody>
+                  @for (s of g.rows; track s.id) {
+                    <tr>
+                      <td><div class="cell-name" [style.--sw]="s.color"><span class="dot"></span>{{ s.name }}</div></td>
+                      <td><span class="ltr">{{ s.key }}</span></td>
+                      <td><app-badge tone="neutral">{{ categoryLabels[s.category] }}</app-badge></td>
+                      <td class="num">{{ s.order }}</td>
+                      <td class="num"><app-active-toggle [checked]="s.active" [label]="'تفعيل ' + s.name" (toggled)="setActive(s, $event)" /></td>
+                      <td class="actions">
+                        <button type="button" class="btn btn--ghost btn--sm" (click)="open(s, s.scope)" [attr.aria-label]="'تعديل ' + s.name"><app-icon name="edit" [size]="15" /> تعديل</button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="6" class="muted">لا توجد حالات في هذه المجموعة. <button type="button" class="btn btn--outline btn--sm" (click)="open(null, g.scope)"><app-icon name="plus" [size]="14" /> حالة جديدة</button></td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
       }
     </div>
   `,
@@ -101,7 +102,7 @@ export class StatusesTab {
   protected open(status: Status | null, scope: StatusScope): void {
     this.dialog.open<StatusFormDialog, StatusFormData, Status>(StatusFormDialog, {
       data: { status, scope },
-      width: 'min(620px, calc(100vw - 32px))',
+      width: DIALOG_WIDTH.md,
     });
   }
 
@@ -110,7 +111,7 @@ export class StatusesTab {
       this.persist(status, true);
       return;
     }
-    // FR-WF-06: preview who is affected before a status is switched off.
+    // Preview who is affected before a status is switched off.
     this.impact
       .confirm({
         title: 'تعطيل الحالة',

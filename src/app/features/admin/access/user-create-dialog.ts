@@ -6,12 +6,17 @@ import { RoleLookup, UserCreate, UserLookup, UsersApi } from '@domain/users/user
 import { User } from '@domain/users/user.models';
 import { DialogRef } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
+import { Icon } from '@shared/ui/icon/icon';
+import { PASSWORD_HINT, passwordErrorMessage, strongPassword } from '@shared/util/password-rules';
 import { AdminNotice } from '../shared/admin-notice';
+import { focusFirstInvalid } from '../shared/form-focus';
 
-/** Create an internal account (FR-AUTH-02). */
+type CreateKey = 'username' | 'name' | 'email' | 'password';
+
+/** Create an internal account. */
 @Component({
   selector: 'app-user-create-dialog',
-  imports: [ReactiveFormsModule, DialogShell, AdminNotice],
+  imports: [ReactiveFormsModule, DialogShell, AdminNotice, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .roles { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
@@ -19,37 +24,44 @@ import { AdminNotice } from '../shared/admin-notice';
   `,
   template: `
     <app-dialog-shell title="مستخدم جديد">
-      <form id="uc-form" [formGroup]="form" (ngSubmit)="save()" class="stack">
+      <form id="uc-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
         <app-admin-notice>تحدّد أنت كلمة المرور الأولى، ويُطلب من المستخدم تغييرها عند أول دخول.</app-admin-notice>
         @if (formError(); as msg) {
-          <p class="error" role="alert">{{ msg }}</p>
+          <div class="alert alert--danger" role="alert">
+            <app-icon class="alert__icon" name="alert" [size]="18" />
+            <div class="alert__text">{{ msg }}</div>
+          </div>
         }
         <div class="field">
-          <label for="uc-username">اسم المستخدم <span class="req">*</span></label>
-          <input id="uc-username" class="input ltr" formControlName="username" autocomplete="off" [attr.aria-invalid]="bad('username')" />
-          <span class="hint">أحرف إنجليزية صغيرة، تبدأ بحرف، من 3 إلى 31 خانة (أرقام و . _ - مسموحة).</span>
-          @if (bad('username')) { <span class="error" role="alert">{{ serverErrors()['username'] ?? 'صيغة اسم المستخدم غير صحيحة.' }}</span> }
+          <label for="uc-username">اسم المستخدم <span class="req" aria-hidden="true">*</span></label>
+          <input id="uc-username" class="input ltr" formControlName="username" autocomplete="off" aria-required="true"
+            [attr.aria-invalid]="errorOf('username') ? 'true' : null" [attr.aria-describedby]="errorOf('username') ? 'uc-username-hint uc-username-err' : 'uc-username-hint'" />
+          <span id="uc-username-hint" class="hint">أحرف إنجليزية صغيرة، تبدأ بحرف، من 3 إلى 31 خانة (أرقام و . _ - مسموحة).</span>
+          @if (errorOf('username'); as msg) { <span id="uc-username-err" class="error-text" role="alert">{{ msg }}</span> }
         </div>
         <div class="field">
-          <label for="uc-name">الاسم <span class="req">*</span></label>
-          <input id="uc-name" class="input" formControlName="name" [attr.aria-invalid]="bad('name')" />
-          @if (bad('name')) { <span class="error" role="alert">{{ serverErrors()['name'] ?? 'الاسم مطلوب.' }}</span> }
+          <label for="uc-name">الاسم <span class="req" aria-hidden="true">*</span></label>
+          <input id="uc-name" class="input" formControlName="name" aria-required="true"
+            [attr.aria-invalid]="errorOf('name') ? 'true' : null" [attr.aria-describedby]="errorOf('name') ? 'uc-name-err' : null" />
+          @if (errorOf('name'); as msg) { <span id="uc-name-err" class="error-text" role="alert">{{ msg }}</span> }
         </div>
         <div class="field">
-          <label for="uc-email">البريد الإلكتروني <span class="req">*</span></label>
-          <input id="uc-email" class="input ltr" type="email" formControlName="email" [attr.aria-invalid]="bad('email')" />
-          @if (bad('email')) { <span class="error" role="alert">{{ serverErrors()['email'] ?? 'أدخل بريدًا إلكترونيًا صحيحًا.' }}</span> }
+          <label for="uc-email">البريد الإلكتروني <span class="req" aria-hidden="true">*</span></label>
+          <input id="uc-email" class="input ltr" type="email" formControlName="email" aria-required="true"
+            [attr.aria-invalid]="errorOf('email') ? 'true' : null" [attr.aria-describedby]="errorOf('email') ? 'uc-email-err' : null" />
+          @if (errorOf('email'); as msg) { <span id="uc-email-err" class="error-text" role="alert">{{ msg }}</span> }
         </div>
         <div class="field">
-          <label for="uc-password">كلمة المرور الأولى <span class="req">*</span></label>
-          <input id="uc-password" class="input ltr" type="password" formControlName="password" autocomplete="new-password" [attr.aria-invalid]="bad('password')" />
-          <span class="hint">8 أحرف على الأقل وفيها رقم.</span>
-          @if (bad('password')) { <span class="error" role="alert">{{ serverErrors()['password'] || serverErrors()['newPassword'] || 'كلمة مرور لا تقل عن 8 أحرف.' }}</span> }
+          <label for="uc-password">كلمة المرور الأولى <span class="req" aria-hidden="true">*</span></label>
+          <input id="uc-password" class="input ltr" type="password" formControlName="password" autocomplete="new-password" aria-required="true"
+            [attr.aria-invalid]="errorOf('password') ? 'true' : null" [attr.aria-describedby]="errorOf('password') ? 'uc-password-hint uc-password-err' : 'uc-password-hint'" />
+          <span id="uc-password-hint" class="hint">{{ passwordHint }}.</span>
+          @if (errorOf('password'); as msg) { <span id="uc-password-err" class="error-text" role="alert">{{ msg }}</span> }
         </div>
         <div class="field">
           <label for="uc-title">المسمى الوظيفي</label>
-          <input id="uc-title" class="input" formControlName="title" />
-          @if (serverErrors()['title']; as e) { <span class="error" role="alert">{{ e }}</span> }
+          <input id="uc-title" class="input" formControlName="title" [attr.aria-invalid]="serverErrors()['title'] ? 'true' : null" />
+          @if (serverErrors()['title']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
         </div>
         <fieldset class="roles">
           <legend>أدوار النظام</legend>
@@ -61,12 +73,12 @@ import { AdminNotice } from '../shared/admin-notice';
           } @empty {
             <span class="muted">لا توجد أدوار نظام.</span>
           }
-          @if (serverErrors()['systemRoleIds']; as e) { <span class="error" role="alert">{{ e }}</span> }
+          @if (serverErrors()['systemRoleIds']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
         </fieldset>
       </form>
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="uc-form" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'جارٍ الإنشاء…' : 'إنشاء المستخدم' }}</button>
+        <button type="submit" form="uc-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الإنشاء…' : 'إنشاء المستخدم' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -79,6 +91,7 @@ export class UserCreateDialog {
   private readonly roles = inject(RoleLookup);
   private readonly toast = inject(ToastService);
 
+  protected readonly passwordHint = PASSWORD_HINT;
   protected readonly systemRoles = computed(() => this.roles.items().filter((r) => r.scope === 'system'));
   protected readonly roleIds = signal<readonly string[]>([]);
   protected readonly saving = signal(false);
@@ -91,12 +104,25 @@ export class UserCreateDialog {
     name: this.fb.control('', Validators.required),
     email: this.fb.control('', [Validators.required, Validators.email]),
     title: this.fb.control(''),
-    password: this.fb.control('', [Validators.required, Validators.minLength(8)]),
+    password: this.fb.control('', [Validators.required, strongPassword()]),
   });
 
-  protected bad(key: 'username' | 'name' | 'email' | 'password'): boolean {
+  /** Server message first, otherwise the client-side one for the first failing rule (only once the field was touched). */
+  protected errorOf(key: CreateKey): string | null {
+    const server = this.serverErrors()[key] || (key === 'password' ? this.serverErrors()['newPassword'] : undefined);
+    if (server) return server;
     const c = this.form.controls[key];
-    return (c.invalid && c.touched) || !!this.serverErrors()[key];
+    if (!c.touched || !c.invalid) return null;
+    switch (key) {
+      case 'username':
+        return c.hasError('required') ? 'اسم المستخدم مطلوب.' : 'صيغة اسم المستخدم غير صحيحة.';
+      case 'name':
+        return 'الاسم مطلوب.';
+      case 'email':
+        return c.hasError('required') ? 'البريد الإلكتروني مطلوب.' : 'أدخل بريدًا إلكترونيًا صحيحًا.';
+      case 'password':
+        return passwordErrorMessage(c.errors);
+    }
   }
 
   protected toggleRole(id: string, checked: boolean): void {
@@ -106,6 +132,7 @@ export class UserCreateDialog {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstInvalid('uc-form');
       return;
     }
     const v = this.form.getRawValue();

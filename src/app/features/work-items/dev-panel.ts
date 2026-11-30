@@ -11,7 +11,7 @@ import { WorkItem } from '@domain/work-items/work-item.models';
 import { RelativeTimePipe } from '@shared/pipes/pipes';
 import { Badge, BadgeTone } from '@shared/ui/badge/badge';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
@@ -30,23 +30,23 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
   template: `
     <section class="card" aria-labelledby="dev-title">
       <div class="card-body stack">
-        <h3 class="section-title" id="dev-title"><app-icon name="git" [size]="16" /> التطوير</h3>
+        <h2 class="section-title" id="dev-title"><app-icon name="git" [size]="16" /> التطوير</h2>
 
         <div class="branch">
           <span class="muted lbl">الفرع المقترح</span>
           <div class="copy">
             <code class="ltr">{{ branch() }}</code>
             <button type="button" class="btn btn--ghost btn--icon" aria-label="نسخ اسم الفرع" title="نسخ اسم الفرع" (click)="copy(branch())">
-              <app-icon name="link" [size]="14" />
+              <app-icon name="copy" [size]="14" />
             </button>
           </div>
           <div class="copy">
             <code class="ltr">git checkout -b {{ branch() }}</code>
             <button type="button" class="btn btn--ghost btn--icon" aria-label="نسخ الأمر" title="نسخ الأمر" (click)="copy('git checkout -b ' + branch())">
-              <app-icon name="link" [size]="14" />
+              <app-icon name="copy" [size]="14" />
             </button>
           </div>
-          <p class="muted hint">اذكر الرمز {{ ltr(item().ref) }} في رسالة الـ commit أو اسم الفرع أو عنوان الـ PR ليُربط تلقائيًا.</p>
+          <p class="muted hint">اذكر الرمز {{ ltr(item().ref) }} في رسالة الإيداع أو اسم الفرع أو عنوان طلب الدمج (PR) ليُربط تلقائيًا.</p>
         </div>
 
         @if (events.isLoading() && !events.hasValue()) {
@@ -56,7 +56,7 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
         } @else {
           @if (summary().branches.length) {
             <div>
-              <h4 class="sub">الفروع</h4>
+              <h3 class="sub">الفروع</h3>
               <div class="chips">
                 @for (b of summary().branches; track b) {
                   <span class="chip ltr">{{ b }}</span>
@@ -66,7 +66,7 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
           }
           @if (summary().pullRequests.length) {
             <div>
-              <h4 class="sub">طلبات الدمج (PR)</h4>
+              <h3 class="sub">طلبات الدمج (PR)</h3>
               <ul class="items">
                 @for (e of summary().pullRequests; track e.id) {
                   <li>
@@ -88,12 +88,12 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
           }
           @if (summary().commits.length) {
             <div>
-              <h4 class="sub">Commits</h4>
+              <h3 class="sub">الإيداعات</h3>
               <ul class="items">
                 @for (e of summary().commits; track e.id) {
                   <li>
                     <div class="line">
-                      <a [href]="e.url" target="_blank" rel="noopener noreferrer" class="ltr sha" [attr.aria-label]="'فتح Commit ' + e.sha.slice(0, 7)">{{ e.sha.slice(0, 7) }}</a>
+                      <a [href]="e.url" target="_blank" rel="noopener noreferrer" class="ltr sha" [attr.aria-label]="'فتح الإيداع ' + e.sha.slice(0, 7)">{{ e.sha.slice(0, 7) }}</a>
                       <span class="grow">{{ e.title }}</span>
                     </div>
                     <div class="muted meta">
@@ -111,9 +111,9 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
         }
 
         @if (canEdit()) {
-          <button type="button" class="btn btn--outline" (click)="openLink()"><app-icon name="link" [size]="14" /> ربط Commit يدويًا</button>
+          <button type="button" class="btn btn--outline" (click)="openLink()"><app-icon name="link" [size]="14" /> ربط إيداع يدويًا</button>
         }
-        <p class="muted note">دمج PR في Git لا يُغلق العمل ولا يعتمده؛ الإغلاق يتم عبر سير العمل.</p>
+        <p class="muted note">دمج طلب الدمج (PR) في Git لا يُغلق العمل ولا يعتمده؛ الإغلاق يتم عبر سير العمل.</p>
       </div>
     </section>
 
@@ -185,8 +185,13 @@ export class DevPanel {
   }
 
   protected copy(text: string): void {
-    navigator.clipboard.writeText(text).then(
-      () => this.toast.success('نُسخ'),
+    const clipboard = navigator.clipboard as Clipboard | undefined;
+    if (!clipboard) {
+      this.toast.error('النسخ غير متاح في هذا المتصفح.');
+      return;
+    }
+    clipboard.writeText(text).then(
+      () => this.toast.success('تم النسخ'),
       () => this.toast.error('تعذّر النسخ'),
     );
   }
@@ -196,7 +201,7 @@ export class DevPanel {
     this.dialog
       .open<GitLinkDialog, GitLinkDialogData, GitEvent>(GitLinkDialog, {
         data: { projectId: item.projectId, ref: item.ref },
-        width: 'min(560px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.md,
       })
       .afterClosed.subscribe((e) => {
         if (!e) return;

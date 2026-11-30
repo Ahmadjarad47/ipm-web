@@ -1,5 +1,9 @@
-.ref { font-weight: 600; color: var(--c-emerald-800); }
+.ref { font-weight: 600; color: var(--c-emerald-800); overflow-wrap: anywhere; }
 .late { color: var(--c-danger); font-weight: 700; }
+.late-tag { display: flex; align-items: center; gap: var(--s-1); margin-block-start: 2px; color: var(--c-danger); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+// Keeps the title column from collapsing into a narrow multi-line strip while other columns have spare room.
+.title-cell { display: block; min-inline-size: 180px; }
 .seg { display: inline-flex; gap: var(--s-1); }
 .seg .active { background: var(--c-emerald-50); border-color: var(--c-emerald-600); color: var(--c-emerald-800); }
 .search { min-inline-size: 220px; flex: 1 1 220px; max-inline-size: 360px; }
@@ -51,11 +55,10 @@
   box-shadow: var(--shadow-md, 0 -4px 16px rgb(0 0 0 / 0.12));
 }
 .page-select { padding: var(--s-2) var(--s-4); font-size: var(--fs-sm); }
-.board-hint { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-5); max-inline-size: 420px; }
-
-.ref { overflow-wrap: anywhere; }
+.board-pick { inline-size: 100%; max-inline-size: 320px; margin-block-start: var(--s-3); text-align: start; }
 
 @media (max-width: 768px) {
+  .title-cell { min-inline-size: 0; }
   .search { min-inline-size: 0; max-inline-size: none; flex-basis: 100%; }
   .seg { flex-wrap: wrap; }
   .chips { padding-inline: var(--s-3); }

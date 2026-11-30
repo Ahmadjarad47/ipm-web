@@ -14,6 +14,7 @@
   font-size: var(--fs-md);
   font-weight: 600;
   white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
   background: var(--c-surface);
   color: var(--c-text);
@@ -22,14 +23,35 @@
     border-color 0.15s,
     color 0.15s;
 
+  &:hover {
+    text-decoration: none;
+  }
+
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
 
+  // Busy: inline spinner added before the content, so the button keeps its width.
+  &[aria-busy='true'] {
+    pointer-events: none;
+    cursor: progress;
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentcolor;
+      border-inline-end-color: transparent;
+      border-radius: 50%;
+      animation: btn-spin 0.7s linear infinite;
+    }
+  }
+
   &--primary {
     background: var(--c-primary);
-    color: #fff;
+    color: var(--c-on-primary);
     box-shadow: var(--shadow-xs);
 
     &:hover:not(:disabled) {
@@ -110,8 +132,57 @@
   }
 
   .error {
-    font-size: var(--fs-xs);
+    font-size: var(--fs-sm);
     color: var(--c-danger);
+  }
+}
+
+// Inline error message usable outside `.field` (same look as `.field .error`).
+.error-text {
+  font-size: var(--fs-sm);
+  color: var(--c-danger);
+}
+
+// ---------- Alerts ----------
+// <div class="alert alert--danger" role="alert"><app-icon class="alert__icon" name="alert" /><div class="alert__text">…</div></div>
+.alert {
+  --alert-fg: var(--c-info);
+  --alert-bg: var(--c-info-bg);
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid color-mix(in srgb, var(--alert-fg) 28%, transparent);
+  border-radius: var(--r-md);
+  background: var(--alert-bg);
+  color: var(--c-text);
+  font-size: var(--fs-md);
+
+  &__icon {
+    flex: none;
+    margin-block-start: 2px;
+    color: var(--alert-fg);
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &--danger {
+    --alert-fg: var(--c-danger);
+    --alert-bg: var(--c-danger-bg);
+  }
+
+  &--warning {
+    --alert-fg: var(--c-warning);
+    --alert-bg: var(--c-warning-bg);
+  }
+
+  &--info {
+    --alert-fg: var(--c-info);
+    --alert-bg: var(--c-info-bg);
   }
 }
 
@@ -131,11 +202,27 @@
   &:focus {
     border-color: var(--c-emerald-600);
     box-shadow: 0 0 0 3px var(--c-emerald-100);
-    outline: none;
+    outline: 2px solid transparent; // visible in forced-colors mode
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    background: var(--c-surface-2);
+    cursor: not-allowed;
+  }
+
+  // Read-only stays fully legible and selectable; only the surface hints it is not editable.
+  &[readonly] {
+    background: var(--c-surface-2);
   }
 
   &.ng-invalid.ng-touched {
     border-color: var(--c-danger);
+  }
+
+  // 16px stops iOS Safari from zooming the page on focus.
+  @media (max-width: 767px) {
+    font-size: 16px;
   }
 }
 
@@ -249,7 +336,7 @@
   }
 
   h1 {
-    font-size: 28px;
+    font-size: var(--fs-display);
     color: #fff;
   }
 
@@ -370,7 +457,12 @@
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, var(--c-emerald-700), var(--c-emerald-500));
+    background: linear-gradient(to right, var(--c-emerald-700), var(--c-emerald-500));
+  }
+
+  // The fill grows from the inline-start edge, so the gradient runs the same way.
+  [dir='rtl'] & > span {
+    background: linear-gradient(to left, var(--c-emerald-700), var(--c-emerald-500));
   }
 }
 
@@ -392,6 +484,29 @@
 
   &[open] {
     animation: dialog-in 0.22s var(--ease);
+  }
+}
+
+// Reserve the scrollbar gutter so locking scroll (below) does not shift the page sideways.
+html {
+  scrollbar-gutter: stable;
+}
+
+// Scroll lock while a modal dialog is open.
+html:has(dialog.app-dialog[open]) {
+  overflow: hidden;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn[aria-busy='true']::before {
+    animation: none;
+    border-style: dotted;
   }
 }
 

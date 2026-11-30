@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
@@ -11,7 +11,9 @@ import { notificationVisual } from '@features/notifications/notification-kind';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Icon } from '@shared/ui/icon/icon';
 import { RelativeTimePipe } from '@shared/pipes/pipes';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
+import { APP_LOCALE } from '@shared/util/format';
+import { IS_MAC } from '@shared/util/platform';
 import { TabItem, Tabs } from '@shared/ui/tabs/tabs';
 import { CommandPalette } from './command-palette';
 import { NAVIGATION } from './navigation';
@@ -31,6 +33,7 @@ type NotifTab = 'all' | 'unread';
     '(document:keydown.escape)': 'onEscape()',
     '(document:keydown)': 'onGlobalKey($event)',
     '(document:click)': 'onDocumentClick($event)',
+    '(document:visibilitychange)': 'refreshToday()',
   },
 })
 export class Shell {
@@ -48,14 +51,25 @@ export class Shell {
   protected readonly notifOpen = signal(false);
   protected readonly userMenuOpen = signal(false);
   protected readonly notifTab = signal<NotifTab>('all');
-  protected readonly today = new Intl.DateTimeFormat('ar', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+  private static readonly dateFmt = new Intl.DateTimeFormat(APP_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  private readonly now = signal(new Date());
+  /** Topbar date; refreshed at midnight and whenever the tab becomes visible again. */
+  protected readonly today = computed(() => Shell.dateFmt.format(this.now()));
+  private readonly systemDark = signal(false);
+  /** Viewport at or below the drawer breakpoint (matches the SCSS `max-width: 960px` rule). */
+  protected readonly narrow = signal(false);
   protected readonly isDark = computed(() => {
     const theme = this.prefs.prefs().theme;
-    return theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    return theme === 'dark' || (theme === 'auto' && this.systemDark());
   });
-  protected readonly isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  /** Closed off-canvas drawer: kept out of the tab order and the accessibility tree. */
+  protected readonly drawerHidden = computed(() => this.narrow() && !this.sidebarOpen());
+  /** Open drawer: the page behind it is inert. */
+  protected readonly drawerOpen = computed(() => this.narrow() && this.sidebarOpen());
+  protected readonly isMac = IS_MAC;
   private paletteOpen = false;
 
+  private readonly menuBtn = viewChild<ElementRef<HTMLElement>>('menuBtn');
   private readonly notifBtn = viewChild<ElementRef<HTMLElement>>('notifBtn');
   private readonly userBtn = viewChild<ElementRef<HTMLElement>>('userBtn');
 
@@ -77,9 +91,63 @@ export class Shell {
   });
 
   constructor() {
+    this.watchMedia('(prefers-color-scheme: dark)', this.systemDark);
+    this.watchMedia('(max-width: 960px)', this.narrow);
+    this.scheduleMidnightRefresh();
+
+    // Opening the drawer moves focus to its first link (the page behind is inert meanwhile). However it
+    // closes (Esc, scrim, nav link, resize), focus goes back to the opener unless navigation already
+    // moved it somewhere on the page.
+    let wasOpen = false;
+    afterRenderEffect(() => {
+      const open = this.drawerOpen();
+      if (open) {
+        this.el.nativeElement.querySelector<HTMLElement>('.sidebar .nav-link')?.focus();
+      } else if (wasOpen) {
+        const active = document.activeElement;
+        const sidebar = this.el.nativeElement.querySelector('.sidebar');
+        if (!active || active === document.body || sidebar?.contains(active)) this.menuBtn()?.nativeElement.focus();
+      }
+      wasOpen = open;
+    });
+
+    // Growing past the drawer breakpoint leaves no open drawer behind.
+    effect(() => {
+      if (!this.narrow() && this.sidebarOpen()) this.sidebarOpen.set(false);
+    });
+
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => this.closePanels());
+  }
+
+  protected refreshToday(): void {
+    this.now.set(new Date());
+  }
+
+  /** Mirrors a media query into a signal and keeps it live. */
+  private watchMedia(query: string, target: { set(value: boolean): void }): void {
+    if (typeof matchMedia !== 'function') return;
+    const mql = matchMedia(query);
+    target.set(mql.matches);
+    const listener = (e: MediaQueryListEvent): void => target.set(e.matches);
+    mql.addEventListener('change', listener);
+    inject(DestroyRef).onDestroy(() => mql.removeEventListener('change', listener));
+  }
+
+  /** Re-renders the date just after local midnight, then every midnight after that. */
+  private scheduleMidnightRefresh(): void {
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = (): void => {
+      const now = new Date();
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+      timer = setTimeout(() => {
+        this.refreshToday();
+        arm();
+      }, Math.max(1000, next.getTime() - now.getTime()));
+    };
+    arm();
+    inject(DestroyRef).onDestroy(() => clearTimeout(timer));
   }
 
   protected openNotification(n: Notification): void {
@@ -108,6 +176,7 @@ export class Shell {
 
   /** Esc closes the open popup and returns focus to the control that opened it. */
   protected onEscape(): void {
+    // (A closing drawer restores its own focus, see the constructor.)
     const restore = this.notifOpen() ? this.notifBtn() : this.userMenuOpen() ? this.userBtn() : null;
     this.closePanels();
     restore?.nativeElement.focus();
@@ -169,7 +238,7 @@ export class Shell {
     this.paletteOpen = true;
     this.closePanels();
     this.dialog
-      .open<CommandPalette, void, void>(CommandPalette, { width: 'min(640px, calc(100vw - 32px))' })
+      .open<CommandPalette, void, void>(CommandPalette, { width: DIALOG_WIDTH.md, placement: 'top', ariaLabel: 'بحث شامل' })
       .afterClosed.subscribe(() => (this.paletteOpen = false));
   }
 }

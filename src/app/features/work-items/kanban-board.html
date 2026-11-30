@@ -2,17 +2,36 @@
 
 @if (failed()) {
   <app-error-state text="تعذّر تحميل اللوحة." (retry)="board.reload()" />
-} @else if (board.isLoading() && !board.hasValue()) {
+} @else if (board.isLoading() && !hasData()) {
   <app-skeleton variant="card" [count]="4" />
+} @else if (!totalCount()) {
+  @if (!columns().length) {
+    <app-empty-state icon="board" title="لا توجد أعمدة لعرضها" text="لم تُضبط حالات سير العمل لأنواع الأعمال المسموحة في هذا المشروع." />
+  } @else {
+    <app-empty-state icon="board" title="لا توجد أعمال في هذا المشروع بعد" text="أنشئ عملًا جديدًا ليظهر على اللوحة." />
+  }
+} @else if (!items().length) {
+  <app-empty-state icon="search" title="لا توجد أعمال مطابقة" text="جرّب تعديل الفلاتر أو البحث." />
 } @else {
-  <div class="board" role="list" aria-label="لوحة كانبان" [attr.aria-busy]="board.isLoading()">
+  @if (stale()) {
+    <div class="alert alert--warning stale" role="alert">
+      <app-icon class="alert__icon" name="alert" [size]="18" />
+      <div class="alert__text"><strong>تعذّر التحديث.</strong> قد تكون البطاقات المعروضة غير محدّثة.</div>
+      <button type="button" class="btn btn--outline btn--sm" (click)="board.reload()">إعادة المحاولة</button>
+    </div>
+  }
+  @if (canMove()) {
+    <p class="touch-hint muted">لنقل عمل إلى عمود آخر اضغط على «⋮» في بطاقته.</p>
+  }
+  <div class="board" role="group" aria-label="لوحة كانبان" [attr.aria-busy]="board.isLoading()">
     @for (col of columns(); track col.id) {
       <section
         class="col"
-        role="listitem"
+        role="group"
         [class.drop-ok]="isDropAllowed(col.id)"
-        [class.drop-no]="dragging() && !isDropAllowed(col.id)"
-        [attr.aria-label]="col.name + ' — ' + (byStatus().get(col.id)?.length ?? 0) + ' عمل'"
+        [class.drop-approval]="isDropNeedsApproval(col.id)"
+        [class.drop-no]="dragging() && !isDropAllowed(col.id) && !isDropNeedsApproval(col.id)"
+        [attr.aria-label]="col.name + ' — ' + countLabel(byStatus().get(col.id)?.length ?? 0)"
         (dragover)="onDragOver($event, col.id)"
         (drop)="onDrop($event, col.id)"
       >
@@ -31,7 +50,7 @@
       </section>
     }
     @if (orphans().length) {
-      <section class="col" role="listitem" aria-label="حالات أخرى">
+      <section class="col" role="group" [attr.aria-label]="'حالات أخرى — ' + countLabel(orphans().length)">
         <header class="col-head">
           <strong>حالات أخرى</strong>
           <span class="count">{{ orphans().length }}</span>
@@ -51,7 +70,7 @@
     class="kcard"
     [class.busy]="busyId() === item.id"
     [class.is-dragging]="dragging()?.id === item.id"
-    [attr.draggable]="targets().has(item.id)"
+    [attr.draggable]="(targets().get(item.id)?.length ?? 0) > 0"
     (dragstart)="onDragStart($event, item)"
     (dragend)="dragging.set(null)"
   >
@@ -62,10 +81,11 @@
       @if ((menus().get(item.id) ?? []).length) {
         <app-action-menu
           triggerClass="btn btn--ghost btn--icon kebab"
+          align="end"
           [label]="'نقل ' + ltr(item.ref) + ' إلى…'"
           [entries]="menus().get(item.id) ?? []"
           [disabled]="busyId() !== null"
-          (picked)="move(item, $event)"
+          (picked)="onPicked(item, $event)"
         >
           <span aria-hidden="true">⋮</span>
         </app-action-menu>
@@ -84,7 +104,14 @@
       <app-dev-indicator [dev]="item.dev" />
     }
     @if (item.dueDate) {
-      <span class="due" [class.late]="overdue(item)">{{ item.dueDate | appDate }}</span>
+      <span class="due" [class.late]="overdue(item)">
+        <app-icon [name]="overdue(item) ? 'alert' : 'calendar'" [size]="12" />
+        <span class="sr-only">الاستحقاق:</span>
+        {{ item.dueDate | appDate }}
+        @if (overdue(item)) {
+          <strong class="late-tag">متأخر</strong>
+        }
+      </span>
     }
   </article>
 </ng-template>

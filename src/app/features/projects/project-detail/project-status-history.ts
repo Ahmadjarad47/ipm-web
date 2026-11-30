@@ -13,7 +13,7 @@ import { Skeleton } from '@shared/ui/skeleton/skeleton';
   imports: [AppDatePipe, UserNamePipe, EmptyState, ErrorState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h3 class="section-title">سجل الحالة</h3>
+    <h2 class="section-title">سجل الحالة</h2>
     @if (resource.error()) {
       <app-error-state title="تعذّر تحميل سجل الحالة" (retry)="resource.reload()" />
     } @else if (resource.isLoading() && !rows().length) {

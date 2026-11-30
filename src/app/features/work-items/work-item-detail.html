@@ -14,7 +14,7 @@
   <div class="row meta">
     <app-type-chip [typeId]="it.typeId" />
     <span class="ltr ref">{{ it.ref }}</span>
-    <button type="button" class="btn btn--ghost" (click)="copy(it.ref, 'المرجع')">نسخ المرجع</button>
+    <button type="button" class="btn btn--ghost" (click)="copy(it.ref, 'المرجع')"><app-icon name="copy" [size]="14" /> نسخ المرجع</button>
     <button type="button" class="btn btn--ghost" (click)="copyLink(it)"><app-icon name="link" [size]="14" /> نسخ الرابط</button>
     @if (it.archived) {
       <app-badge tone="neutral">مؤرشف</app-badge>
@@ -23,7 +23,7 @@
 
   <div class="row actions" role="group" aria-label="إجراءات الحالة">
     @if (transitions().length) {
-      <app-action-menu label="تغيير الحالة" triggerClass="btn btn--primary split" [entries]="statusMenu()" [disabled]="busy()" (picked)="pickTransition($event)">
+      <app-action-menu [label]="'تغيير الحالة: ' + statusName()" triggerClass="btn btn--primary split" [entries]="statusMenu()" [disabled]="busy()" (picked)="pickTransition($event)">
         <app-status-badge [statusId]="it.statusId" />
         <app-icon name="chevronDown" [size]="14" />
       </app-action-menu>
@@ -32,7 +32,7 @@
     }
     @if (canClose()) {
       <button type="button" class="btn btn--outline" [disabled]="busy()" (click)="close()">
-        إغلاق
+        إغلاق العمل
         @if (closeNeedsApproval()) {
           <span class="gate">يتطلب موافقة</span>
         }
@@ -43,9 +43,12 @@
     }
   </div>
   @if (statusError(); as message) {
-    <div class="alert" role="alert">
-      <strong>تعذّر تغيير الحالة</strong>
-      <span>{{ message }}</span>
+    <div class="alert alert--danger status-error" role="alert">
+      <app-icon class="alert__icon" name="alert" [size]="18" />
+      <div class="alert__text">
+        <strong>تعذّر تغيير الحالة</strong>
+        <div>{{ message }}</div>
+      </div>
     </div>
   }
 
@@ -53,7 +56,7 @@
     <div class="main stack">
       <section class="card">
         <div class="card-body">
-          <h3 class="section-title">الوصف</h3>
+          <h2 class="section-title">الوصف</h2>
           <p class="desc">{{ it.description || 'لا يوجد وصف.' }}</p>
         </div>
       </section>
@@ -91,7 +94,7 @@
     <aside class="side stack">
       <section class="card">
         <div class="card-body">
-          <h3 class="section-title">التفاصيل</h3>
+          <h2 class="section-title">التفاصيل</h2>
           <dl class="kv">
             <dt>المشروع</dt>
             <dd><a [routerLink]="['/projects', it.projectId]">{{ project()?.name ?? '—' }}</a></dd>
@@ -99,17 +102,19 @@
             <dt>الأولوية</dt>
             <dd>
               @if (editing() === 'priority') {
-                <select
-                  class="select inline"
-                  data-inline-focus
-                  aria-label="الأولوية"
-                  (blur)="onInlineBlur('priority', $event)"
-                  (keydown)="onInlineKey($event, 'priority')"
-                >
-                  @for (o of priorities; track o.value) {
-                    <option [value]="o.value" [selected]="o.value === it.priority">{{ o.label }}</option>
-                  }
-                </select>
+                <div class="assignees" (keydown)="onInlineKey($event, 'priority')">
+                  <select #priorityInput class="select inline" data-inline-focus aria-label="الأولوية" [disabled]="savingInline()">
+                    @for (o of priorities; track o.value) {
+                      <option [value]="o.value" [selected]="o.value === it.priority">{{ o.label }}</option>
+                    }
+                  </select>
+                  <div class="inline-actions">
+                    <button type="button" class="btn btn--primary btn--sm" [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="savePriority(priorityInput)">
+                      {{ savingInline() ? 'جارٍ الحفظ…' : 'حفظ' }}
+                    </button>
+                    <button type="button" class="btn btn--outline btn--sm" [disabled]="savingInline()" (click)="cancelEdit()">إلغاء</button>
+                  </div>
+                </div>
               } @else if (canEditFields()) {
                 <button type="button" class="inline-btn" aria-label="تعديل الأولوية" (click)="startEdit('priority')">
                   <app-priority-badge [priority]="it.priority" /> <app-icon name="edit" [size]="12" />
@@ -122,9 +127,14 @@
             <dt>المكلّفون</dt>
             <dd>
               @if (editing() === 'assignees') {
-                <div class="assignees" (focusout)="onAssigneesFocusOut($event)" (keydown)="onInlineKey($event, 'assignees')">
-                  <app-assignee-picker [userIds]="memberIds()" [(value)]="draftAssignees" />
-                  <button type="button" class="btn btn--primary" data-inline-focus (click)="saveAssignees()">حفظ</button>
+                <div class="assignees" (keydown)="onInlineKey($event, 'assignees')">
+                  <app-assignee-picker [userIds]="memberIds()" [disabled]="savingInline()" [(value)]="draftAssignees" />
+                  <div class="inline-actions">
+                    <button type="button" class="btn btn--primary btn--sm" data-inline-focus [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="saveAssignees()">
+                      {{ savingInline() ? 'جارٍ الحفظ…' : 'حفظ' }}
+                    </button>
+                    <button type="button" class="btn btn--outline btn--sm" [disabled]="savingInline()" (click)="cancelEdit()">إلغاء</button>
+                  </div>
                 </div>
               } @else if (canAssign()) {
                 <button type="button" class="inline-btn" aria-label="تعديل المكلّفين" (click)="startEdit('assignees')">
@@ -146,21 +156,44 @@
             <dt>الاستحقاق</dt>
             <dd>
               @if (editing() === 'dueDate') {
-                <input
-                  type="date"
-                  class="input inline"
-                  data-inline-focus
-                  aria-label="تاريخ الاستحقاق"
-                  [value]="dateInputValue(it.dueDate)"
-                  (blur)="onInlineBlur('dueDate', $event)"
-                  (keydown)="onInlineKey($event, 'dueDate')"
-                />
+                <div class="assignees" (keydown)="onInlineKey($event, 'dueDate')">
+                  <input
+                    #dueInput
+                    type="date"
+                    class="input inline"
+                    data-inline-focus
+                    aria-label="تاريخ الاستحقاق"
+                    [value]="dateInputValue(it.dueDate)"
+                    [disabled]="savingInline()"
+                  />
+                  <div class="inline-actions">
+                    <button type="button" class="btn btn--primary btn--sm" [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="saveDueDate(dueInput)">
+                      {{ savingInline() ? 'جارٍ الحفظ…' : 'حفظ' }}
+                    </button>
+                    <button type="button" class="btn btn--outline btn--sm" [disabled]="savingInline()" (click)="cancelEdit()">إلغاء</button>
+                  </div>
+                </div>
               } @else if (canEditFields()) {
-                <button type="button" class="inline-btn" aria-label="تعديل تاريخ الاستحقاق" [class.late]="overdue()" (click)="startEdit('dueDate')">
-                  {{ it.dueDate | appDate }} <app-icon name="edit" [size]="12" />
+                <button type="button" class="inline-btn" [attr.aria-label]="'تعديل تاريخ الاستحقاق' + (overdue() ? ' (متأخر)' : '')" [class.late]="overdue()" (click)="startEdit('dueDate')">
+                  @if (overdue()) {
+                    <app-icon name="alert" [size]="14" />
+                  }
+                  {{ it.dueDate | appDate }}
+                  @if (overdue()) {
+                    <strong>متأخر</strong>
+                  }
+                  <app-icon name="edit" [size]="12" />
                 </button>
               } @else {
-                <span [class.late]="overdue()">{{ it.dueDate | appDate }}</span>
+                <span [class.late]="overdue()">
+                  @if (overdue()) {
+                    <app-icon name="alert" [size]="14" />
+                  }
+                  {{ it.dueDate | appDate }}
+                  @if (overdue()) {
+                    <strong>متأخر</strong>
+                  }
+                </span>
               }
             </dd>
 
@@ -176,23 +209,33 @@
         </div>
       </section>
 
-      @if (approvalRows().length) {
+      @if (approvalRows().length || approvals.error() || (approvals.isLoading() && !approvals.hasValue())) {
         <section class="card">
           <div class="card-body stack">
-            <h3 class="section-title"><app-icon name="approval" [size]="16" /> طلبات الموافقة</h3>
-            <ul class="apr">
-              @for (row of approvalRows(); track row.request.id) {
-                <li>
-                  <div class="apr-main">
-                    <a [routerLink]="['/approvals', row.request.id]">{{ row.request.title }}</a>
-                    @if (row.stageText) {
-                      <span class="muted">{{ row.stageText }} · {{ row.approverText }}</span>
-                    }
-                  </div>
-                  <app-approval-status [status]="row.request.status" />
-                </li>
-              }
-            </ul>
+            <h2 class="section-title"><app-icon name="approval" [size]="16" /> طلبات الموافقة</h2>
+            @if (approvals.isLoading() && !approvals.hasValue()) {
+              <app-skeleton variant="lines" [count]="2" />
+            } @else if (approvals.error()) {
+              <div class="alert alert--danger" role="alert">
+                <app-icon class="alert__icon" name="alert" [size]="16" />
+                <div class="alert__text">تعذّر تحميل طلبات الموافقة.</div>
+                <button type="button" class="btn btn--outline btn--sm" (click)="approvals.reload()">إعادة المحاولة</button>
+              </div>
+            } @else {
+              <ul class="apr">
+                @for (row of approvalRows(); track row.request.id) {
+                  <li>
+                    <div class="apr-main">
+                      <a [routerLink]="['/approvals', row.request.id]">{{ row.request.title }}</a>
+                      @if (row.stageText) {
+                        <span class="muted">{{ row.stageText }} · {{ row.approverText }}</span>
+                      }
+                    </div>
+                    <app-approval-status [status]="row.request.status" />
+                  </li>
+                }
+              </ul>
+            }
           </div>
         </section>
       }

@@ -10,6 +10,7 @@ import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { AdminNotice } from '../shared/admin-notice';
 import { errorDetails } from '../shared/api-errors';
+import { focusFirstInvalid } from '../shared/form-focus';
 import { PermissionMatrix, PermissionStates } from './permission-matrix';
 
 export interface RoleDialogData {
@@ -33,9 +34,13 @@ function statesOf(role: Role | null): PermissionStates {
       <form id="role-form" [formGroup]="form" (ngSubmit)="save()" class="stack">
         <div class="form-grid">
           <div class="field">
-            <label for="ro-key">المفتاح <span class="req">*</span></label>
-            <input id="ro-key" class="input ltr" formControlName="key" autocomplete="off" />
-            <span class="hint">{{ editing ? 'ثابت ولا يتغير.' : 'يُحدَّد عند الإنشاء ولا يتغير لاحقًا.' }}</span>
+            <label for="ro-key">المفتاح <span class="req" aria-hidden="true">*</span></label>
+            <input id="ro-key" class="input ltr" formControlName="key" autocomplete="off" aria-required="true"
+              [attr.aria-invalid]="keyError() ? 'true' : null" [attr.aria-describedby]="keyError() ? 'ro-key-hint ro-key-err' : 'ro-key-hint'" />
+            <span id="ro-key-hint" class="hint">{{ editing ? 'ثابت ولا يتغير.' : 'يُحدَّد عند الإنشاء ولا يتغير لاحقًا: حروف إنجليزية صغيرة وأرقام و . _ - ، تبدأ بحرف.' }}</span>
+            @if (keyError(); as msg) {
+              <span id="ro-key-err" class="error-text" role="alert">{{ msg }}</span>
+            }
           </div>
           <div class="field">
             <label for="ro-scope">النطاق</label>
@@ -48,8 +53,12 @@ function statesOf(role: Role | null): PermissionStates {
             }
           </div>
           <div class="field">
-            <label for="ro-name">الاسم <span class="req">*</span></label>
-            <input id="ro-name" class="input" formControlName="name" />
+            <label for="ro-name">الاسم <span class="req" aria-hidden="true">*</span></label>
+            <input id="ro-name" class="input" formControlName="name" aria-required="true"
+              [attr.aria-invalid]="nameInvalid() ? 'true' : null" [attr.aria-describedby]="nameInvalid() ? 'ro-name-err' : null" />
+            @if (nameInvalid()) {
+              <span id="ro-name-err" class="error-text" role="alert">الاسم مطلوب.</span>
+            }
           </div>
           <div class="field">
             <label for="ro-desc">الوصف</label>
@@ -62,16 +71,15 @@ function statesOf(role: Role | null): PermissionStates {
         <app-permission-matrix [(states)]="states" />
 
         @for (d of details(); track d) {
-          <p class="error" role="alert">{{ d }}</p>
+          <p class="error-text" role="alert">{{ d }}</p>
         }
       </form>
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="role-form" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء الدور' }}</button>
+        <button type="submit" form="role-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء الدور' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
-  styles: `.error { font-size: var(--fs-xs); color: var(--c-danger); }`,
 })
 export class RoleDialog {
   protected readonly ref = inject<DialogRef<Role>>(DialogRef);
@@ -99,9 +107,21 @@ export class RoleDialog {
     description: this.fb.control(this.editing?.description ?? ''),
   });
 
+  protected keyError(): string | null {
+    const c = this.form.controls.key;
+    if (!c.touched || !c.invalid) return null;
+    return c.hasError('required') ? 'المفتاح مطلوب.' : 'المفتاح غير صالح: حروف إنجليزية صغيرة وأرقام و . _ - ، يبدأ بحرف (من 2 إلى 41 خانة).';
+  }
+
+  protected nameInvalid(): boolean {
+    const c = this.form.controls.name;
+    return c.touched && c.invalid;
+  }
+
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstInvalid('role-form');
       return;
     }
     const v = this.form.getRawValue();

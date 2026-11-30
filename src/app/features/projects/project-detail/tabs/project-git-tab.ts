@@ -15,8 +15,10 @@ import { Badge, BadgeTone } from '@shared/ui/badge/badge';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { Icon } from '@shared/ui/icon/icon';
+import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { pluralAr } from '@shared/util/plural-ar';
 import { GitDeliveries } from './git-deliveries';
 import { providerLabel, WebhookStep, webhookSteps } from './git-logic';
 import { GitRefPattern } from './git-ref-pattern';
@@ -29,11 +31,11 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
 
 @Component({
   selector: 'app-project-git-tab',
-  imports: [CanDirective, Badge, Icon, EmptyState, ErrorState, RelativeTimePipe, AppDatePipe, GitDeliveries, GitSimulator, GitRefPattern],
+  imports: [CanDirective, Badge, Icon, EmptyState, ErrorState, Skeleton, RelativeTimePipe, AppDatePipe, GitDeliveries, GitSimulator, GitRefPattern],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="head">
-      <h3 class="section-title">المستودعات</h3>
+      <h2 class="section-title">المستودعات</h2>
       @if (!project().archived && canManage()) {
         <button type="button" class="btn btn--primary btn--sm" (click)="connect()">
           <app-icon name="link" [size]="14" /> ربط مستودع
@@ -58,9 +60,10 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
                 <app-icon name="refresh" [size]="14" /> {{ syncing() === r.id ? 'جارٍ المزامنة…' : 'مزامنة' }}
               </button>
             } @else {
-              <button type="button" class="btn btn--outline btn--sm" disabled title="المستودع مفصول؛ أعد ربطه قبل المزامنة">
+              <button type="button" class="btn btn--outline btn--sm" disabled [attr.aria-describedby]="'sync-off-' + r.id">
                 <app-icon name="refresh" [size]="14" /> مزامنة
               </button>
+              <span class="muted why" [id]="'sync-off-' + r.id">المستودع مفصول؛ أعد ربطه قبل المزامنة.</span>
             }
             @if (r.connected && canManage() && !project().archived) {
               <button type="button" class="btn btn--outline btn--sm" [disabled]="rotating() === r.id" (click)="rotate(r)">تدوير السر</button>
@@ -91,9 +94,9 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
                     <li>
                       {{ s.text }}
                       @if (s.code) {
-                        <span class="ltr code">{{ s.code }}</span>
+                        <span #codeEl class="ltr code">{{ s.code }}</span>
                         @if ($first && r.webhookUrl) {
-                          <button type="button" class="btn btn--ghost btn--sm" (click)="copy(s.code)"><app-icon name="link" [size]="14" /> نسخ</button>
+                          <button type="button" class="btn btn--ghost btn--sm" (click)="copy(s.code, codeEl)"><app-icon name="copy" [size]="14" /> نسخ</button>
                         }
                       }
                     </li>
@@ -119,9 +122,11 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
       <app-git-simulator [project]="project()" (simulated)="onSimulated()" />
     }
 
-    <h3 class="section-title events-title">آخر أحداث Git</h3>
+    <h2 class="section-title events-title">آخر أحداث Git</h2>
     @if (events.error()) {
       <app-error-state title="تعذّر تحميل أحداث Git" (retry)="events.reload()" />
+    } @else if (events.isLoading() && !events.value().items.length) {
+      <app-skeleton variant="lines" [count]="3" />
     } @else if (events.value().items.length) {
       <ul class="events">
         @for (e of events.value().items; track e.id) {
@@ -146,7 +151,7 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
           </li>
         }
       </ul>
-    } @else if (!events.isLoading()) {
+    } @else {
       <app-empty-state icon="git" title="لا توجد أحداث" />
     }
   `,
@@ -156,6 +161,7 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
     .head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
     .line { flex-basis: 100%; margin: 0; }
     .sync-line { font-size: var(--fs-sm); }
+    .why { font-size: var(--fs-sm); }
     .banner { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--c-danger-bg); color: var(--c-danger); }
     .bar { block-size: 4px; border-radius: 2px; background: var(--c-border); overflow: hidden; }
     .bar span { display: block; inline-size: 40%; block-size: 100%; background: var(--c-primary); animation: slide 1.2s ease-in-out infinite; }
@@ -234,7 +240,7 @@ export class ProjectGitTab {
     this.dialog
       .open<RepositoryConnectDialog, RepositoryConnectData, ProjectSummary>(RepositoryConnectDialog, {
         data: { projectId: this.project().id },
-        width: 'min(640px, calc(100vw - 32px))',
+        width: DIALOG_WIDTH.md,
       })
       .afterClosed.subscribe((saved) => {
         if (!saved) return;
@@ -276,7 +282,7 @@ export class ProjectGitTab {
             this.rotating.set(null);
             this.dialog.open<GitSecretDialog, GitSecretData, void>(GitSecretDialog, {
               data: { repoName: repo.name, secret: res.secret },
-              width: 'min(560px, calc(100vw - 32px))',
+              width: DIALOG_WIDTH.md,
               dismissible: false,
             });
             this.changed.emit();
@@ -286,8 +292,15 @@ export class ProjectGitTab {
       });
   }
 
-  protected copy(text: string): void {
-    void navigator.clipboard.writeText(text).then(() => this.toast.success('نُسخ الرابط'));
+  /** Copies the text; when the browser refuses, the text is selected so it can be copied by hand. */
+  protected copy(text: string, source: HTMLElement): void {
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(text))
+      .then(() => this.toast.success('نُسخ الرابط'))
+      .catch(() => {
+        this.toast.error('تعذّر النسخ، حدّد النص وانسخه يدويًا');
+        window.getSelection()?.selectAllChildren(source);
+      });
   }
 
   protected kindLabel(k: GitEvent['kind']): string {
@@ -298,7 +311,7 @@ export class ProjectGitTab {
     return KIND_TONES[k];
   }
 
-  /** FR-GIT-06: ingests the commits webhooks missed; reports how many were imported. */
+  /** Ingests the commits webhooks missed; reports how many were imported. */
   protected sync(repo: Repository): void {
     const projectId = this.project().id;
     const count$ = () => this.gitEvents.list({ page: 1, pageSize: 1, filters: { projectId } }).pipe(map((p) => p.total));
@@ -316,7 +329,11 @@ export class ProjectGitTab {
       .subscribe({
         next: (imported) => {
           this.syncing.set(null);
-          this.toast.success(imported ? `استُوردت ${imported} commits مفقودة` : 'تمت المزامنة — لا توجد commits مفقودة');
+          this.toast.success(
+            imported
+              ? `تم استيراد ${pluralAr(imported, { one: 'إيداع واحد مفقود', two: 'إيداعان مفقودان', few: 'إيداعات مفقودة', many: 'إيداعًا مفقودًا' })}`
+              : 'تمت المزامنة — لا توجد إيداعات مفقودة',
+          );
           this.events.reload();
           this.refreshKey.update((k) => k + 1);
           this.changed.emit();

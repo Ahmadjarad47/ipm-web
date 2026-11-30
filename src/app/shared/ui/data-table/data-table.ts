@@ -3,9 +3,12 @@ import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input
 import { Sort } from '@core/models/entity.model';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { EmptyState } from '../empty-state/empty-state';
+import { ErrorState } from '../error-state/error-state';
 import { Icon } from '../icon/icon';
 import { Paginator } from '../paginator/paginator';
 import { CellContext, ColumnDef, loadTablePrefs, saveTablePrefs, TableDensity, TablePrefs } from './data-table.models';
+
+let nextTableId = 0;
 
 /**
  * Generic, typed data table: columns, sorting, paging, loading and empty states.
@@ -17,13 +20,17 @@ import { CellContext, ColumnDef, loadTablePrefs, saveTablePrefs, TableDensity, T
  *     <button toolbar class="btn btn--sm">extra tool</button>
  *   </app-data-table>
  *
+ * `error` (true or a message) replaces the rows with an error panel and `(retry)`; `filtered` picks the
+ * "adjust the filters" empty text. Clicks on links, buttons and form controls inside a row (or on anything
+ * marked `data-no-row`) never trigger `rowClick`.
+ *
  * It is stateless about data: the parent (usually an `EntityListStore`) owns paging and sort.
  * With `tableId` it also remembers the visible columns, density and page size per browser
  * (read the saved page size with `loadTablePrefs(id).pageSize`).
  */
 @Component({
   selector: 'app-data-table',
-  imports: [NgTemplateOutlet, Paginator, EmptyState, Icon],
+  imports: [NgTemplateOutlet, Paginator, EmptyState, ErrorState, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-table.html',
   styleUrl: './data-table.scss',
@@ -31,6 +38,7 @@ import { CellContext, ColumnDef, loadTablePrefs, saveTablePrefs, TableDensity, T
 })
 export class DataTable<T extends { id: string }> {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly uid = ++nextTableId;
   private readonly defaults = inject(PreferencesStore, { optional: true });
 
   readonly rows = input.required<readonly T[]>();
@@ -42,7 +50,12 @@ export class DataTable<T extends { id: string }> {
   readonly sort = input<Sort<T> | undefined>(undefined);
   readonly clickable = input(true);
   readonly emptyTitle = input('لا توجد بيانات');
-  readonly emptyText = input('جرّب تعديل الفلاتر أو البحث.');
+  /** Overrides the default empty text, which depends on `filtered`. */
+  readonly emptyText = input<string | null>(null);
+  /** True while filters or a search are active: the empty text then suggests adjusting them. */
+  readonly filtered = input(false);
+  /** Load failure: `true` shows the default message, a string shows that message. Replaces rows and empty state. */
+  readonly error = input<boolean | string | null>(null);
   readonly caption = input<string>('');
   /** Enables persistent column / density / page-size preferences. Unique per table. */
   readonly tableId = input<string | null>(null);
@@ -51,6 +64,7 @@ export class DataTable<T extends { id: string }> {
   readonly pageChange = output<number>();
   readonly pageSizeChange = output<number>();
   readonly rowClick = output<T>();
+  readonly retry = output<void>();
 
   protected readonly prefs = linkedSignal<TablePrefs>(() =>
     loadTablePrefs(this.tableId(), this.defaults?.prefs().tableDensity ?? 'comfortable'),
@@ -61,6 +75,21 @@ export class DataTable<T extends { id: string }> {
   protected readonly chooserColumns = computed(() => this.columns().filter((c) => !c.required));
   protected readonly skeletonRows = computed(() => Array.from({ length: Math.min(this.pageSize(), 6) }, (_, i) => i));
   protected readonly showPaginator = computed(() => (this.total() ?? 0) > Math.min(this.pageSize(), 10));
+  protected readonly emptyMessage = computed(
+    () => this.emptyText() ?? (this.filtered() ? 'جرّب تعديل الفلاتر أو البحث.' : 'لا توجد بيانات بعد'),
+  );
+  protected readonly errorMessage = computed(() => {
+    const e = this.error();
+    return typeof e === 'string' && e ? e : 'حدث خطأ أثناء الاتصال بالخادم. حاول مرة أخرى.';
+  });
+  protected readonly sortableColumns = computed(() => this.visibleColumns().filter((c) => c.sortable));
+  /** Sort field that names no visible sortable column (e.g. a hidden one), kept so the select shows the truth. */
+  protected readonly unlistedSort = computed(() => {
+    const field = this.sort()?.field;
+    return field && !this.sortableColumns().some((c) => c.key === field) ? field : null;
+  });
+  /** Rows before the current page, so `aria-rowindex` stays absolute across pages. */
+  protected readonly rowOffset = computed(() => Math.max(0, this.page() - 1) * this.pageSize());
   protected readonly rowCount = computed(() => (this.total() ?? this.rows().length) + 1);
 
   protected isVisible(col: ColumnDef<T>): boolean {
@@ -134,6 +163,30 @@ export class DataTable<T extends { id: string }> {
     if (current?.field !== field) this.sortChange.emit({ field, direction: 'asc' });
     else if (current.direction === 'asc') this.sortChange.emit({ field, direction: 'desc' });
     else this.sortChange.emit(undefined);
+  }
+
+  /** Mobile "sort by" select: keeps the current direction (asc by default); empty = unsorted. */
+  protected onSortField(event: Event): void {
+    const field = (event.target as HTMLSelectElement).value as keyof T & string;
+    this.sortChange.emit(field ? { field, direction: this.sort()?.direction ?? 'asc' } : undefined);
+  }
+
+  protected flipDirection(): void {
+    const current = this.sort();
+    if (current) this.sortChange.emit({ field: current.field, direction: current.direction === 'asc' ? 'desc' : 'asc' });
+  }
+
+  protected sortLabel(col: ColumnDef<T>): string {
+    return col.header || col.srHeader || col.mobileLabel || col.key;
+  }
+
+  protected onRowClick(event: Event, row: T): void {
+    if (!this.clickable()) return;
+    const target = event.target as Element | null;
+    const hit = target?.closest('a,button,input,select,textarea,label,[data-no-row]');
+    // Ignore interactive content inside the row (but not ancestors outside the row itself).
+    if (hit && hit !== event.currentTarget && (event.currentTarget as Element).contains(hit)) return;
+    this.rowClick.emit(row);
   }
 
   protected onRowKey(event: KeyboardEvent, row: T): void {

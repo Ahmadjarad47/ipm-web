@@ -8,11 +8,12 @@ import { CreateDto } from '@core/models/entity.model';
 import { WorkItemTypeLookup, WorkItemTypesApi } from '@domain/work-items/work-item.api';
 import { IconName, WorkItemType } from '@domain/work-items/work-item.models';
 import { WorkflowLookup } from '@domain/workflow/workflow.api';
-import { DIALOG_DATA, DialogRef, DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_DATA, DIALOG_WIDTH, DialogRef, DialogService } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { Icon } from '@shared/ui/icon/icon';
 import { errorEntries, fieldErrors, isConflict } from '../shared/api-errors';
 import { ColorField } from '../shared/color-field';
+import { focusFirstInvalid } from '../shared/form-focus';
 import { FieldsEditor } from './fields-editor';
 import {
   createFieldForm,
@@ -39,31 +40,30 @@ export interface TypeFormData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './type-form-dialog.scss',
   template: `
-    <app-dialog-shell [title]="editing ? 'تعديل نوع العمل' : 'نوع جديد'" subtitle="الأنواع لا تُحذف؛ يمكن تعطيلها فقط (FR-TYP-09).">
+    <app-dialog-shell [title]="editing ? 'تعديل نوع العمل' : 'نوع جديد'" subtitle="الأنواع لا تُحذف؛ يمكن تعطيلها فقط.">
       @if (editing && canSeeHistory()) {
         <div class="history-row">
           <button type="button" class="btn btn--outline btn--sm" (click)="openHistory()"><app-icon name="history" [size]="14" /> سجل التعديلات</button>
         </div>
       }
-      <form id="type-form" [formGroup]="form" (ngSubmit)="save()" class="stack">
+      <form id="type-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
         <div class="form-grid">
           <div class="field">
-            <label for="t-key">المفتاح الداخلي <span class="req">*</span></label>
-            <input id="t-key" class="input ltr" formControlName="key" placeholder="task" autocomplete="off" />
+            <label for="t-key">المفتاح الداخلي <span class="req" aria-hidden="true">*</span></label>
+            <input id="t-key" class="input ltr" formControlName="key" placeholder="task" autocomplete="off" aria-required="true"
+              [attr.aria-invalid]="keyError() ? 'true' : null" [attr.aria-describedby]="keyError() ? 't-key-hint t-key-err' : 't-key-hint'" />
             @if (editing) {
-              <span class="hint">المفتاح ثابت ولا يمكن تغييره.</span>
+              <span id="t-key-hint" class="hint">المفتاح ثابت ولا يمكن تغييره.</span>
             } @else {
-              <span class="hint">لا يمكن تغيير المفتاح أبدًا بعد الإنشاء. حروف إنجليزية صغيرة وأرقام و_.</span>
-              @if (form.controls.key.touched && form.controls.key.invalid) {
-                <span class="error">استخدم أحرفًا إنجليزية صغيرة وأرقامًا و _ فقط، وابدأ بحرف (2–31 حرفًا)</span>
-              }
+              <span id="t-key-hint" class="hint">لا يمكن تغيير المفتاح أبدًا بعد الإنشاء. حروف إنجليزية صغيرة وأرقام و_.</span>
             }
-            @if (server().top['key']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            @if (keyError(); as msg) { <span id="t-key-err" class="error-text" role="alert">{{ msg }}</span> }
           </div>
           <div class="field">
-            <label for="t-name">الاسم <span class="req">*</span></label>
-            <input id="t-name" class="input" formControlName="name" [attr.aria-invalid]="server().top['name'] ? 'true' : null" />
-            @if (server().top['name']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            <label for="t-name">الاسم <span class="req" aria-hidden="true">*</span></label>
+            <input id="t-name" class="input" formControlName="name" aria-required="true"
+              [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 't-name-err' : null" />
+            @if (nameError(); as msg) { <span id="t-name-err" class="error-text" role="alert">{{ msg }}</span> }
           </div>
           <div class="field span-2">
             <label for="t-desc">الوصف</label>
@@ -79,9 +79,10 @@ export interface TypeFormData {
           </div>
           <div class="field span-2">
             <span class="lbl" id="t-icon">الأيقونة</span>
-            <div class="icons" role="radiogroup" aria-labelledby="t-icon">
-              @for (name of icons; track name) {
-                <button type="button" class="ico" role="radio" [attr.aria-checked]="form.controls.icon.value === name"
+            <div class="icons" role="radiogroup" aria-labelledby="t-icon" (keydown)="onIconKey($event)">
+              @for (name of icons; track name; let i = $index) {
+                <button type="button" class="ico" role="radio" [id]="'t-icon-' + name" [attr.aria-checked]="form.controls.icon.value === name"
+                  [attr.tabindex]="iconTabIndex(i)"
                   [class.on]="form.controls.icon.value === name" [style.--sw]="form.controls.color.value" (click)="form.controls.icon.setValue(name)">
                   <app-icon [name]="name" [size]="18" />
                   <span>{{ iconLabels[name] }}</span>
@@ -90,18 +91,19 @@ export interface TypeFormData {
             </div>
           </div>
           <div class="field">
-            <label for="t-wf">سير العمل <span class="req">*</span></label>
-            <select id="t-wf" class="select" formControlName="workflowId">
+            <label for="t-wf">سير العمل <span class="req" aria-hidden="true">*</span></label>
+            <select id="t-wf" class="select" formControlName="workflowId" aria-required="true"
+              [attr.aria-invalid]="workflowError() ? 'true' : null" [attr.aria-describedby]="workflowError() ? 't-wf-err' : null">
               <option value="">— اختر —</option>
               @for (w of workflows(); track w.id) {
                 <option [value]="w.id">{{ w.name }}</option>
               }
             </select>
-            @if (server().top['workflowId']; as msg) { <span class="error" role="alert">{{ msg }}</span> }
+            @if (workflowError(); as msg) { <span id="t-wf-err" class="error-text" role="alert">{{ msg }}</span> }
           </div>
           <label class="checkbox active-box"><input type="checkbox" formControlName="active" /> نشط</label>
           <fieldset class="field span-2 children">
-            <legend>الأنواع المسموحة كأبناء مباشرين (FR-REL-01)</legend>
+            <legend>الأنواع المسموحة كأبناء مباشرين</legend>
             <div class="chk-list">
               @for (t of otherTypes(); track t.id) {
                 <label class="checkbox">
@@ -129,12 +131,12 @@ export interface TypeFormData {
           </div>
         }
         @for (d of server().general; track d) {
-          <p class="error" role="alert">{{ d }}</p>
+          <p class="error-text" role="alert">{{ d }}</p>
         }
       </form>
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="type-form" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء النوع' }}</button>
+        <button type="submit" form="type-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء النوع' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -178,11 +180,72 @@ export class TypeFormDialog {
     fields: this.fb.array<FieldForm>(sortFieldsByOrder(this.editing?.fields ?? []).map((f) => createFieldForm(this.fb, f)), uniqueFieldKeys),
   });
 
+  protected keyError(): string | null {
+    const server = this.server().top['key'];
+    if (server) return server;
+    const c = this.form.controls.key;
+    if (!c.touched || !c.invalid) return null;
+    return c.hasError('required') ? 'المفتاح الداخلي مطلوب.' : 'استخدم أحرفًا إنجليزية صغيرة وأرقامًا و _ فقط، وابدأ بحرف (2–31 حرفًا).';
+  }
+
+  protected nameError(): string | null {
+    const server = this.server().top['name'];
+    if (server) return server;
+    const c = this.form.controls.name;
+    return c.touched && c.invalid ? 'الاسم مطلوب.' : null;
+  }
+
+  protected workflowError(): string | null {
+    const server = this.server().top['workflowId'];
+    if (server) return server;
+    const c = this.form.controls.workflowId;
+    return c.touched && c.invalid ? 'اختر سير العمل.' : null;
+  }
+
+  /** Only one radio is a tab stop: the selected icon, or the first one when the stored icon is not in the list. */
+  protected iconTabIndex(index: number): 0 | -1 {
+    const selected = this.icons.indexOf(this.form.controls.icon.value);
+    return index === (selected < 0 ? 0 : selected) ? 0 : -1;
+  }
+
+  /** Roving-tabindex radio group: arrows move the selection (visual direction follows the document direction). */
+  protected onIconKey(event: KeyboardEvent): void {
+    const rtl = getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl';
+    const current = Math.max(0, this.icons.indexOf(this.form.controls.icon.value));
+    let next: number;
+    switch (event.key) {
+      case 'ArrowLeft':
+        next = current + (rtl ? 1 : -1);
+        break;
+      case 'ArrowRight':
+        next = current + (rtl ? -1 : 1);
+        break;
+      case 'ArrowDown':
+        next = current + 1;
+        break;
+      case 'ArrowUp':
+        next = current - 1;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = this.icons.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const name = this.icons[(next + this.icons.length) % this.icons.length];
+    this.form.controls.icon.setValue(name);
+    document.getElementById('t-icon-' + name)?.focus();
+  }
+
   protected openHistory(): void {
     if (!this.editing) return;
     this.dialogs.open<TypeHistoryDialog, TypeHistoryData>(TypeHistoryDialog, {
       data: { typeId: this.editing.id, typeName: this.editing.name },
-      width: 'min(720px, calc(100vw - 32px))',
+      width: DIALOG_WIDTH.md,
     });
   }
 
@@ -193,6 +256,7 @@ export class TypeFormDialog {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstInvalid('type-form');
       return;
     }
     const v = this.form.getRawValue();

@@ -1,10 +1,11 @@
 import { Notification } from '@domain/activity/activity.models';
+import { APP_LOCALE } from '@shared/util/format';
 import { addDays, orgDateOf } from '@shared/util/org-date';
 
 export type NotificationKind = 'approvals' | 'workItems' | 'projects' | 'other';
 export type KindFilter = NotificationKind | 'mention' | 'all';
 
-/** Title the backend gives to @mention notifications (FR-COL-07). */
+/** Title the backend gives to @mention notifications. */
 export const MENTION_LABEL = 'الإشارة إليك';
 
 export const KIND_LABELS: Readonly<Record<KindFilter, string>> = {
@@ -12,7 +13,7 @@ export const KIND_LABELS: Readonly<Record<KindFilter, string>> = {
   approvals: 'الموافقات',
   workItems: 'الأعمال',
   projects: 'المشاريع',
-  mention: 'منشن',
+  mention: 'إشارة',
   other: 'أخرى',
 };
 
@@ -41,7 +42,7 @@ export interface DayGroup {
   readonly items: readonly Notification[];
 }
 
-const dateFmt = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dateFmt = new Intl.DateTimeFormat(APP_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** Groups notifications by org-zone day, newest day first, labelled اليوم / أمس / full date. Order inside a day is kept. */
 export function groupByDay(items: readonly Notification[], timeZone: string, now: Date = new Date()): readonly DayGroup[] {

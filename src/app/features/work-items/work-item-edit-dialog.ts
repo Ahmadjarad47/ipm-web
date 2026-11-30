@@ -10,8 +10,9 @@ import { FieldValue, Priority, WorkItem } from '@domain/work-items/work-item.mod
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DynamicFields, DynamicFieldsGroup, syncDynamicControls } from '@shared/ui/dynamic-field/dynamic-fields';
+import { Icon } from '@shared/ui/icon/icon';
 import { AssigneePicker } from './assignee-picker';
-import { asApiError, dateInputValue, ltr, PRIORITY_OPTIONS } from './work-item-utils';
+import { asApiError, dateInputValue, ltr, notBlank, PRIORITY_OPTIONS } from './work-item-utils';
 
 export interface WorkItemEditData {
   readonly item: WorkItem;
@@ -28,16 +29,28 @@ let nextId = 0;
 /** Edit dialog. statusId / typeId / parentId are never sent: they have dedicated actions. */
 @Component({
   selector: 'app-work-item-edit-dialog',
-  imports: [ReactiveFormsModule, DialogShell, DynamicFields, AssigneePicker],
+  imports: [ReactiveFormsModule, DialogShell, DynamicFields, AssigneePicker, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell [title]="'تعديل ' + ltr(item.ref)">
       <form [id]="uid + '-wi-edit'" class="form-grid" [formGroup]="form" (ngSubmit)="submit()">
+        @if (!canEdit && canAssign) {
+          <p class="field span-2 muted">لديك صلاحية التكليف فقط، لذلك يمكنك تعديل المكلّفين دون بقية الحقول.</p>
+        }
         <div class="field span-2">
-          <label [attr.for]="uid + '-we-title'">العنوان <span class="req">*</span></label>
-          <input [id]="uid + '-we-title'" class="input" type="text" formControlName="title" maxlength="200" />
-          @if (errors()['title']) {
-            <span class="error" role="alert">{{ errors()['title'] }}</span>
+          <label [attr.for]="uid + '-we-title'">العنوان <span class="req" aria-hidden="true">*</span></label>
+          <input
+            [id]="uid + '-we-title'"
+            class="input"
+            type="text"
+            formControlName="title"
+            maxlength="200"
+            aria-required="true"
+            [attr.aria-invalid]="titleError() ? true : null"
+            [attr.aria-describedby]="titleError() ? uid + '-we-title-err' : null"
+          />
+          @if (titleError(); as message) {
+            <span class="error" role="alert" [id]="uid + '-we-title-err'">{{ message }}</span>
           }
         </div>
         <div class="field span-2">
@@ -52,10 +65,12 @@ let nextId = 0;
             }
           </select>
         </div>
-        <div class="field"></div>
         <div class="field">
           <label [attr.for]="uid + '-we-start'">تاريخ البدء</label>
           <input [id]="uid + '-we-start'" class="input" type="date" formControlName="startDate" />
+          @if (errors()['startDate']) {
+            <span class="error" role="alert">{{ errors()['startDate'] }}</span>
+          }
         </div>
         <div class="field">
           <label [attr.for]="uid + '-we-due'">تاريخ الاستحقاق</label>
@@ -75,10 +90,15 @@ let nextId = 0;
         </div>
       </form>
       @if (approval(); as need) {
-        <div class="alert" role="alert">
-          <strong>هذا التعديل حساس</strong>
-          <span>{{ need.message }}</span>
-          <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="requestSensitiveChange(need)">إرسال طلب تعديل حساس</button>
+        <div class="alert alert--warning sensitive" role="alert">
+          <app-icon class="alert__icon" name="alert" [size]="18" />
+          <div class="alert__text">
+            <strong>هذا التعديل حساس</strong>
+            <span>{{ need.message }}</span>
+            <button type="button" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="requestSensitiveChange(need)">
+              إرسال طلب تعديل حساس
+            </button>
+          </div>
         </div>
       }
       @if (type(); as t) {
@@ -89,7 +109,9 @@ let nextId = 0;
       }
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" [attr.form]="uid + '-wi-edit'" class="btn btn--primary" [disabled]="saving()">حفظ</button>
+        <button type="submit" [attr.form]="uid + '-wi-edit'" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()">
+          {{ saving() ? 'جارٍ الحفظ…' : 'حفظ' }}
+        </button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -98,7 +120,8 @@ let nextId = 0;
     .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
     .form-grid .span-2 { grid-column: 1 / -1; }
     .fields-title { margin-block: var(--s-4) var(--s-2); }
-    .alert { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); margin-block-start: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); background: var(--c-warning-bg); color: var(--c-warning); border: 1px solid var(--c-warning); }
+    .sensitive { margin-block-start: var(--s-3); }
+    .sensitive .alert__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
   `,
 })
 export class WorkItemEditDialog {
@@ -118,7 +141,7 @@ export class WorkItemEditDialog {
   protected readonly canAssign = this.auth.can('tasks.assign', this.item.projectId);
 
   protected readonly form = new FormGroup({
-    title: new FormControl(this.item.title, { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
+    title: new FormControl(this.item.title, { nonNullable: true, validators: [notBlank, Validators.maxLength(200)] }),
     description: new FormControl(this.item.description, { nonNullable: true }),
     priority: new FormControl<Priority>(this.item.priority, { nonNullable: true }),
     assigneeIds: new FormControl<readonly string[]>(this.item.assigneeIds, { nonNullable: true }),
@@ -153,14 +176,17 @@ export class WorkItemEditDialog {
     });
   }
 
+  /** Server message for the title, else the client one while the control is touched and invalid. */
+  protected titleError(): string {
+    const control = this.form.controls.title;
+    return this.errors()['title'] || (control.invalid && control.touched ? 'العنوان مطلوب' : '');
+  }
+
   protected submit(): void {
     this.errors.set({});
     this.form.markAllAsTouched();
     this.fieldsGroup.markAllAsTouched();
-    if (this.form.invalid || this.fieldsGroup.invalid) {
-      if (this.form.controls.title.invalid) this.errors.set({ title: 'العنوان مطلوب' });
-      return;
-    }
+    if (this.form.invalid || this.fieldsGroup.invalid) return;
     const v = this.form.getRawValue();
     const base: UpdateDto<WorkItem> = { version: this.item.version };
     const edits: UpdateDto<WorkItem> = this.canEdit

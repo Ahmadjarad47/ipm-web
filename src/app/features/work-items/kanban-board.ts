@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProjectSummary } from '@domain/projects/project.models';
@@ -12,7 +12,9 @@ import { Status } from '@domain/workflow/workflow.models';
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
 import { PriorityBadge, TypeChip } from '@shared/domain-ui/domain-ui';
 import { AvatarStack } from '@shared/ui/avatar/avatar';
+import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
+import { Icon } from '@shared/ui/icon/icon';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { AppDatePipe, UserNamesPipe } from '@shared/pipes/pipes';
 import { ActionMenu, MenuEntry } from './action-menu';
@@ -20,7 +22,14 @@ import { DevIndicatorView } from './dev-indicator';
 import { BoardCard, filterBoardItems, unionColumns } from './kanban-columns';
 import { formatFieldValue } from './custom-columns';
 import { FilterMap } from './work-item-filters';
-import { ltr } from './work-item-utils';
+import { pluralAr } from '@shared/util/plural-ar';
+import { ltr, WORK_ITEM_TOTAL } from './work-item-utils';
+
+interface Target {
+  readonly statusId: string;
+  /** The server rejects a plain move into this status: an approved request is needed first. */
+  readonly requiresApproval: boolean;
+}
 
 interface CardField {
   readonly label: string;
@@ -41,7 +50,7 @@ const todayIso = (): string => {
  */
 @Component({
   selector: 'app-kanban-board',
-  imports: [NgTemplateOutlet, RouterLink, TypeChip, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe, DevIndicatorView, ActionMenu, Skeleton, ErrorState],
+  imports: [NgTemplateOutlet, RouterLink, TypeChip, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe, DevIndicatorView, ActionMenu, Skeleton, ErrorState, EmptyState, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kanban-board.html',
   styleUrl: './kanban-board.scss',
@@ -50,6 +59,7 @@ export class KanbanBoard {
   private readonly api = inject(WorkItemsApi);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
   private readonly types = inject(WorkItemTypeLookup);
   private readonly workflows = inject(WorkflowLookup);
   private readonly statuses = inject(StatusLookup);
@@ -72,9 +82,27 @@ export class KanbanBoard {
     params: () => ({ projectId: this.project().id, refresh: this.refreshKey() }),
     stream: ({ params }) => this.api.board(params.projectId),
   });
-  private readonly all = computed<readonly BoardCard[]>(() => this.board.value() ?? []);
+  /** Last successful load of the current project, kept so a failed reload does not blank the board. */
+  private readonly lastLoaded = signal<{ readonly projectId: string; readonly items: readonly BoardCard[] } | null>(null);
+  private readonly all = computed<readonly BoardCard[]>(() => {
+    if (this.board.hasValue()) return this.board.value() ?? [];
+    const last = this.lastLoaded();
+    return last && last.projectId === this.project().id ? last.items : [];
+  });
   protected readonly items = computed(() => filterBoardItems(this.all(), this.filters(), this.search()));
-  protected readonly failed = computed(() => !!this.board.error() && !this.board.hasValue());
+  protected readonly hasData = computed(() => this.board.hasValue() || this.lastLoaded()?.projectId === this.project().id);
+  protected readonly failed = computed(() => !!this.board.error() && !this.hasData());
+  /** A reload failed while an earlier load is still on screen. */
+  protected readonly stale = computed(() => !!this.board.error() && this.hasData());
+  protected readonly totalCount = computed(() => this.all().length);
+
+  constructor() {
+    effect(() => {
+      const items = this.board.hasValue() ? this.board.value() : undefined;
+      const projectId = this.project().id;
+      if (items) untracked(() => this.lastLoaded.set({ projectId, items }));
+    });
+  }
 
   /** Workflows in use: those of the loaded items plus the effective one of each type the project allows. */
   protected readonly columns = computed<readonly Status[]>(() => {
@@ -99,11 +127,11 @@ export class KanbanBoard {
     return this.items().filter((i) => !ids.has(i.statusId));
   });
 
-  private readonly canMove = computed(() => this.auth.can('workflow.transition', this.project().id));
+  protected readonly canMove = computed(() => this.auth.can('workflow.transition', this.project().id));
 
-  /** Status ids each item may move to, by the effective workflow of that item. */
+  /** Statuses each item may move to, by the effective workflow of that item. */
   protected readonly targets = computed(() => {
-    const map = new Map<string, readonly string[]>();
+    const map = new Map<string, readonly Target[]>();
     if (!this.canMove()) return map;
     for (const item of this.items()) map.set(item.id, this.allowedTargets(item, item.statusId));
     return map;
@@ -116,20 +144,28 @@ export class KanbanBoard {
       map.set(
         item.id,
         (this.targets().get(item.id) ?? [])
-          .filter((id) => inColumns.has(id))
-          .map((id) => ({ key: id, label: this.statuses.get(id)?.name ?? '' })),
+          .filter((t) => inColumns.has(t.statusId))
+          .map((t) => ({
+            key: t.statusId,
+            label: this.statuses.get(t.statusId)?.name ?? '',
+            ...(t.requiresApproval ? { hint: 'يتطلب موافقة' } : {}),
+          })),
       );
     }
     return map;
   });
 
-  private allowedTargets(item: BoardCard, fromStatusId: string): readonly string[] {
+  private allowedTargets(item: BoardCard, fromStatusId: string): readonly Target[] {
     return this.workflows
       .transitionsFrom(item.workflowId, fromStatusId)
       .filter((t) => !t.permission || this.auth.can(t.permission, this.project().id))
       .filter((t) => !t.requiresAssignee || item.assigneeIds.length > 0)
-      .map((t) => t.toStatusId)
-      .filter((id) => this.statuses.get(id)?.active);
+      .filter((t) => this.statuses.get(t.toStatusId)?.active)
+      .map((t) => ({ statusId: t.toStatusId, requiresApproval: !!t.requiresApproval }));
+  }
+
+  protected countLabel(count: number): string {
+    return pluralAr(count, WORK_ITEM_TOTAL);
   }
 
   protected cardFields(item: BoardCard): readonly CardField[] {
@@ -142,9 +178,20 @@ export class KanbanBoard {
       .map((def) => ({ label: def.label, text: formatFieldValue(def, values[def.key], (id) => this.users.nameOf(id)) }));
   }
 
+  private targetOf(item: BoardCard, statusId: string): Target | undefined {
+    return (this.targets().get(item.id) ?? []).find((t) => t.statusId === statusId);
+  }
+
   protected isDropAllowed(statusId: string): boolean {
     const item = this.dragging();
-    return !!item && (this.targets().get(item.id) ?? []).includes(statusId);
+    const target = item ? this.targetOf(item, statusId) : undefined;
+    return !!target && !target.requiresApproval;
+  }
+
+  /** A legal transition that needs an approved request first: the drop is accepted only to explain why it is blocked. */
+  protected isDropNeedsApproval(statusId: string): boolean {
+    const item = this.dragging();
+    return !!item && !!this.targetOf(item, statusId)?.requiresApproval;
   }
 
   protected overdue(item: BoardCard): boolean {
@@ -164,20 +211,39 @@ export class KanbanBoard {
   }
 
   protected onDragOver(event: DragEvent, statusId: string): void {
-    if (this.isDropAllowed(statusId)) event.preventDefault();
+    if (this.isDropAllowed(statusId) || this.isDropNeedsApproval(statusId)) event.preventDefault();
   }
 
   protected onDrop(event: DragEvent, statusId: string): void {
     event.preventDefault();
     const item = this.dragging();
     this.dragging.set(null);
-    if (item && item.statusId !== statusId) this.move(item, statusId);
+    if (!item || item.statusId === statusId) return;
+    if (this.targetOf(item, statusId)?.requiresApproval) {
+      this.toast.info(`الانتقال إلى «${this.statuses.get(statusId)?.name ?? ''}» يتطلب موافقة. افتح ${ltr(item.ref)} لطلبها.`, {
+        action: { label: 'فتح العمل', run: () => this.openItem(item) },
+        ttl: 8000,
+      });
+      return;
+    }
+    this.move(item, statusId);
+  }
+
+  /** Kebab pick: a gated transition cannot be done from the board, so go to the item where approval is requested. */
+  protected onPicked(item: BoardCard, statusId: string): void {
+    if (this.targetOf(item, statusId)?.requiresApproval) this.openItem(item);
+    else this.move(item, statusId);
+  }
+
+  private openItem(item: BoardCard): void {
+    void this.router.navigate(['/work-items', item.id]);
   }
 
   protected move(item: BoardCard, statusId: string): void {
     if (this.busyId()) return;
     // Local pre-check against the item's workflow; the server remains the authority.
-    if (!(this.targets().get(item.id) ?? []).includes(statusId)) {
+    const target = this.targetOf(item, statusId);
+    if (!target || target.requiresApproval) {
       this.toast.info('هذا الانتقال غير متاح لهذا العمل.');
       return;
     }
@@ -202,7 +268,7 @@ export class KanbanBoard {
 
   /** Moves the item back when the workflow still allows it from where it is now. */
   private undo(item: BoardCard, current: WorkItem, backTo: string): void {
-    if (!this.canMove() || !this.allowedTargets(item, current.statusId).includes(backTo)) {
+    if (!this.canMove() || !this.allowedTargets(item, current.statusId).some((t) => t.statusId === backTo && !t.requiresApproval)) {
       this.toast.info('لا يمكن التراجع: الانتقال العكسي غير متاح.');
       return;
     }

@@ -1,18 +1,19 @@
 import { inject, Pipe, PipeTransform } from '@angular/core';
 import { SettingsStore } from '@domain/settings/settings.api';
 import { UserLookup } from '@domain/users/user.api';
+import { APP_LOCALE, APP_NUMBER_LOCALE } from '../util/format';
+import { zoneParts } from '../util/org-date';
 
-const LOCALE = 'ar-SA-u-ca-gregory-nu-latn';
-const relFmt = new Intl.RelativeTimeFormat('ar', { numeric: 'auto' });
+const relFmt = new Intl.RelativeTimeFormat(APP_NUMBER_LOCALE, { numeric: 'auto' });
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 /** One `Intl.DateTimeFormat` per (zone, shape), created lazily and cached. */
-function formatterFor(timeZone: string, withTime: boolean): Intl.DateTimeFormat {
-  const key = `${timeZone}|${withTime}`;
+function formatterFor(timeZone: string, withTime: boolean, withYear = true): Intl.DateTimeFormat {
+  const key = `${timeZone}|${withTime}|${withYear}`;
   let fmt = formatters.get(key);
   if (!fmt) {
-    fmt = new Intl.DateTimeFormat(LOCALE, withTime
-      ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone }
+    fmt = new Intl.DateTimeFormat(APP_LOCALE, withTime
+      ? { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' as const } : {}), hour: '2-digit', minute: '2-digit', timeZone }
       : { day: 'numeric', month: 'short', year: 'numeric', timeZone });
     formatters.set(key, fmt);
   }
@@ -33,7 +34,11 @@ export class AppDatePipe implements PipeTransform {
     const dateOnly = value.length === 10;
     const d = new Date(dateOnly ? `${value}T00:00:00Z` : value);
     if (Number.isNaN(d.getTime())) return '—';
-    return formatterFor(dateOnly ? 'UTC' : this.settings.value().timeZone, withTime && !dateOnly).format(d);
+    const zone = dateOnly ? 'UTC' : this.settings.value().timeZone;
+    const time = withTime && !dateOnly;
+    // Date + time omits the year only inside the current year, where it is obvious.
+    const sameYear = !time || zoneParts(zone, d).y === zoneParts(zone, new Date()).y;
+    return formatterFor(zone, time, !sameYear).format(d);
   }
 }
 

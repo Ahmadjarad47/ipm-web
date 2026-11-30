@@ -20,8 +20,8 @@ let nextId = 0;
     <app-dialog-shell [title]="title" [subtitle]="data.requestTitle">
       <p>{{ intro }}</p>
       <div class="field">
-        <label [attr.for]="uid + '-dd-comment'">التعليق <span class="req">*</span></label>
-        <textarea [id]="uid + '-dd-comment'" class="textarea" rows="4" [attr.aria-describedby]="uid + '-dd-hint'" [attr.aria-invalid]="touched() && !valid()"
+        <label [attr.for]="uid + '-dd-comment'">التعليق <span class="req" aria-hidden="true">*</span></label>
+        <textarea [id]="uid + '-dd-comment'" class="textarea" rows="4" aria-required="true" [attr.aria-describedby]="uid + '-dd-hint'" [attr.aria-invalid]="touched() && !valid()"
           [ngModel]="comment()" (ngModelChange)="comment.set($event); touched.set(true)"></textarea>
         <span [id]="uid + '-dd-hint'" class="hint" [class.err]="touched() && !valid()" [attr.role]="touched() && !valid() ? 'alert' : null">
           {{ valid() ? 'جاهز — سيظهر التعليق لمقدّم الطلب.' : 'التعليق إلزامي عند الرفض أو الإرجاع.' }}

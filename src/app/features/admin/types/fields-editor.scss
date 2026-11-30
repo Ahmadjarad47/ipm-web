@@ -4,11 +4,6 @@
   gap: var(--s-3);
 }
 
-.error {
-  font-size: var(--fs-xs);
-  color: var(--c-danger);
-}
-
 .frow {
   padding: var(--s-3);
   border: 1px solid var(--c-border);
@@ -68,8 +63,10 @@
 
 .grip {
   cursor: grab;
-  font-size: var(--fs-lg);
-  line-height: 1;
+}
+
+.up app-icon {
+  transform: rotate(180deg);
 }
 
 .flags {

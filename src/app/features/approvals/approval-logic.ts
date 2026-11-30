@@ -1,6 +1,10 @@
 import { BulkDecideResult, Delegation, DelegationCreate } from '@domain/approvals/approval.models';
+import { PluralForms, pluralAr } from '@shared/util/plural-ar';
 
 /** Pure helpers for the approvals centre (kept free of Angular so they are unit-testable). */
+
+/** Counted phrase for approval requests after a verb or preposition ("موافقة على 3 طلبات"). */
+export const APPROVAL_REQUEST_COUNT: PluralForms = { one: 'طلب واحد', two: 'طلبين', few: 'طلبات', many: 'طلبًا', zero: 'لا طلبات' };
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -58,9 +62,9 @@ export function summarizeBulk(results: readonly BulkDecideResult[]): BulkSummary
 
 export function bulkHeadline(s: BulkSummary): string {
   if (!s.total) return 'لم يُحدَّد أي طلب.';
-  if (!s.failed.length) return `تمت الموافقة على ${s.okIds.length} من ${s.total} طلبًا.`;
-  if (!s.okIds.length) return `لم تتم الموافقة على أي طلب (${s.failed.length}).`;
-  return `تمت الموافقة على ${s.okIds.length} وتعذّرت ${s.failed.length} من ${s.total}.`;
+  if (!s.failed.length) return `تمّت الموافقة على ${pluralAr(s.total, APPROVAL_REQUEST_COUNT)}.`;
+  if (!s.okIds.length) return `تعذّرت الموافقة على ${pluralAr(s.failed.length, APPROVAL_REQUEST_COUNT)}.`;
+  return `تمّت الموافقة على ${s.okIds.length} · تعذّرت ${s.failed.length} (من ${s.total}).`;
 }
 
 export interface DiffRow {

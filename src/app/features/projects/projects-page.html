@@ -7,35 +7,47 @@
 <section class="card">
   <div class="toolbar">
     <input class="input" type="search" placeholder="بحث بالاسم أو الرمز" aria-label="بحث" [value]="search()" (input)="onSearch($event)" />
-    <select class="select" aria-label="تصفية بالحالة" [value]="filters()['statusId'] ?? ''" (change)="onFilter('statusId', $event)">
-      <option value="">كل الحالات</option>
-      @for (s of projectStatuses(); track s.id) {
-        <option [value]="s.id" [selected]="filters()['statusId'] === s.id">{{ s.name }}</option>
+    <button type="button" class="btn btn--outline btn--sm filters-toggle" aria-controls="pf-filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+      <app-icon name="filter" [size]="16" /> تصفية
+      @if (activeFilters().length) {
+        <span class="count" [attr.aria-label]="activeFilters().length + ' فلاتر مفعّلة'">{{ activeFilters().length }}</span>
       }
-    </select>
-    <select class="select" aria-label="تصفية بالمالك" [value]="filters()['ownerId'] ?? ''" (change)="onFilter('ownerId', $event)">
-      <option value="">كل المالكين</option>
-      @for (u of activeUsers(); track u.id) {
-        <option [value]="u.id" [selected]="filters()['ownerId'] === u.id">{{ u.name }}</option>
-      }
-    </select>
-    <select class="select" aria-label="تصفية بالعضو" [value]="filters()['memberId'] ?? ''" (change)="onFilter('memberId', $event)">
-      <option value="">كل الأعضاء</option>
-      @for (u of activeUsers(); track u.id) {
-        <option [value]="u.id" [selected]="filters()['memberId'] === u.id">{{ u.name }}</option>
-      }
-    </select>
-    <label class="date-field">
-      من
-      <input class="input ltr" type="date" aria-label="الفترة من" [value]="filters()['endFrom'] ?? ''" (change)="onFilter('endFrom', $event)" />
-    </label>
-    <label class="date-field">
-      إلى
-      <input class="input ltr" type="date" aria-label="الفترة إلى" [value]="filters()['startTo'] ?? ''" (change)="onFilter('startTo', $event)" />
-    </label>
-    <label class="checkbox">
-      <input type="checkbox" [checked]="showArchived()" (change)="onArchived($event)" /> عرض المؤرشف
-    </label>
+    </button>
+    <div id="pf-filters" class="filters" [class.open]="filtersOpen()">
+      <select class="select" aria-label="تصفية بالحالة" [value]="filters()['statusId'] ?? ''" (change)="onFilter('statusId', $event)">
+        <option value="">كل الحالات</option>
+        @for (s of projectStatuses(); track s.id) {
+          <option [value]="s.id" [selected]="filters()['statusId'] === s.id">{{ s.name }}</option>
+        }
+      </select>
+      <select class="select" aria-label="تصفية بالمالك" [value]="filters()['ownerId'] ?? ''" (change)="onFilter('ownerId', $event)">
+        <option value="">كل المالكين</option>
+        @for (u of activeUsers(); track u.id) {
+          <option [value]="u.id" [selected]="filters()['ownerId'] === u.id">{{ u.name }}</option>
+        }
+      </select>
+      <select class="select" aria-label="تصفية بالعضو" [value]="filters()['memberId'] ?? ''" (change)="onFilter('memberId', $event)">
+        <option value="">كل الأعضاء</option>
+        @for (u of activeUsers(); track u.id) {
+          <option [value]="u.id" [selected]="filters()['memberId'] === u.id">{{ u.name }}</option>
+        }
+      </select>
+      <div class="period" role="group" aria-labelledby="pf-period-lbl">
+        <span id="pf-period-lbl" class="period-lbl">الفترة</span>
+        <label class="date-field">
+          من
+          <input class="input ltr" type="date" aria-label="الفترة من" aria-describedby="pf-period-hint" [value]="filters()['endFrom'] ?? ''" (change)="onFilter('endFrom', $event)" />
+        </label>
+        <label class="date-field">
+          إلى
+          <input class="input ltr" type="date" aria-label="الفترة إلى" aria-describedby="pf-period-hint" [value]="filters()['startTo'] ?? ''" (change)="onFilter('startTo', $event)" />
+        </label>
+        <small id="pf-period-hint" class="muted period-hint">تظهر المشاريع التي تتقاطع مدّتها مع هذه الفترة.</small>
+      </div>
+      <label class="checkbox">
+        <input type="checkbox" [checked]="showArchived()" (change)="onArchived($event)" /> عرض المؤرشف
+      </label>
+    </div>
     <span class="spacer"></span>
     <div class="view-toggle" role="group" aria-label="طريقة العرض">
       <button type="button" class="btn btn--sm btn--icon" [class.btn--primary]="view() === 'table'" [class.btn--ghost]="view() !== 'table'" aria-label="عرض جدول" [attr.aria-pressed]="view() === 'table'" (click)="setView('table')">
@@ -93,7 +105,16 @@
       (rowClick)="open($event)"
     />
   } @else {
-    <div class="cards">
+    <div class="cards-bar">
+      <label for="pf-sort" class="muted">ترتيب حسب</label>
+      <select id="pf-sort" class="select" (change)="onSort($event)">
+        <option value="" [selected]="!sortKnown()">الترتيب الافتراضي</option>
+        @for (o of sortOptions; track o.value) {
+          <option [value]="o.value" [selected]="sortValue() === o.value">{{ o.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="cards" [class.dim]="store.loading()" [attr.aria-busy]="store.loading()">
       @for (p of store.items(); track p.id) {
         <article class="card pcard">
           <div class="row">
@@ -104,7 +125,7 @@
             }
             <app-status-badge [statusId]="p.statusId" />
           </div>
-          <h3><a class="pcard-link" [routerLink]="['/projects', p.id]">{{ p.name }}</a></h3>
+          <h2><a class="pcard-link" [routerLink]="['/projects', p.id]">{{ p.name }}</a></h2>
           <app-project-progress [progress]="p.progress" />
           <div class="row meta">
             <app-avatar [name]="p.ownerId | userName" [size]="24" />

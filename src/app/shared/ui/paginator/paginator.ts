@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { formatNumber } from '../../util/format';
 import { Icon } from '../icon/icon';
 import { PAGE_SIZE_OPTIONS } from '../data-table/data-table.models';
 
@@ -8,7 +9,7 @@ import { PAGE_SIZE_OPTIONS } from '../data-table/data-table.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="pager" aria-label="ترقيم الصفحات">
-      <span class="muted">{{ from() }}–{{ to() }} من {{ total() }}</span>
+      <span class="muted">{{ fmt(from()) }}–{{ fmt(to()) }} من {{ fmt(total()) }}</span>
       <label class="size muted">
         عدد الصفوف
         <select class="select" [value]="pageSize()" (change)="onSize($event)" aria-label="عدد الصفوف في الصفحة">
@@ -27,7 +28,7 @@ import { PAGE_SIZE_OPTIONS } from '../data-table/data-table.models';
             <span class="gap">…</span>
           } @else {
             <button type="button" class="btn btn--sm" [class.btn--primary]="p === page()" [class.btn--ghost]="p !== page()"
-              [attr.aria-current]="p === page() ? 'page' : null" (click)="go(p)">{{ p }}</button>
+              [attr.aria-current]="p === page() ? 'page' : null" [attr.aria-label]="'صفحة ' + p" (click)="go(p)">{{ p }}</button>
           }
         }
         <button class="btn btn--ghost btn--icon btn--sm" type="button" [disabled]="page() >= last()" (click)="go(page() + 1)" aria-label="الصفحة التالية">
@@ -38,8 +39,9 @@ import { PAGE_SIZE_OPTIONS } from '../data-table/data-table.models';
   `,
   styles: `
     .pager { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-top: 1px solid var(--c-border); font-size: var(--fs-sm); flex-wrap: wrap; }
-    .pages { display: flex; align-items: center; gap: 4px; }
+    .pages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
     .btn--sm { min-width: 30px; padding: 0 8px; }
+    @media (pointer: coarse), (max-width: 767.98px) { .btn--sm { min-width: 44px; min-height: 44px; } }
     .size { display: inline-flex; align-items: center; gap: var(--s-2); }
     .size .select { width: auto; min-height: 32px; padding-block: 2px; }
     .gap { padding: 0 4px; color: var(--c-muted); }
@@ -69,6 +71,8 @@ export class Paginator {
     }
     return out;
   });
+
+  protected readonly fmt = formatNumber;
 
   protected onSize(event: Event): void {
     this.pageSizeChange.emit(Number((event.target as HTMLSelectElement).value));

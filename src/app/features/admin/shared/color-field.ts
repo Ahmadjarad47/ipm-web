@@ -15,6 +15,20 @@ export const COLOR_PRESETS: readonly string[] = [
   '#6b7280',
 ];
 
+/** Arabic names of the presets, used as accessible labels (the hex code means nothing to a screen reader). */
+const COLOR_NAMES: Readonly<Record<string, string>> = {
+  '#14614a': 'أخضر داكن',
+  '#1a7a5c': 'أخضر',
+  '#23946f': 'أخضر فاتح',
+  '#a9822c': 'ذهبي داكن',
+  '#c9a24a': 'ذهبي',
+  '#2f6fb5': 'أزرق',
+  '#7c5cbf': 'بنفسجي',
+  '#b7791f': 'عنبري',
+  '#c0392b': 'أحمر',
+  '#6b7280': 'رمادي',
+};
+
 /** `<app-color-field formControlName="color" />` — native colour input plus preset swatches. */
 @Component({
   selector: 'app-color-field',
@@ -25,7 +39,7 @@ export const COLOR_PRESETS: readonly string[] = [
       <input type="color" [value]="value()" [disabled]="disabled()" aria-label="اللون" (input)="pickFrom($event)" />
       @for (c of presets; track c) {
         <button type="button" class="chip" [style.background]="c" [class.on]="c === value()" [disabled]="disabled()"
-          [attr.aria-label]="'اللون ' + c" [attr.aria-pressed]="c === value()" (click)="pick(c)"></button>
+          [attr.aria-label]="'اللون ' + nameOf(c)" [title]="nameOf(c)" [attr.aria-pressed]="c === value()" (click)="pick(c)"></button>
       }
     </div>
   `,
@@ -34,10 +48,20 @@ export const COLOR_PRESETS: readonly string[] = [
     input[type='color'] { width: 38px; height: 34px; padding: 2px; border: 1px solid var(--c-border-strong); border-radius: var(--r-sm); background: var(--c-surface); cursor: pointer; }
     .chip { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--c-surface); box-shadow: 0 0 0 1px var(--c-border-strong); cursor: pointer; }
     .chip.on { box-shadow: 0 0 0 2px var(--c-emerald-800); }
+    @media (pointer: coarse) {
+      .cf { gap: 12px; }
+      input[type='color'] { width: 44px; height: 44px; }
+      .chip { width: 32px; height: 32px; }
+    }
   `,
 })
 export class ColorField implements ControlValueAccessor {
   protected readonly presets = COLOR_PRESETS;
+
+  protected nameOf(color: string): string {
+    return COLOR_NAMES[color] ?? color;
+  }
+
   protected readonly value = signal('#14614a');
   protected readonly disabled = signal(false);
   private onChange: (value: string) => void = () => undefined;

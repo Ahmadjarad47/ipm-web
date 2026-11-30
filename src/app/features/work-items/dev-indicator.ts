@@ -10,9 +10,9 @@ import { Icon } from '@shared/ui/icon/icon';
   template: `
     @if (dev(); as d) {
       <span class="dev">
-        <span class="ind" [attr.aria-label]="'عدد الـ Commits: ' + d.commits" [title]="'عدد الـ Commits: ' + d.commits"><app-icon name="git" [size]="13" />{{ d.commits }}</span>
-        <span class="ind info" [attr.aria-label]="'طلبات دمج مفتوحة: ' + d.openPrs" [title]="'طلبات دمج مفتوحة: ' + d.openPrs"><app-icon name="flow" [size]="13" />{{ d.openPrs }}</span>
-        <span class="ind ok" [attr.aria-label]="'طلبات دمج مدموجة: ' + d.mergedPrs" [title]="'طلبات دمج مدموجة: ' + d.mergedPrs"><app-icon name="checkCircle" [size]="13" />{{ d.mergedPrs }}</span>
+        <span class="ind" role="img" [attr.aria-label]="'عدد الإيداعات: ' + d.commits" [title]="'عدد الإيداعات: ' + d.commits"><app-icon name="git" [size]="13" />{{ d.commits }}</span>
+        <span class="ind info" role="img" [attr.aria-label]="'طلبات دمج (PR) مفتوحة: ' + d.openPrs" [title]="'طلبات دمج (PR) مفتوحة: ' + d.openPrs"><app-icon name="flow" [size]="13" />{{ d.openPrs }}</span>
+        <span class="ind ok" role="img" [attr.aria-label]="'طلبات دمج (PR) مدموجة: ' + d.mergedPrs" [title]="'طلبات دمج (PR) مدموجة: ' + d.mergedPrs"><app-icon name="checkCircle" [size]="13" />{{ d.mergedPrs }}</span>
       </span>
     }
   `,

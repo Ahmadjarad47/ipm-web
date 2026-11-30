@@ -27,6 +27,7 @@ import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { HelpTip } from '@shared/ui/help-tip/help-tip';
 import { Icon } from '@shared/ui/icon/icon';
 import { AdminNotice } from '../shared/admin-notice';
+import { focusFirstInvalid } from '../shared/form-focus';
 import { moveControl } from '../shared/reorder';
 import { RuleEditor } from './rule-editor';
 import { summarizeRule } from './rule-summary';
@@ -43,7 +44,7 @@ export interface ProtectableField {
   readonly subject: ApprovalSubject;
 }
 
-/** Fields whose change during review supersedes an approval (FR-APR-10). Mirrors `SUBJECT_FIELDS` of the engine. */
+/** Fields whose change during review supersedes an approval. Mirrors `SUBJECT_FIELDS` of the engine. */
 export const PROTECTABLE_FIELDS: readonly ProtectableField[] = [
   { key: 'name', label: 'الاسم', subject: 'project' },
   { key: 'description', label: 'الوصف', subject: 'project' },
@@ -80,25 +81,28 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
   template: `
     <app-dialog-shell [title]="editing ? 'تعديل قالب موافقة' : 'قالب موافقة جديد'">
       <div class="stack">
-        <app-admin-notice>التغييرات تنطبق على الطلبات الجديدة فقط؛ الطلبات الجارية تحتفظ بمراحلها وقت التقديم (§4.3).</app-admin-notice>
-        <form id="tpl-form" [formGroup]="form" (ngSubmit)="save()" class="stack">
+        <app-admin-notice>التغييرات تنطبق على الطلبات الجديدة فقط؛ الطلبات الجارية تحتفظ بمراحلها وقت التقديم.</app-admin-notice>
+        <form id="tpl-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
           <div class="form-grid">
             <div class="field">
-              <label for="a-name">اسم القالب <span class="req">*</span></label>
-              <input id="a-name" class="input" formControlName="name" [attr.aria-invalid]="!!serverErrors()['name']" />
-              @if (serverErrors()['name']; as e) {
-                <span class="error" role="alert">{{ e }}</span>
+              <label for="a-name">اسم القالب <span class="req" aria-hidden="true">*</span></label>
+              <input id="a-name" class="input" formControlName="name" aria-required="true"
+                [attr.aria-invalid]="nameInvalid() || serverErrors()['name'] ? 'true' : null" [attr.aria-describedby]="nameInvalid() || serverErrors()['name'] ? 'a-name-err' : null" />
+              @if (nameInvalid()) {
+                <span id="a-name-err" class="error-text" role="alert">اسم القالب مطلوب.</span>
+              } @else if (serverErrors()['name']; as e) {
+                <span id="a-name-err" class="error-text" role="alert">{{ e }}</span>
               }
             </div>
             <div class="field">
-              <label for="a-event">الحدث <span class="req">*</span></label>
-              <select id="a-event" class="select" formControlName="event">
+              <label for="a-event">الحدث <span class="req" aria-hidden="true">*</span></label>
+              <select id="a-event" class="select" formControlName="event" aria-required="true">
                 @for (e of events; track e.key) {
                   <option [value]="e.key">{{ e.label }}</option>
                 }
               </select>
               @if (serverErrors()['event']; as e) {
-                <span class="error" role="alert">{{ e }}</span>
+                <span class="error-text" role="alert">{{ e }}</span>
               }
             </div>
             <label class="checkbox span-2"><input type="checkbox" formControlName="active" /> قالب نشط</label>
@@ -111,7 +115,7 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
             <p class="summary" role="status"><app-icon name="info" [size]="16" /> {{ summary() }}</p>
             <app-rule-editor [(rule)]="rule" [event]="eventValue()" />
             @if (serverErrors()['rule']; as e) {
-              <p class="error" role="alert">{{ e }}</p>
+              <p class="error-text" role="alert">{{ e }}</p>
             }
           </section>
 
@@ -134,7 +138,7 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
               <small class="muted">التعديل الحساس يتطلب حقولًا من نوع واحد فقط (مشروع أو عمل).</small>
             }
             @if (serverErrors()['protectedFields']; as e) {
-              <p class="error" role="alert">{{ e }}</p>
+              <p class="error-text" role="alert">{{ e }}</p>
             }
           </fieldset>
 
@@ -146,46 +150,60 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
               <button type="button" class="btn btn--outline btn--sm" (click)="addStage()"><app-icon name="plus" [size]="14" /> مرحلة</button>
             </div>
             @if (form.controls.stages.errors?.['minStages'] && form.controls.stages.touched) {
-              <p class="error" role="alert">يجب وجود مرحلة واحدة على الأقل.</p>
+              <p class="error-text" role="alert">يجب وجود مرحلة واحدة على الأقل.</p>
             }
             @if (serverErrors()['stages']; as e) {
-              <p class="error" role="alert">{{ e }}</p>
+              <p class="error-text" role="alert">{{ e }}</p>
             }
             @for (stage of form.controls.stages.controls; track stage; let i = $index) {
               <div class="stage" [formGroup]="stage">
-                <span class="n">{{ i + 1 }}</span>
-                <input class="input" formControlName="name" placeholder="اسم المرحلة" [attr.aria-label]="'اسم المرحلة ' + (i + 1)" [attr.aria-invalid]="stage.controls.name.invalid && stage.controls.name.touched" />
-                <select class="select" formControlName="approverKind" [attr.aria-label]="'نوع المعتمِد ' + (i + 1)" (change)="onKindChange(stage)">
-                  <option value="user">مستخدم</option>
-                  <option value="role">دور</option>
-                  <option value="position">منصب</option>
-                </select>
-                <select class="select" formControlName="approverId" [attr.aria-label]="'المعتمِد ' + (i + 1)">
-                  <option value="">— اختر —</option>
-                  @switch (stage.controls.approverKind.value) {
-                    @case ('user') {
-                      @for (u of activeUsers(); track u.id) {
-                        <option [value]="u.id">{{ u.name }}</option>
+                <div class="stage__row">
+                  <span class="n">{{ i + 1 }}</span>
+                  <input class="input" formControlName="name" placeholder="اسم المرحلة" aria-required="true" [attr.aria-label]="'اسم المرحلة ' + (i + 1)"
+                    [attr.aria-invalid]="stageNameInvalid(stage) ? 'true' : null" [attr.aria-describedby]="stageNameInvalid(stage) ? 'stg-' + i + '-name-err' : null" />
+                  <select class="select" formControlName="approverKind" [attr.aria-label]="'نوع المعتمِد ' + (i + 1)" (change)="onKindChange(stage)">
+                    <option value="user">مستخدم</option>
+                    <option value="role">دور</option>
+                    <option value="position">منصب</option>
+                  </select>
+                  <select class="select" formControlName="approverId" aria-required="true" [attr.aria-label]="'المعتمِد ' + (i + 1)"
+                    [attr.aria-invalid]="approverInvalid(stage) ? 'true' : null" [attr.aria-describedby]="approverInvalid(stage) ? 'stg-' + i + '-appr-err' : null">
+                    <option value="">— اختر —</option>
+                    @switch (stage.controls.approverKind.value) {
+                      @case ('user') {
+                        @for (u of activeUsers(); track u.id) {
+                          <option [value]="u.id">{{ u.name }}</option>
+                        }
+                      }
+                      @case ('role') {
+                        @for (r of roles.items(); track r.id) {
+                          <option [value]="r.id">{{ r.name }}</option>
+                        }
+                      }
+                      @default {
+                        @for (p of positions; track p) {
+                          <option [value]="p">{{ positionLabels[p] }}</option>
+                        }
                       }
                     }
-                    @case ('role') {
-                      @for (r of roles.items(); track r.id) {
-                        <option [value]="r.id">{{ r.name }}</option>
-                      }
-                    }
-                    @default {
-                      @for (p of positions; track p) {
-                        <option [value]="p">{{ positionLabels[p] }}</option>
-                      }
-                    }
-                  }
-                </select>
-                <input class="input ltr due" type="number" min="1" max="720" step="1" formControlName="dueHours" placeholder="المهلة (ساعات)" [attr.aria-label]="'مهلة المرحلة ' + (i + 1) + ' بالساعات'" />
-                <div class="ops">
-                  <button type="button" class="btn btn--ghost btn--sm btn--icon" [disabled]="i === 0" (click)="move(i, -1)" aria-label="تحريك للأعلى">▲</button>
-                  <button type="button" class="btn btn--ghost btn--sm btn--icon" [disabled]="i === form.controls.stages.length - 1" (click)="move(i, 1)" aria-label="تحريك للأسفل">▼</button>
-                  <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="removeStage(i)" aria-label="حذف المرحلة"><app-icon name="trash" [size]="15" /></button>
+                  </select>
+                  <input class="input ltr due" type="number" min="1" max="720" step="1" formControlName="dueHours" placeholder="المهلة (ساعات)" [attr.aria-label]="'مهلة المرحلة ' + (i + 1) + ' بالساعات'"
+                    [attr.aria-invalid]="stage.controls.dueHours.invalid ? 'true' : null" [attr.aria-describedby]="stage.controls.dueHours.invalid ? 'stg-' + i + '-due-err' : null" />
+                  <div class="ops">
+                    <button type="button" class="btn btn--ghost btn--sm btn--icon up" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'تحريك المرحلة ' + (i + 1) + ' للأعلى'"><app-icon name="chevronDown" [size]="16" /></button>
+                    <button type="button" class="btn btn--ghost btn--sm btn--icon" [disabled]="i === form.controls.stages.length - 1" (click)="move(i, 1)" [attr.aria-label]="'تحريك المرحلة ' + (i + 1) + ' للأسفل'"><app-icon name="chevronDown" [size]="16" /></button>
+                    <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="removeStage(i)" [attr.aria-label]="'حذف المرحلة ' + (i + 1)"><app-icon name="trash" [size]="15" /></button>
+                  </div>
                 </div>
+                @if (stageNameInvalid(stage)) {
+                  <span [id]="'stg-' + i + '-name-err'" class="error-text" role="alert">اسم المرحلة مطلوب.</span>
+                }
+                @if (approverInvalid(stage)) {
+                  <span [id]="'stg-' + i + '-appr-err'" class="error-text" role="alert">اختر المعتمِد.</span>
+                }
+                @if (stage.controls.dueHours.invalid) {
+                  <span [id]="'stg-' + i + '-due-err'" class="error-text" role="alert">المهلة بين 1 و720 ساعة.</span>
+                }
               </div>
             }
             @if (steps().length) {
@@ -203,12 +221,12 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
               تحذير: يتجاوز هذا الخيار مبدأ فصل المهام. لا يسري إلا إذا كان الإعداد العام «السماح بالموافقة الذاتية» مفعّلًا أيضًا في إعدادات النظام، ويُسجَّل كل قرار ذاتي في التدقيق.
             </p>
             @if (serverErrors()['allowSelfApproval']; as e) {
-              <p class="error" role="alert">{{ e }}</p>
+              <p class="error-text" role="alert">{{ e }}</p>
             }
           </div>
 
           @for (d of otherErrors(); track d) {
-            <p class="error" role="alert">{{ d }}</p>
+            <p class="error-text" role="alert">{{ d }}</p>
           }
         </form>
 
@@ -219,7 +237,7 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
       </div>
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="tpl-form" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء القالب' }}</button>
+        <button type="submit" form="tpl-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء القالب' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -312,6 +330,21 @@ export class TemplateFormDialog {
     });
   }
 
+  protected nameInvalid(): boolean {
+    const c = this.form.controls.name;
+    return c.touched && c.invalid;
+  }
+
+  protected stageNameInvalid(stage: StageForm): boolean {
+    const c = stage.controls.name;
+    return c.touched && c.invalid;
+  }
+
+  protected approverInvalid(stage: StageForm): boolean {
+    const c = stage.controls.approverId;
+    return c.touched && c.invalid;
+  }
+
   protected onKindChange(stage: StageForm): void {
     stage.controls.approverId.setValue('');
   }
@@ -347,6 +380,7 @@ export class TemplateFormDialog {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstInvalid('tpl-form');
       return;
     }
     const v = this.form.getRawValue();

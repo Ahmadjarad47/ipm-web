@@ -32,8 +32,8 @@ let nextId = 0;
       <form [id]="uid + '-cr-form'" class="stack" [formGroup]="form" (ngSubmit)="submit()">
         @if (showChoice()) {
           <div class="field">
-            <label [attr.for]="uid + '-cr-status'">الحالة المطلوبة <span class="req">*</span></label>
-            <select [id]="uid + '-cr-status'" class="select" formControlName="toStatusId" [attr.aria-invalid]="choiceInvalid()">
+            <label [attr.for]="uid + '-cr-status'">الحالة المطلوبة <span class="req" aria-hidden="true">*</span></label>
+            <select [id]="uid + '-cr-status'" class="select" formControlName="toStatusId" aria-required="true" [attr.aria-invalid]="choiceInvalid()">
               <option value="">— اختر —</option>
               @for (c of data.choices; track c.id) {
                 <option [value]="c.id">{{ c.name }}</option>
@@ -48,10 +48,17 @@ let nextId = 0;
           <label [attr.for]="uid + '-cr-comment'">
             {{ data.mode === 'close' ? 'تعليق (اختياري)' : 'سبب إعادة الفتح' }}
             @if (data.mode === 'reopen') {
-              <span class="req">*</span>
+              <span class="req" aria-hidden="true">*</span>
             }
           </label>
-          <textarea [id]="uid + '-cr-comment'" class="textarea" rows="3" formControlName="comment" [attr.aria-invalid]="reasonInvalid()"></textarea>
+          <textarea
+            [id]="uid + '-cr-comment'"
+            class="textarea"
+            rows="3"
+            formControlName="comment"
+            [attr.aria-required]="data.mode === 'reopen' ? true : null"
+            [attr.aria-invalid]="reasonInvalid()"
+          ></textarea>
           @if (reasonInvalid()) {
             <span class="error" role="alert">سبب إعادة الفتح مطلوب.</span>
           }
@@ -59,7 +66,7 @@ let nextId = 0;
       </form>
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" [attr.form]="uid + '-cr-form'" class="btn btn--primary">{{ data.mode === 'close' ? 'إغلاق' : 'إعادة فتح' }}</button>
+        <button type="submit" [attr.form]="uid + '-cr-form'" class="btn btn--primary">{{ data.mode === 'close' ? 'إغلاق العمل' : 'إعادة فتح' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,

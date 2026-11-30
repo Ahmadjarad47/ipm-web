@@ -7,13 +7,17 @@ import { UserLookup } from '@domain/users/user.api';
 import { WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { StatusLookup } from '@domain/workflow/workflow.api';
 import { Icon } from '@shared/ui/icon/icon';
+import { pluralAr } from '@shared/util/plural-ar';
 import { asList, FilterMap } from './work-item-filters';
-import { ltr, PRIORITY_OPTIONS } from './work-item-utils';
+import { ltr, PRIORITY_OPTIONS, WORK_ITEM_COUNT } from './work-item-utils';
 
 export interface PickedItem {
   readonly id: string;
   readonly ref: string;
 }
+
+/** How many matches the item picker loads. */
+const PICKER_LIMIT = 20;
 
 /** Search box + select of work items (by ref or title); emits the chosen item or `null` to clear. */
 @Component({
@@ -31,7 +35,13 @@ export interface PickedItem {
         @for (c of results.value()?.items ?? []; track c.id) {
           <option [value]="c.id" [selected]="c.id === value()">{{ ltr(c.ref) }} — {{ c.title }}</option>
         }
+        @if (results.isLoading()) {
+          <option disabled value="__loading">جارٍ التحميل…</option>
+        }
       </select>
+      @if (capped(); as hint) {
+        <span class="hint">{{ hint }}</span>
+      }
     </div>
   `,
 })
@@ -48,7 +58,11 @@ export class ItemFilterPicker {
   protected readonly search = signal('');
   protected readonly results = rxResource({
     params: () => ({ search: this.search() }),
-    stream: ({ params }) => this.api.list({ page: 1, pageSize: 20, search: params.search }),
+    stream: ({ params }) => this.api.list({ page: 1, pageSize: PICKER_LIMIT, search: params.search }),
+  });
+  protected readonly capped = computed(() => {
+    const page = this.results.value();
+    return page && page.total > page.items.length ? `يُعرض أول ${pluralAr(page.items.length, WORK_ITEM_COUNT)} فقط؛ اكتب في البحث لتضييق النتائج.` : '';
   });
   protected readonly inResults = computed(() => (this.results.value()?.items ?? []).some((i) => i.id === this.value()));
 
@@ -73,7 +87,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:click)': 'onDocumentClick($event)', '(keydown.escape)': 'close(true)' },
   template: `
-    <button type="button" class="btn btn--outline" aria-haspopup="dialog" [attr.aria-expanded]="open()" [attr.aria-controls]="open() ? uid + '-panel' : null" (click)="open.set(!open())">
+    <button type="button" class="btn btn--outline" aria-haspopup="dialog" [attr.aria-expanded]="open()" [attr.aria-controls]="open() ? uid + '-panel' : null" (click)="togglePanel()">
       <app-icon name="filter" [size]="16" /> فلاتر
       @if (activeCount()) {
         <span class="count">{{ activeCount() }}</span>
@@ -81,7 +95,7 @@ let nextId = 0;
       }
     </button>
     @if (open()) {
-      <div [id]="uid + '-panel'" class="panel card" role="dialog" aria-label="الفلاتر">
+      <div [id]="uid + '-panel'" class="panel card" role="dialog" aria-label="الفلاتر" tabindex="-1">
         <div class="grid">
           <div class="field">
             <label [attr.for]="uid + '-f-project'">المشروع</label>
@@ -174,7 +188,7 @@ let nextId = 0;
   `,
   styles: `
     :host { position: relative; display: inline-block; }
-    .count { min-inline-size: 20px; block-size: 20px; padding-inline: 6px; border-radius: var(--r-pill); background: var(--c-primary); color: var(--c-on-primary, #fff); font-size: 11px; display: inline-grid; place-items: center; }
+    .count { min-inline-size: 20px; block-size: 20px; padding-inline: 6px; border-radius: var(--r-pill); background: var(--c-primary); color: var(--c-on-primary, var(--c-surface)); font-size: var(--fs-xs); display: inline-grid; place-items: center; }
     .panel { position: absolute; inset-inline-start: 0; inset-block-start: calc(100% + 4px); z-index: 25; inline-size: min(720px, calc(100vw - 32px)); max-block-size: 70vh; overflow: auto; padding: var(--s-4); box-shadow: var(--shadow-md, 0 4px 16px rgb(0 0 0 / 0.12)); }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s-4); align-items: start; }
     fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
@@ -276,6 +290,16 @@ export class FiltersPopover {
   protected setItem(key: string, item: PickedItem | null): void {
     if (item) this.itemPicked.emit(item);
     this.set(key, item?.id);
+  }
+
+  /** Opens the panel and moves focus into it, so keyboard and screen-reader users land on the filters. */
+  protected togglePanel(): void {
+    if (this.open()) {
+      this.close(true);
+      return;
+    }
+    this.open.set(true);
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.panel select, .panel input')?.focus());
   }
 
   protected close(restoreFocus: boolean): void {

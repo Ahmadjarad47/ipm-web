@@ -5,7 +5,12 @@
 <div class="card approvals">
   <app-tabs [tabs]="tabs()" [active]="box()" (activeChange)="setBox($event)" />
   <div class="toolbar">
-    <input type="search" class="input" placeholder="بحث في الطلبات…" aria-label="بحث في الطلبات" (input)="onSearch($event)" />
+    <div class="search-box">
+      <input #searchInput type="search" class="input" placeholder="بحث في الطلبات…" aria-label="بحث في الطلبات" [value]="store.query().search ?? ''" (input)="onSearch($event)" />
+      @if (store.query().search) {
+        <button type="button" class="btn btn--ghost btn--icon clear" aria-label="مسح البحث" (click)="clearSearch(searchInput)"><app-icon name="x" [size]="14" /></button>
+      }
+    </div>
     @if (bulkEnabled() && selectableOnPage()) {
       <button type="button" class="btn btn--ghost btn--sm" (click)="selectAllOnPage()">تحديد كل ما يمكنني الموافقة عليه ({{ selectableOnPage() }})</button>
     }
@@ -40,7 +45,7 @@
 
 @if (bulkEnabled() && selectedCount()) {
   <div class="bulkbar" role="region" aria-label="إجراءات جماعية">
-    <strong>{{ selectedCount() }} محدد</strong>
+    <strong>تم تحديد {{ selectedLabel() }}</strong>
     <button type="button" class="btn btn--primary" [disabled]="bulking()" (click)="bulkApprove()">موافقة على المحدد ({{ selectedCount() }})</button>
     <button type="button" class="btn btn--ghost" (click)="clearSelection()">إلغاء التحديد</button>
     <small class="note">الرفض والإرجاع غير متاحين جماعيًا لأن التعليق إلزامي؛ افتح الطلب لاتخاذ هذا القرار.</small>
@@ -78,7 +83,7 @@
 </ng-template>
 <ng-template #requesterCell let-row>{{ row.requesterId | userName }}</ng-template>
 <ng-template #stageCell let-row>
-  <span class="mini" [attr.aria-label]="'المرحلة ' + stageText(row)">
+  <span class="mini" role="img" [attr.aria-label]="'المرحلة ' + stageText(row)">
     <span class="dots" aria-hidden="true">
       @for (d of dots(row); track $index) {
         <i [class]="'dot ' + d"></i>

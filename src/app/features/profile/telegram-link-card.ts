@@ -2,41 +2,44 @@ import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal 
 import { ToastService } from '@core/notifications/toast.service';
 import { TelegramLinkStore } from '@domain/telegram/telegram.api';
 import { AppDatePipe } from '@shared/pipes/pipes';
+import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
+import { ErrorState } from '@shared/ui/error-state/error-state';
+import { Skeleton } from '@shared/ui/skeleton/skeleton';
 
 const POLL_MS = 3000;
 const POLL_MAX_MS = 120_000;
 
 @Component({
   selector: 'app-telegram-link-card',
-  imports: [AppDatePipe],
+  imports: [AppDatePipe, ErrorState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card card-body" aria-labelledby="tg-h">
       <h2 id="tg-h" class="section-title">إشعارات تلغرام</h2>
       @if (status(); as s) {
         @if (!s.enabled) {
-          <p class="muted hint">إشعارات تلغرام غير مفعّلة حالياً</p>
+          <p class="muted hint">إشعارات تلغرام غير مفعّلة حاليًا.</p>
         } @else if (s.linked) {
           <dl class="kv">
-            <dt>البوت</dt><dd class="ltr" dir="ltr">@{{ s.botUsername }}</dd>
-            <dt>حساب تلغرام</dt><dd class="ltr" dir="ltr">{{ s.telegramUsername ? '@' + s.telegramUsername : '—' }}</dd>
+            <dt>البوت</dt><dd><span class="ltr" dir="ltr">@{{ s.botUsername }}</span></dd>
+            <dt>حساب تلغرام</dt><dd><span class="ltr" dir="ltr">{{ s.telegramUsername ? '@' + s.telegramUsername : '—' }}</span></dd>
             <dt>تاريخ الربط</dt><dd>{{ s.linkedAt | appDate: true }}</dd>
           </dl>
-          <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" (click)="unlink()">إلغاء الربط</button>
+          <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" [attr.aria-busy]="busy() ? 'true' : null" (click)="unlink()">إلغاء الربط</button>
         } @else {
           <p class="muted hint">اربط حسابك بتلغرام لتصلك رسالة فورية عند إسناد مهمة جديدة إليك.</p>
-          <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="link()">اربط تلغرام</button>
+          <button type="button" class="btn btn--primary" [disabled]="busy()" [attr.aria-busy]="busy() ? 'true' : null" (click)="link()">اربط تلغرام</button>
           @if (deepLink(); as href) {
             <p class="muted hint">
               اضغط Start في تلغرام لإكمال الربط.
-              <a [href]="href" target="_blank" rel="noopener">افتح تلغرام يدوياً</a>
+              <a [href]="href" target="_blank" rel="noopener">افتح تلغرام يدويًا</a>
             </p>
           }
         }
       } @else if (store.loading()) {
-        <p class="muted hint">جارٍ التحميل…</p>
+        <app-skeleton variant="lines" [count]="3" />
       } @else {
-        <p class="muted hint">تعذّر قراءة حالة الربط.</p>
+        <app-error-state title="تعذّر قراءة حالة الربط" text="تحقّق من اتصالك ثم أعد المحاولة." (retry)="store.reload()" />
       }
     </section>
   `,
@@ -51,6 +54,7 @@ const POLL_MAX_MS = 120_000;
 export class TelegramLinkCard {
   protected readonly store = inject(TelegramLinkStore);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly status = this.store.status;
@@ -96,15 +100,25 @@ export class TelegramLinkCard {
   }
 
   protected unlink(): void {
-    this.busy.set(true);
-    this.store.unlink().subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.toast.success('تم إلغاء ربط تلغرام');
-        this.store.reload();
-      },
-      error: () => this.busy.set(false),
-    });
+    this.confirm
+      .confirm({
+        title: 'إلغاء ربط تلغرام',
+        message: 'لن تصلك إشعارات تلغرام بعد الآن. يمكنك ربط حسابك من جديد في أي وقت.',
+        confirmText: 'إلغاء الربط',
+        danger: true,
+      })
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.busy.set(true);
+        this.store.unlink().subscribe({
+          next: () => {
+            this.busy.set(false);
+            this.toast.success('تم إلغاء ربط تلغرام');
+            this.store.reload();
+          },
+          error: () => this.busy.set(false),
+        });
+      });
   }
 
   private startPolling(): void {

@@ -1,4 +1,5 @@
 import { STATUS_CATEGORIES, StatusCategory } from '@domain/workflow/workflow.models';
+import { APP_LOCALE } from '@shared/util/format';
 import { monthRange, orgToday } from '@shared/util/org-date';
 
 export type ReportPeriod = 'all' | 'month' | 'next3' | 'custom';
@@ -23,6 +24,14 @@ export interface ReportFilters {
 export const DEFAULT_FILTERS: ReportFilters = { projectId: '', period: 'all', from: '', to: '', category: '', assigneeId: '' };
 
 const DAY_MS = 86_400_000;
+
+const dateFmt = new Intl.DateTimeFormat(APP_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** A calendar date (YYYY-MM-DD) as a Latin-digit label; never shifted by a time zone. */
+export function formatIsoDate(iso: string): string {
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? '—' : dateFmt.format(d);
+}
 
 /** Today's date in the ORGANISATION time zone (NFR-10), not the browser's. */
 export function todayIso(timeZone: string): string {

@@ -14,13 +14,15 @@ import { Badge } from '@shared/ui/badge/badge';
 import { DataTable } from '@shared/ui/data-table/data-table';
 import { CellContext, ColumnDef, loadTablePrefs } from '@shared/ui/data-table/data-table.models';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
+import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { TabItem, Tabs } from '@shared/ui/tabs/tabs';
-import { slaState, slaText, summarizeBulk } from './approval-logic';
+import { pluralAr } from '@shared/util/plural-ar';
+import { APPROVAL_REQUEST_COUNT, slaState, slaText, summarizeBulk } from './approval-logic';
 import { ApprovalListStore } from './approval-list.store';
 import { BulkResultData, BulkResultDialog } from './bulk-result-dialog';
 
@@ -34,7 +36,7 @@ const EMPTY: Record<ApprovalBox, { title: string; text: string; icon: string }> 
 
 @Component({
   selector: 'app-approvals-page',
-  imports: [RouterLink, PageHeader, Tabs, DataTable, ApprovalStatusBadge, RelativeTimePipe, UserNamePipe, Badge, EmptyState, ErrorState, Skeleton],
+  imports: [RouterLink, PageHeader, Tabs, DataTable, ApprovalStatusBadge, RelativeTimePipe, UserNamePipe, Badge, EmptyState, ErrorState, Skeleton, Icon],
   providers: [ApprovalListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './approvals-page.html',
@@ -77,6 +79,7 @@ export class ApprovalsPage {
   // Bulk selection (inbox only): id -> request, so the result dialog can name rows.
   protected readonly selected = signal<ReadonlyMap<string, ApprovalRequest>>(new Map());
   protected readonly selectedCount = computed(() => this.selected().size);
+  protected readonly selectedLabel = computed(() => pluralAr(this.selectedCount(), APPROVAL_REQUEST_COUNT));
   protected readonly bulking = signal(false);
   protected readonly bulkEnabled = computed(() => this.box() === 'inbox');
   private readonly me = computed(() => this.auth.user()?.id);
@@ -122,6 +125,13 @@ export class ApprovalsPage {
 
   protected onSearch(event: Event): void {
     this.search$.next((event.target as HTMLInputElement).value);
+  }
+
+  /** Clears at once (no debounce) and resets the debounced stream so typing the same text again still searches. */
+  protected clearSearch(input: HTMLInputElement): void {
+    this.search$.next('');
+    this.store.setSearch('');
+    input.focus();
   }
 
   protected open(row: ApprovalRequest): void {
@@ -173,7 +183,7 @@ export class ApprovalsPage {
     if (!rows.length || this.bulking()) return;
     this.confirm
       .confirm({
-        title: `موافقة على ${rows.length} ${rows.length > 10 ? 'طلبًا' : 'طلبات'}`,
+        title: `موافقة على ${pluralAr(rows.length, APPROVAL_REQUEST_COUNT)}`,
         message: 'ستُسجَّل موافقتك على المرحلة الحالية لكل طلب محدد. الرفض والإرجاع غير متاحين جماعيًا لأن التعليق إلزامي لكل طلب؛ افتح الطلب لاتخاذ هذا القرار.',
         confirmText: 'موافقة على المحدد',
       })
@@ -188,10 +198,10 @@ export class ApprovalsPage {
             const titles = Object.fromEntries(rows.map((r) => [r.id, r.title]));
             this.clearSelection();
             this.reload();
-            if (summary.okIds.length && !summary.failed.length) this.toast.success(`تمت الموافقة على ${summary.okIds.length} طلبًا`);
+            if (summary.okIds.length && !summary.failed.length) this.toast.success(`تمّت الموافقة على ${pluralAr(summary.okIds.length, APPROVAL_REQUEST_COUNT)}`);
             this.dialog.open<BulkResultDialog, BulkResultData, void>(BulkResultDialog, {
               data: { summary, titles },
-              width: 'min(560px, calc(100vw - 32px))',
+              width: DIALOG_WIDTH.md,
             });
           },
           error: () => this.bulking.set(false),

@@ -73,7 +73,7 @@ export class AuthService {
   }
 
   login(request: LoginRequest): Observable<AuthSession> {
-    return this.http.post<TokenResponse>(`${this.baseUrl}/auth/login`, request).pipe(
+    return this.http.post<TokenResponse>(`${this.baseUrl}/auth/login`, request, { headers: SILENT }).pipe(
       switchMap((tokens) => this.buildSession(tokens)),
       tap((session) => {
         this._lastLogoutReason.set(null);

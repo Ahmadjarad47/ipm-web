@@ -51,16 +51,16 @@ export function syncDynamicControls(
           }
           @switch (def.type) {
             @case ('number') {
-              <input class="input" type="number" [id]="'df-' + def.key" [formControlName]="def.key" [attr.min]="def.min ?? null" [attr.max]="def.max ?? null" />
+              <input class="input" type="number" inputmode="decimal" [id]="'df-' + def.key" [formControlName]="def.key" [attr.min]="def.min ?? null" [attr.max]="def.max ?? null" [attr.aria-invalid]="showError(def) ? 'true' : null" [attr.aria-describedby]="describedBy(def)" />
             }
             @case ('date') {
-              <input class="input" type="date" [id]="'df-' + def.key" [formControlName]="def.key" />
+              <input class="input" type="date" [id]="'df-' + def.key" [formControlName]="def.key" [attr.aria-invalid]="showError(def) ? 'true' : null" [attr.aria-describedby]="describedBy(def)" />
             }
             @case ('boolean') {
-              <label class="checkbox"><input type="checkbox" [formControlName]="def.key" /> {{ def.label }}</label>
+              <label class="checkbox"><input type="checkbox" [formControlName]="def.key" [attr.aria-describedby]="describedBy(def)" /> {{ def.label }}</label>
             }
             @case ('select') {
-              <select class="select" [id]="'df-' + def.key" [formControlName]="def.key">
+              <select class="select" [id]="'df-' + def.key" [formControlName]="def.key" [attr.aria-invalid]="showError(def) ? 'true' : null" [attr.aria-describedby]="describedBy(def)">
                 <option [ngValue]="null">— اختر —</option>
                 @for (o of def.options ?? []; track o.value) {
                   <option [ngValue]="o.value">{{ o.label }}</option>
@@ -68,7 +68,7 @@ export function syncDynamicControls(
               </select>
             }
             @case ('user') {
-              <select class="select" [id]="'df-' + def.key" [formControlName]="def.key">
+              <select class="select" [id]="'df-' + def.key" [formControlName]="def.key" [attr.aria-invalid]="showError(def) ? 'true' : null" [attr.aria-describedby]="describedBy(def)">
                 <option [ngValue]="null">— اختر مستخدمًا —</option>
                 @for (u of users.items(); track u.id) {
                   @if (u.active) {
@@ -78,14 +78,14 @@ export function syncDynamicControls(
               </select>
             }
             @default {
-              <input class="input" type="text" [id]="'df-' + def.key" [formControlName]="def.key" />
+              <input class="input" type="text" [id]="'df-' + def.key" [formControlName]="def.key" [attr.aria-invalid]="showError(def) ? 'true' : null" [attr.aria-describedby]="describedBy(def)" />
             }
           }
           @if (def.hint) {
-            <span class="hint">{{ def.hint }}</span>
+            <span class="hint" [id]="'df-' + def.key + '-hint'">{{ def.hint }}</span>
           }
-          @if (group().controls[def.key]?.invalid && group().controls[def.key]?.touched) {
-            <span class="error">{{ errorText(def) }}</span>
+          @if (showError(def)) {
+            <span class="error" role="alert" [id]="'df-' + def.key + '-err'">{{ errorText(def) }}</span>
           }
         </div>
       }
@@ -108,6 +108,17 @@ export class DynamicFields {
         control?.markAsTouched();
       }
     });
+  }
+
+  protected showError(def: FieldDefinition): boolean {
+    const c = this.group().controls[def.key];
+    return !!c && c.invalid && c.touched;
+  }
+
+  /** Error first, then the hint, so a screen reader reads the problem when the field is focused. */
+  protected describedBy(def: FieldDefinition): string | null {
+    const ids = [this.showError(def) ? `df-${def.key}-err` : '', def.hint ? `df-${def.key}-hint` : ''].filter(Boolean);
+    return ids.length ? ids.join(' ') : null;
   }
 
   protected errorText(def: FieldDefinition): string {

@@ -51,36 +51,36 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
       <form class="stack" [formGroup]="form" (ngSubmit)="save()" aria-label="إعدادات النظام">
         <section class="card" aria-labelledby="g-session">
           <div class="card-body stack">
-            <div><h2 id="g-session">الجلسات</h2><p class="muted">مدة بقاء الجلسة قبل طلب تسجيل الدخول من جديد (FR-AUTH-06).</p></div>
+            <div><h2 id="g-session">الجلسات</h2><p class="muted">مدة بقاء الجلسة قبل طلب تسجيل الدخول من جديد.</p></div>
             <div class="field narrow">
               <label for="s-session">مدة الجلسة (ساعات)</label>
               <input id="s-session" class="input ltr" type="number" min="1" max="24" formControlName="sessionHours" [attr.aria-invalid]="invalid('sessionHours')" />
               <span class="hint">من 1 إلى 24 ساعة. تُطبَّق على الجلسات الجديدة.</span>
-              @if (invalid('sessionHours')) { <span class="error" role="alert">{{ errorOf('sessionHours', 'القيمة بين 1 و 24.') }}</span> }
+              @if (invalid('sessionHours')) { <span class="error-text" role="alert">{{ errorOf('sessionHours', 'القيمة بين 1 و 24.') }}</span> }
             </div>
           </div>
         </section>
 
         <section class="card" aria-labelledby="g-collab">
           <div class="card-body stack">
-            <div><h2 id="g-collab">التعاون</h2><p class="muted">قواعد التعليقات والنقاش (FR-COL-02).</p></div>
+            <div><h2 id="g-collab">التعاون</h2><p class="muted">قواعد التعليقات والنقاش.</p></div>
             <div class="field narrow">
               <label for="s-comment">مهلة تعديل التعليق (ساعات)</label>
               <input id="s-comment" class="input ltr" type="number" min="0" max="168" formControlName="commentEditHours" [attr.aria-invalid]="invalid('commentEditHours')" />
               <span class="hint">من 0 إلى 168 ساعة؛ 0 يعني منع التعديل بعد النشر.</span>
-              @if (invalid('commentEditHours')) { <span class="error" role="alert">{{ errorOf('commentEditHours', 'القيمة بين 0 و 168.') }}</span> }
+              @if (invalid('commentEditHours')) { <span class="error-text" role="alert">{{ errorOf('commentEditHours', 'القيمة بين 0 و 168.') }}</span> }
             </div>
           </div>
         </section>
 
         <section class="card" aria-labelledby="g-att">
           <div class="card-body stack">
-            <div><h2 id="g-att">المرفقات</h2><p class="muted">الحد الأقصى للحجم والامتدادات المسموحة (FR-COL-05).</p></div>
+            <div><h2 id="g-att">المرفقات</h2><p class="muted">الحد الأقصى للحجم والامتدادات المسموحة.</p></div>
             <div class="field narrow">
               <label for="s-mb">الحجم الأقصى للملف (ميغابايت)</label>
               <input id="s-mb" class="input ltr" type="number" min="1" max="100" formControlName="attachmentMaxMb" [attr.aria-invalid]="invalid('attachmentMaxMb')" />
               <span class="hint">من 1 إلى 100.</span>
-              @if (invalid('attachmentMaxMb')) { <span class="error" role="alert">{{ errorOf('attachmentMaxMb', 'القيمة بين 1 و 100.') }}</span> }
+              @if (invalid('attachmentMaxMb')) { <span class="error-text" role="alert">{{ errorOf('attachmentMaxMb', 'القيمة بين 1 و 100.') }}</span> }
             </div>
             <div class="field">
               <label for="s-ext">الامتدادات المسموحة</label>
@@ -100,8 +100,8 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
                 <button type="button" class="btn btn--outline" (click)="addExtension()"><app-icon name="plus" [size]="14" /> إضافة</button>
               </div>
               <span id="s-ext-hint" class="hint">أحرف إنجليزية صغيرة وأرقام بدون نقطة. الامتدادات التنفيذية محظورة دائمًا.</span>
-              @if (extError()) { <span class="error" role="alert">{{ extError() }}</span> }
-              @if (serverErrors()['attachmentExtensions']; as e) { <span class="error" role="alert">{{ e }}</span> }
+              @if (extError()) { <span class="error-text" role="alert">{{ extError() }}</span> }
+              @if (serverErrors()['attachmentExtensions']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
             </div>
           </div>
         </section>
@@ -111,7 +111,7 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
             <div><h2 id="g-pol">السياسات</h2><p class="muted">قواعد الوصول والعلاقات والموافقات.</p></div>
             <label class="opt">
               <input type="checkbox" formControlName="allowCrossProjectRelations" />
-              <span><strong>السماح بعلاقات بين المشاريع</strong><span class="hint">يتيح ربط أعمال من مشاريع مختلفة (FR-REL-07). الافتراضي: معطّل.</span></span>
+              <span><strong>السماح بعلاقات بين المشاريع</strong><span class="hint">يتيح ربط أعمال من مشاريع مختلفة. الافتراضي: معطّل.</span></span>
             </label>
             <label class="opt">
               <input type="checkbox" formControlName="projectsPrivateByDefault" />
@@ -119,7 +119,7 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
             </label>
             <label class="opt">
               <input type="checkbox" formControlName="allowSelfApproval" />
-              <span><strong>السماح بالموافقة الذاتية</strong><span class="hint">استثناء من منع الموافقة على طلبك (FR-APR-06).</span></span>
+              <span><strong>السماح بالموافقة الذاتية</strong><span class="hint">استثناء من منع الموافقة على طلبك.</span></span>
             </label>
             @if (form.controls.allowSelfApproval.value) {
               <app-admin-notice tone="warning">تحذير: تفعيل الموافقة الذاتية يُضعف الفصل بين مقدِّم الطلب ومعتمِده. هذا استثناء يُسجَّل في سجل التدقيق، ولا يُنصح به إلا للضرورة.</app-admin-notice>
@@ -129,7 +129,7 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
 
         <section class="card" aria-labelledby="g-prog">
           <div class="card-body stack">
-            <div><h2 id="g-prog">احتساب التقدم</h2><p class="muted">أنواع الأعمال التي يُحتسب منها تقدم المشروع (§4.4).</p></div>
+            <div><h2 id="g-prog">احتساب التقدم</h2><p class="muted">أنواع الأعمال التي يُحتسب منها تقدم المشروع.</p></div>
             <fieldset class="types">
               <legend>الأنواع المحتسبة <app-help-tip [text]="progressHelp" /></legend>
               <div class="chk-list">
@@ -146,7 +146,7 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
               @if (includedTypeIds().length) {
                 <button type="button" class="btn btn--ghost btn--sm clear" (click)="includedTypeIds.set([])">احتساب كل الأنواع</button>
               }
-              @if (serverErrors()['progressIncludedTypeIds']; as e) { <span class="error" role="alert">{{ e }}</span> }
+              @if (serverErrors()['progressIncludedTypeIds']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
             </fieldset>
             <div class="example" role="note" aria-label="مثال حي على معادلة التقدم">
               <strong>{{ example().scope }} <app-help-tip [text]="progressRuleHelp" /></strong>
@@ -158,20 +158,20 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
 
         <section class="card" aria-labelledby="g-ops">
           <div class="card-body stack">
-            <div><h2 id="g-ops">التشغيل</h2><p class="muted">المنطقة الزمنية ومدة الاحتفاظ بسجل التدقيق (NFR-10، NFR-13).</p></div>
+            <div><h2 id="g-ops">التشغيل</h2><p class="muted">المنطقة الزمنية ومدة الاحتفاظ بسجل التدقيق.</p></div>
             <div class="field narrow">
               <label for="s-tz">المنطقة الزمنية <app-help-tip [text]="timeZoneHint" /></label>
               <select id="s-tz" class="select" formControlName="timeZone">
                 @for (z of zones(); track z.id) { <option [value]="z.id">{{ z.label }}</option> }
               </select>
               <span class="hint">{{ timeZoneHint }}</span>
-              @if (serverErrors()['timeZone']; as e) { <span class="error" role="alert">{{ e }}</span> }
+              @if (serverErrors()['timeZone']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
             </div>
             <div class="field narrow">
               <label for="s-ret">الاحتفاظ بسجل التدقيق (أيام)</label>
               <input id="s-ret" class="input ltr" type="number" min="365" formControlName="auditRetentionDays" [attr.aria-invalid]="invalid('auditRetentionDays')" />
               <span class="hint">365 يومًا كحد أدنى @if (retentionYears(); as y) { — يعادل نحو {{ y }} سنة }.</span>
-              @if (invalid('auditRetentionDays')) { <span class="error" role="alert">{{ errorOf('auditRetentionDays', 'لا تقل المدة عن 365 يومًا.') }}</span> }
+              @if (invalid('auditRetentionDays')) { <span class="error-text" role="alert">{{ errorOf('auditRetentionDays', 'لا تقل المدة عن 365 يومًا.') }}</span> }
             </div>
           </div>
         </section>
@@ -181,7 +181,7 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
             <span class="muted">لديك تغييرات غير محفوظة. ستُسجَّل في سجل التدقيق.</span>
             <span class="spacer"></span>
             <button type="button" class="btn btn--outline" [disabled]="saving()" (click)="reset()">تراجع</button>
-            <button type="submit" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ التغييرات' }}</button>
+            <button type="submit" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ التغييرات' }}</button>
           </div>
         }
       </form>

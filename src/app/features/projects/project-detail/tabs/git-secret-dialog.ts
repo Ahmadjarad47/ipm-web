@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { ToastService } from '@core/notifications/toast.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
@@ -9,7 +9,7 @@ export interface GitSecretData {
   readonly secret: string;
 }
 
-/** One-time reveal of a rotated webhook secret (§7.2): it is never returned again. */
+/** One-time reveal of a rotated webhook secret: it is never returned again. */
 @Component({
   selector: 'app-git-secret-dialog',
   imports: [DialogShell, Icon],
@@ -18,11 +18,11 @@ export interface GitSecretData {
     <app-dialog-shell title="السر الجديد لـ Webhook" [subtitle]="data.repoName">
       <p class="warn" role="alert"><app-icon name="alert" [size]="16" /> لن يُعرض مرة أخرى. انسخه الآن وحدّثه في إعدادات Webhook لدى مزوّد Git؛ إلى أن تفعل ذلك ستُرفض التسليمات الواردة.</p>
       <div class="row">
-        <input class="input ltr" readonly [value]="data.secret" aria-label="السر الجديد" (focus)="$any($event.target).select()" />
-        <button type="button" class="btn btn--primary" (click)="copy()"><app-icon name="link" [size]="14" /> {{ copied() ? 'نُسخ' : 'نسخ' }}</button>
+        <input #secretInput class="input ltr" readonly [value]="data.secret" aria-label="السر الجديد" (focus)="$any($event.target).select()" />
+        <button type="button" class="btn btn--primary" (click)="copy()"><app-icon [name]="copied() ? 'check' : 'copy'" [size]="14" /> {{ copied() ? 'نُسخ' : 'نسخ' }}</button>
       </div>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">أغلقت بعد النسخ</button>
+        <button type="button" class="btn btn--outline" (click)="ref.close()">تم، نسخت السر</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -45,11 +45,18 @@ export class GitSecretDialog {
   protected readonly ref = inject(DialogRef<void>);
   private readonly toast = inject(ToastService);
   protected readonly copied = signal(false);
+  private readonly secretInput = viewChild<ElementRef<HTMLInputElement>>('secretInput');
 
   protected copy(): void {
-    void navigator.clipboard.writeText(this.data.secret).then(() => {
-      this.copied.set(true);
-      this.toast.success('نُسخ السر');
-    });
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(this.data.secret))
+      .then(() => {
+        this.copied.set(true);
+        this.toast.success('نُسخ السر');
+      })
+      .catch(() => {
+        this.toast.error('تعذّر النسخ، حدّد النص وانسخه يدويًا');
+        this.secretInput()?.nativeElement.select();
+      });
   }
 }

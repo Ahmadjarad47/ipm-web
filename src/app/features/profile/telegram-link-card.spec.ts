@@ -1,16 +1,20 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '@core/auth/auth.service';
 import { TelegramLinkStatus } from '@domain/telegram/telegram.models';
+import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
 import { TelegramLinkCard } from './telegram-link-card';
 
 describe('TelegramLinkCard', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ConfirmService, useValue: { confirm: () => of(true) } }],
+    });
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(AuthService).establish({
       token: 't',
@@ -51,7 +55,7 @@ describe('TelegramLinkCard', () => {
 
   it('says so when the server has Telegram turned off', async () => {
     const { el } = await render({ ...base, enabled: false });
-    expect(el.textContent).toContain('إشعارات تلغرام غير مفعّلة حالياً');
+    expect(el.textContent).toContain('إشعارات تلغرام غير مفعّلة حاليًا');
     expect(el.querySelector('button')).toBeNull();
   });
 

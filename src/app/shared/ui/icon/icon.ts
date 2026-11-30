@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, isDevMode } from '@angular/core';
 
 /** Stroke icon set (24×24, 1.8px). Add a path here to make a new icon available everywhere. */
 const PATHS = {
@@ -16,6 +16,8 @@ const PATHS = {
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
   plus: 'M12 5v14M5 12h14',
   close: 'M18 6 6 18M6 6l12 12',
+  x: 'M18 6 6 18M6 6l12 12',
+  copy: 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2',
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',
   archive: 'M21 8v13H3V8M1 3h22v5H1zM10 12h4',
@@ -54,12 +56,15 @@ const PATHS = {
 
 export type AppIcon = keyof typeof PATHS;
 
+/** Icons whose shape implies a direction; they are flipped in RTL. (chevronLeft/Right are literal and never flipped.) */
+const MIRRORED = new Set<string>(['logout', 'subtask', 'flow']);
+
 @Component({
   selector: 'app-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'app-icon', 'aria-hidden': 'true', '[style.width.px]': 'size()', '[style.height.px]': 'size()' },
   template: `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <svg [class.icon-mirror]="mirror()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path [attr.d]="d()" />
     </svg>
   `,
@@ -71,5 +76,11 @@ export type AppIcon = keyof typeof PATHS;
 export class Icon {
   readonly name = input.required<AppIcon | string>();
   readonly size = input(18);
-  protected readonly d = computed(() => PATHS[this.name() as AppIcon] ?? PATHS.info);
+  protected readonly mirror = computed(() => MIRRORED.has(this.name()));
+  protected readonly d = computed(() => {
+    const name = this.name();
+    const path = PATHS[name as AppIcon];
+    if (!path && isDevMode()) console.warn(`[app-icon] Unknown icon "${name}"; falling back to "info".`);
+    return path ?? PATHS.info;
+  });
 }

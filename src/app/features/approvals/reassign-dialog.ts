@@ -21,24 +21,45 @@ let nextId = 0;
   template: `
     <app-dialog-shell title="إعادة تعيين المعتمد" [subtitle]="data.stageName">
       <div class="field">
-        <label [attr.for]="uid + '-ra-user'">المعتمد البديل <span class="req">*</span></label>
-        <select [id]="uid + '-ra-user'" class="select" [ngModel]="approverId()" (ngModelChange)="approverId.set($event)">
+        <label [attr.for]="uid + '-ra-user'">المعتمد البديل <span class="req" aria-hidden="true">*</span></label>
+        <select
+          [id]="uid + '-ra-user'"
+          class="select"
+          aria-required="true"
+          [attr.aria-invalid]="approverMissing() ? true : null"
+          [attr.aria-describedby]="approverMissing() ? uid + '-ra-user-err' : null"
+          [ngModel]="approverId()"
+          (ngModelChange)="approverId.set($event)"
+        >
           <option value="" disabled>اختر مستخدمًا</option>
           @for (u of candidates(); track u.id) {
             <option [value]="u.id">{{ u.name }}</option>
           }
         </select>
+        @if (approverMissing()) {
+          <span class="error" role="alert" [id]="uid + '-ra-user-err'">اختر المعتمد البديل</span>
+        }
       </div>
       <div class="field">
-        <label [attr.for]="uid + '-ra-reason'">السبب <span class="req">*</span></label>
-        <textarea [id]="uid + '-ra-reason'" class="textarea" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
-        @if (touched() && !reason().trim()) {
-          <span class="error" role="alert">السبب إلزامي</span>
+        <label [attr.for]="uid + '-ra-reason'">السبب <span class="req" aria-hidden="true">*</span></label>
+        <textarea
+          [id]="uid + '-ra-reason'"
+          class="textarea"
+          aria-required="true"
+          [attr.aria-invalid]="reasonMissing() ? true : null"
+          [attr.aria-describedby]="reasonMissing() ? uid + '-ra-reason-err' : null"
+          [ngModel]="reason()"
+          (ngModelChange)="reason.set($event)"
+        ></textarea>
+        @if (reasonMissing()) {
+          <span class="error" role="alert" [id]="uid + '-ra-reason-err'">السبب إلزامي</span>
         }
       </div>
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="submit()">إعادة التعيين</button>
+        <button type="button" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="submit()">
+          {{ saving() ? 'جارٍ الحفظ…' : 'إعادة التعيين' }}
+        </button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -55,6 +76,8 @@ export class ReassignDialog {
   protected readonly reason = signal('');
   protected readonly touched = signal(false);
   protected readonly saving = signal(false);
+  protected readonly approverMissing = computed(() => this.touched() && !this.approverId());
+  protected readonly reasonMissing = computed(() => this.touched() && !this.reason().trim());
 
   protected readonly candidates = computed(() => this.users.items().filter((u) => u.active && u.id !== this.data.request.requesterId));
 

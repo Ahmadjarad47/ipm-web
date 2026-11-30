@@ -13,7 +13,7 @@ import { DEFAULT_FILTERS, PERIOD_LABELS, ReportFilters, ReportPeriod } from './r
       <div class="field">
         <label for="rf-project">المشروع</label>
         <select id="rf-project" class="select" (change)="patch({ projectId: val($event) })">
-          <option value="" [selected]="!filters().projectId">كل المشاريع</option>
+          <option value="" [selected]="!filters().projectId">كل المشاريع المتاحة لي</option>
           @for (p of projectOptions(); track p.id) {
             <option [value]="p.id" [selected]="p.id === filters().projectId">{{ p.name }}</option>
           }

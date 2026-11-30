@@ -93,8 +93,8 @@ const canonical = (s: ViewState): string =>
   host: { '(document:click)': 'onDocumentClick($event)', '(keydown.escape)': 'close(true)' },
   template: `
     <div class="wrap">
-      <button type="button" class="btn btn--outline" aria-haspopup="menu" [attr.aria-expanded]="open()" (click)="open.set(!open())">
-        <app-icon name="filter" [size]="16" /> العروض المحفوظة
+      <button type="button" class="btn btn--outline" aria-haspopup="dialog" [attr.aria-expanded]="open()" [attr.aria-controls]="open() ? uid + '-panel' : null" (click)="toggle()">
+        <app-icon name="layers" [size]="16" /> العروض المحفوظة
         @if (dirty()) {
           <span class="dirty" aria-hidden="true">●</span>
           <span class="sr-only">(معدّل)</span>
@@ -102,23 +102,23 @@ const canonical = (s: ViewState): string =>
         <app-icon name="chevronDown" [size]="14" />
       </button>
       @if (open()) {
-        <div class="menu card">
-          <ul class="list" role="menu" aria-label="العروض المحفوظة" (keydown)="onKey($event)">
+        <div class="menu card" role="dialog" aria-label="العروض المحفوظة" [id]="uid + '-panel'">
+          <ul class="list" (keydown)="onKey($event)">
             @for (v of all(); track v.id) {
-              <li class="item" role="none">
-                <button type="button" role="menuitem" class="apply" [class.active]="v.id === activeId()" (click)="choose(v)">
+              <li class="item">
+                <button type="button" class="apply" [class.active]="v.id === activeId()" [attr.aria-current]="v.id === activeId() ? 'true' : null" (click)="choose(v)">
                   {{ v.name }}
                   @if (v.id === defaultId()) {
                     <span class="tag">افتراضي</span>
                   }
                 </button>
                 @if (v.id !== defaultId()) {
-                  <button type="button" role="menuitem" class="btn btn--ghost" (click)="makeDefault(v)">تعيين كافتراضي</button>
+                  <button type="button" class="btn btn--ghost" [attr.aria-label]="'تعيين العرض «' + v.name + '» كافتراضي'" (click)="makeDefault(v)">تعيين كافتراضي</button>
                 } @else {
-                  <button type="button" role="menuitem" class="btn btn--ghost" (click)="clearDefault()">إلغاء الافتراضي</button>
+                  <button type="button" class="btn btn--ghost" [attr.aria-label]="'إلغاء تعيين العرض «' + v.name + '» كافتراضي'" (click)="clearDefault()">إلغاء الافتراضي</button>
                 }
                 @if (!v.builtIn) {
-                  <button type="button" role="menuitem" class="btn btn--ghost btn--icon" [attr.aria-label]="'حذف ' + v.name" (click)="remove(v)">
+                  <button type="button" class="btn btn--ghost btn--icon" [attr.aria-label]="'حذف ' + v.name" (click)="remove(v)">
                     <app-icon name="trash" [size]="14" />
                   </button>
                 }
@@ -199,6 +199,15 @@ export class ViewsMenu {
     return [...builtIns, ...this.stored().map((v) => ({ ...v, builtIn: false }))];
   });
 
+  protected toggle(): void {
+    if (this.open()) {
+      this.close(false);
+      return;
+    }
+    this.open.set(true);
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.list .apply')?.focus());
+  }
+
   protected choose(v: NamedView): void {
     this.applied.set({ id: v.id, state: v.state });
     this.apply.emit(v.state);
@@ -208,13 +217,30 @@ export class ViewsMenu {
   protected save(): void {
     const name = this.name.trim();
     if (!name) return;
-    const view: SavedView = { id: `v-${Date.now()}`, name, state: this.current() };
-    const next = [...this.stored().filter((v) => v.name !== name), view];
-    this.saved.set(next);
-    write(this.userId(), next);
+    const existing = this.stored().find((v) => v.name === name);
+    if (!existing) {
+      this.store(name, undefined);
+      return;
+    }
+    this.confirm
+      .confirm({ title: 'استبدال العرض', message: `يوجد عرض محفوظ باسم «${name}». هل تريد استبداله بالفلاتر الحالية؟`, confirmText: 'استبدال' })
+      .subscribe((ok) => {
+        if (ok) this.store(name, existing.id);
+      });
+  }
+
+  /** Persists the current state under `name`; reusing `id` keeps an overwritten view's default flag. */
+  private store(name: string, id: string | undefined): void {
+    const view: SavedView = { id: id ?? `v-${Date.now()}`, name, state: this.current() };
+    this.persist([...this.stored().filter((v) => v.id !== view.id), view]);
+    if (id && this.defaultId() === id) {
+      const value: DefaultView = { id, state: view.state };
+      this.defaultOverride.set(value);
+      writeDefault(this.userId(), value);
+    }
     this.applied.set({ id: view.id, state: view.state });
     this.name = '';
-    this.toast.success('تم حفظ العرض');
+    this.toast.success(id ? 'تم استبدال العرض' : 'تم حفظ العرض');
   }
 
   protected makeDefault(v: NamedView): void {
@@ -256,7 +282,7 @@ export class ViewsMenu {
   }
 
   protected onKey(event: KeyboardEvent): void {
-    const items = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    const items = [...this.host.nativeElement.querySelectorAll<HTMLElement>('.list button:not(:disabled)')];
     const index = items.indexOf(document.activeElement as HTMLElement);
     const next = event.key === 'ArrowDown' ? (index + 1) % items.length : event.key === 'ArrowUp' ? (index - 1 + items.length) % items.length : -1;
     if (next >= 0) {

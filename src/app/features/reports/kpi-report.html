@@ -27,7 +27,7 @@
     <app-error-state title="تعذّر تحميل المؤشرات" (retry)="stats.reload()" />
   </section>
 } @else if (stats.isLoading() && !statsValue()) {
-  <app-skeleton variant="card" [count]="5" />
+  <app-skeleton variant="card" [count]="6" />
 } @else {
   <section class="grid grid--4 kpis" aria-label="المؤشرات">
     <app-kpi-card label="المشاريع النشطة" icon="folder" [value]="statsValue()?.activeProjects ?? 0" [loading]="stats.isLoading()"
@@ -49,26 +49,36 @@
   <section class="card card-body" aria-labelledby="kr-dist">
     <h2 class="section-title" id="kr-dist">توزيع كل الأعمال حسب فئة الحالة <app-help-tip [text]="helpAll" label="تعريف كل الأعمال" /></h2>
     <p class="muted def">كل الأعمال (الأب والطرفية). العدّ حسب الفئة الثابتة للحالة لا حسب اسمها المعروض.</p>
-    <ul class="bars">
-      @for (b of categoryBars(); track b.key) {
-        <li>
-          <span class="lbl"><i [style.background]="b.color"></i>{{ b.label }}</span>
-          <span class="bar" aria-hidden="true"><span [style.width.%]="b.percent" [style.background]="b.color"></span></span>
-          <span class="num">{{ b.count }} <small class="muted">({{ b.percent }}%)</small></span>
-        </li>
-      }
-    </ul>
+    @if (stats.error()) {
+      <app-error-state title="تعذّر تحميل التوزيع" (retry)="stats.reload()" />
+    } @else if (stats.isLoading() && !statsValue()) {
+      <app-skeleton variant="lines" [count]="5" />
+    } @else {
+      <ul class="bars">
+        @for (b of categoryBars(); track b.key) {
+          <li>
+            <span class="lbl"><i [style.background]="b.color"></i>{{ b.label }}</span>
+            <span class="bar" aria-hidden="true"><span [style.width.%]="b.percent" [style.background]="b.color"></span></span>
+            <span class="num">{{ b.count }} <small class="muted">({{ b.percent }}%)</small></span>
+          </li>
+        }
+      </ul>
+    }
   </section>
 
   <section class="card card-body" aria-labelledby="kr-type">
     <h2 class="section-title" id="kr-type">الإنجاز حسب النوع <app-help-tip [text]="helpLeaf" label="تعريف الأعمال الطرفية" /></h2>
     <p class="muted def">الأعمال الطرفية فقط (دون أبناء، دون الملغاة): المنجز من الإجمالي.</p>
-    @if (typeRows().length) {
+    @if (stats.error()) {
+      <app-error-state title="تعذّر تحميل الإنجاز حسب النوع" (retry)="stats.reload()" />
+    } @else if (stats.isLoading() && !statsValue()) {
+      <app-skeleton variant="lines" [count]="4" />
+    } @else if (typeRows().length) {
       <ul class="types">
         @for (t of typeRows(); track t.typeId) {
           <li>
             <app-type-chip [typeId]="t.typeId" />
-            <span class="progress" role="img" [attr.aria-label]="t.percent + '%'"><span [style.width.%]="t.percent"></span></span>
+            <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="t.percent" [attr.aria-label]="t.name + ': ' + t.percent + '%'"><span [style.width.%]="t.percent"></span></span>
             <span class="num">{{ t.done }}/{{ t.total }}</span>
           </li>
         }
@@ -84,8 +94,10 @@
   <p class="muted def">الأعمال الطرفية فقط: عدد الأعمال لكل نوع في كل فئة حالة.</p>
   @if (stats.error()) {
     <app-error-state title="تعذّر تحميل الجدول" (retry)="stats.reload()" />
+  } @else if (stats.isLoading() && !statsValue()) {
+    <app-skeleton variant="table" [count]="4" />
   } @else if (typeRows().length) {
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="جدول الإنجاز حسب النوع والفئة (قابل للتمرير أفقيًا)">
       <table class="tbl">
         <caption class="sr-only">الإنجاز حسب النوع والفئة</caption>
         <thead>
@@ -112,7 +124,7 @@
         </tbody>
       </table>
     </div>
-  } @else if (!stats.isLoading()) {
+  } @else {
     <app-empty-state icon="info" title="لا توجد بيانات" />
   }
 </section>
@@ -133,13 +145,17 @@
 
 <section class="card card-body block" aria-labelledby="kr-proj">
   <h2 class="section-title" id="kr-proj">تقدّم المشاريع</h2>
-  <p class="muted def">التقدم = الأعمال الطرفية المنجزة ÷ المحسوبة (دون الملغاة)؛ «لا توجد بيانات» إن لم توجد أعمال محسوبة.</p>
-  @if (projectRows().length) {
-    <div class="table-wrap">
+  <p class="muted def">التقدّم = الأعمال الطرفية المنجزة ÷ المحسوبة (دون الملغاة)؛ «لا توجد بيانات» إن لم توجد أعمال محسوبة.</p>
+  @if (projects.error()) {
+    <app-error-state title="تعذّر تحميل المشاريع" (retry)="projects.reload()" />
+  } @else if (projects.loading() && !projects.items().length) {
+    <app-skeleton variant="table" [count]="4" />
+  } @else if (projectRows().length) {
+    <div class="table-wrap" tabindex="0" role="region" aria-label="جدول تقدّم المشاريع (قابل للتمرير أفقيًا)">
       <table class="tbl">
-        <caption class="sr-only">تقدم المشاريع</caption>
+        <caption class="sr-only">تقدّم المشاريع</caption>
         <thead>
-          <tr><th scope="col">الرمز</th><th scope="col">المشروع</th><th scope="col">الحالة</th><th scope="col">التقدم</th><th scope="col">الأعمال المحسوبة</th><th scope="col">متأخرة</th></tr>
+          <tr><th scope="col">الرمز</th><th scope="col">المشروع</th><th scope="col">الحالة</th><th scope="col">التقدّم</th><th scope="col">الأعمال المحسوبة</th><th scope="col">متأخرة</th></tr>
         </thead>
         <tbody>
           @for (p of projectRows(); track p.id) {
@@ -149,7 +165,7 @@
               <td><app-status-badge [statusId]="p.statusId" /></td>
               <td>
                 @if (p.progress.percent !== null) {
-                  <span class="pct"><span class="progress"><span [style.width.%]="p.progress.percent"></span></span>{{ p.progress.percent }}%</span>
+                  <span class="pct"><span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="p.progress.percent" [attr.aria-label]="'تقدّم ' + p.name"><span [style.width.%]="p.progress.percent"></span></span>{{ p.progress.percent }}%</span>
                 } @else {
                   <span class="muted">لا توجد بيانات</span>
                 }
@@ -174,7 +190,7 @@
   } @else if (items.isLoading()) {
     <app-skeleton variant="table" [count]="4" />
   } @else if (overdueRows().length) {
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="جدول الأعمال المتأخرة (قابل للتمرير أفقيًا)">
       <table class="tbl">
         <caption class="sr-only">الأعمال المتأخرة</caption>
         <thead>
