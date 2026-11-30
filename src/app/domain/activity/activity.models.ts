@@ -1,6 +1,6 @@
 import { Entity } from '@core/models/entity.model';
 
-export type SubjectType = 'project' | 'workItem' | 'approval' | 'user' | 'role' | 'type' | 'status' | 'relation' | 'git';
+export type SubjectType = 'project' | 'workItem' | 'approval' | 'user' | 'role' | 'type' | 'status' | 'relation' | 'git' | 'department';
 
 export interface FieldChange {
   readonly field: string;
@@ -86,6 +86,12 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   'auth.permission_denied': 'محاولة بدون صلاحية',
   'user.updated': 'عدّل بيانات مستخدم',
   'user.password_reset_requested': 'طلب إعادة تعيين كلمة مرور',
+  'department.created': 'أنشأ قسمًا',
+  'department.activation': 'فعّل أو عطّل قسمًا',
+  'department.updated': 'عدّل قسمًا',
+  'user.transferred': 'نقل موظفًا إلى قسم آخر',
+  'workItem.assignment_added': 'كلّف موظفًا',
+  'workItem.assignment_removed': 'أنهى تكليف موظف',
 };
 
 export interface Comment extends Entity {

@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { CanDirective } from '@core/auth/can.directive';
 import { ToastService } from '@core/notifications/toast.service';
+import { DepartmentLookup } from '@domain/departments/department.api';
 import { RoleLookup, UsersApi } from '@domain/users/user.api';
 import { User } from '@domain/users/user.models';
 import { Avatar } from '@shared/ui/avatar/avatar';
@@ -15,13 +16,14 @@ import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { pluralAr } from '@shared/util/plural-ar';
+import { DepartmentLoadError } from './department-load-error';
 import { UserCreateDialog } from './user-create-dialog';
 import { UserDialog } from './user-dialog';
 import { UserListStore } from './user-list.store';
 
 @Component({
   selector: 'app-users-tab',
-  imports: [DataTable, Avatar, Badge, Icon, CanDirective, EmptyState, ErrorState, Skeleton],
+  imports: [DataTable, Avatar, Badge, Icon, CanDirective, EmptyState, ErrorState, Skeleton, DepartmentLoadError],
   providers: [UserListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -43,6 +45,15 @@ import { UserListStore } from './user-list.store';
             <option [value]="r.id">{{ r.name }}</option>
           }
         </select>
+        <select class="select" aria-label="تصفية بالقسم" [disabled]="departmentsPending()" (change)="setFilter('departmentId', $event)">
+          <option value="" [selected]="!departmentFilter()">{{ departmentsPending() ? 'جارٍ تحميل الأقسام…' : 'كل الأقسام' }}</option>
+          @for (d of departmentOptions(); track d.id) {
+            <option [value]="d.id" [selected]="d.id === departmentFilter()">{{ d.label }}</option>
+          }
+        </select>
+        @if (departments.error()) {
+          <app-department-load-error />
+        }
         <span class="spacer"></span>
         <span class="muted" aria-live="polite">{{ countLabel() }}</span>
         <button *appCan="'roles.manage'" type="button" class="btn btn--primary" (click)="create()">
@@ -81,6 +92,16 @@ import { UserListStore } from './user-list.store';
         }
       </span>
     </ng-template>
+    <ng-template #departmentTpl let-u>
+      @if (departments.get(u.departmentId); as d) {
+        {{ d.name }}
+        @if (!d.active) {
+          <span class="muted">(معطّل)</span>
+        }
+      } @else {
+        <span class="muted">{{ departmentsPending() ? 'جارٍ التحميل…' : '—' }}</span>
+      }
+    </ng-template>
     <ng-template #activeTpl let-u>
       <app-badge [tone]="u.active ? 'success' : 'neutral'" [dot]="true">{{ u.active ? 'نشط' : 'معطّل' }}</app-badge>
       @if (u.lockedOut) {
@@ -101,6 +122,7 @@ import { UserListStore } from './user-list.store';
 export class UsersTab {
   protected readonly store = inject(UserListStore);
   protected readonly roles = inject(RoleLookup);
+  protected readonly departments = inject(DepartmentLookup);
   private readonly dialog = inject(DialogService);
   private readonly usersApi = inject(UsersApi);
   private readonly toast = inject(ToastService);
@@ -110,6 +132,17 @@ export class UsersTab {
     pluralAr(this.store.total(), { one: 'مستخدم واحد', two: 'مستخدمان', few: 'مستخدمين', many: 'مستخدمًا', zero: 'لا يوجد مستخدمون' }),
   );
   protected readonly systemRoles = computed(() => this.roles.items().filter((r) => r.scope === 'system'));
+  /** The first load of the department names (a reload keeps showing the ones already there). */
+  protected readonly departmentsPending = computed(
+    () => this.departments.loading() && !this.departments.items().length,
+  );
+  protected readonly departmentFilter = computed(() => String(this.store.query().filters?.departmentId ?? ''));
+  /** The list stays filtered when the names cannot be (re)loaded, so the chosen option stays, under a stand-in label. */
+  protected readonly departmentOptions = computed(() => {
+    const options = this.departments.items().map((d) => ({ id: d.id, label: d.active ? d.name : `${d.name} (معطّل)` }));
+    const chosen = this.departmentFilter();
+    return chosen && !this.departments.get(chosen) ? [...options, { id: chosen, label: 'القسم المحدّد' }] : options;
+  });
   /** The email column is hidden unless the server returned at least one address (it is blanked without `roles.manage`). */
   private readonly hasEmail = computed(() => this.store.items().some((u) => !!u.email));
 
@@ -117,6 +150,7 @@ export class UsersTab {
   private readonly usernameTpl = viewChild.required<TemplateRef<CellContext<User>>>('usernameTpl');
   private readonly emailTpl = viewChild.required<TemplateRef<CellContext<User>>>('emailTpl');
   private readonly rolesTpl = viewChild.required<TemplateRef<CellContext<User>>>('rolesTpl');
+  private readonly departmentTpl = viewChild.required<TemplateRef<CellContext<User>>>('departmentTpl');
   private readonly activeTpl = viewChild.required<TemplateRef<CellContext<User>>>('activeTpl');
 
   protected readonly columns = computed<readonly ColumnDef<User>[]>(() => [
@@ -124,6 +158,7 @@ export class UsersTab {
     { key: 'username', header: 'اسم المستخدم', sortable: true, template: this.usernameTpl(), hideOnMobile: true },
     { key: 'email', header: 'البريد', sortable: true, template: this.emailTpl(), hideOnMobile: true, hidden: !this.hasEmail() },
     { key: 'title', header: 'المسمى الوظيفي', sortable: true, hideOnMobile: true },
+    { key: 'departmentId', header: 'القسم', template: this.departmentTpl() },
     { key: '_roles', header: 'أدوار النظام', template: this.rolesTpl() },
     { key: 'active', header: 'الحالة', sortable: true, template: this.activeTpl() },
   ]);
@@ -132,7 +167,7 @@ export class UsersTab {
     this.search$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef))).subscribe((q) => this.store.setSearch(q.trim()));
   }
 
-  protected setFilter(field: 'active' | 'systemRoleIds', event: Event): void {
+  protected setFilter(field: 'active' | 'systemRoleIds' | 'departmentId', event: Event): void {
     this.store.setFilter(field, (event.target as HTMLSelectElement).value || undefined);
   }
 

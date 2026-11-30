@@ -29,7 +29,7 @@ import { KanbanBoard } from './kanban-board';
 import { activeChips, asList, FilterChip, FilterMap, stateFromParams, stateToParams, withoutChip } from './work-item-filters';
 import { WorkItemForm, WorkItemFormData } from './work-item-form';
 import { WorkItemListStore } from './work-item-list.store';
-import { isItemOverdue, ltr, WORK_ITEM_COUNT } from './work-item-utils';
+import { isAssigneeDepartmentError, isItemOverdue, ltr, WORK_ITEM_COUNT } from './work-item-utils';
 import { loadDefaultView, ViewMode, ViewsMenu, ViewState } from './views-menu';
 
 const VIEW_KEY = 'ipm.workItems.view';
@@ -357,6 +357,8 @@ export class WorkItemsPage {
       next: (results) => {
         this.bulkBusy.set(false);
         const failed = new Set(results.filter((r) => !r.ok).map((r) => r.id));
+        // A per-item result carries no error code, and a transferred employee is one reason to fail: read the users again.
+        if (action.kind === 'assign' && failed.size) this.users.reload();
         // Failed items stay selected so the user can fix the cause and retry.
         const next = new Map<string, WorkItem>();
         for (const [id, item] of this.selection()) if (failed.has(id)) next.set(id, item);
@@ -365,7 +367,10 @@ export class WorkItemsPage {
         this.store.reload();
         this.boardRefresh.update((n) => n + 1);
       },
-      error: () => this.bulkBusy.set(false),
+      error: (e: unknown) => {
+        this.bulkBusy.set(false);
+        if (isAssigneeDepartmentError(e)) this.users.reload();
+      },
     });
   }
 

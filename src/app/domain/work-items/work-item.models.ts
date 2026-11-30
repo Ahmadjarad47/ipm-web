@@ -1,4 +1,5 @@
 import { Entity } from '@core/models/entity.model';
+import { AssigneeDepartment } from '@domain/departments/department.models';
 
 // ---------- Dynamic types (FR-TYP) ----------
 
@@ -112,6 +113,10 @@ export interface WorkItem extends Entity {
   readonly fields: Readonly<Record<string, FieldValue>>;
   readonly archived: boolean;
   readonly createdBy: string;
+  /** When the item reached a "done" status; `null` while it is not done (cancelled items have none). */
+  readonly completedAt?: string | null;
+  /** Write-only: the departments the newly added assignees were picked from; never returned. */
+  readonly assigneeDepartments?: readonly AssigneeDepartment[];
   /** Development activity summary computed by the server (FR-GIT-02); absent when the caller lacks git.view. */
   readonly dev?: DevIndicator;
 }
@@ -124,8 +129,31 @@ export interface DevIndicator {
 
 export type WorkItemCreate = Pick<
   WorkItem,
-  'projectId' | 'typeId' | 'title' | 'description' | 'priority' | 'assigneeIds' | 'startDate' | 'dueDate' | 'parentId' | 'fields'
+  | 'projectId'
+  | 'typeId'
+  | 'title'
+  | 'description'
+  | 'priority'
+  | 'assigneeIds'
+  | 'startDate'
+  | 'dueDate'
+  | 'parentId'
+  | 'fields'
+  | 'assigneeDepartments'
 >;
+
+/** One period someone was assigned to a work item (`GET work-items/{id}/assignments`). */
+export interface WorkItemAssignment {
+  readonly id: string;
+  readonly userId: string;
+  /** The assignee's department at the time of the assignment. */
+  readonly departmentId: string;
+  readonly assignedAt: string;
+  readonly assignedBy: string | null;
+  /** `null` while the assignment is still open. */
+  readonly unassignedAt: string | null;
+  readonly unassignedBy: string | null;
+}
 
 // ---------- Relations (FR-REL) ----------
 

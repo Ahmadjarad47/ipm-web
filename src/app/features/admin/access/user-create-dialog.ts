@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
+import { DepartmentLookup } from '@domain/departments/department.api';
 import { RoleLookup, UserCreate, UserLookup, UsersApi } from '@domain/users/user.api';
 import { User } from '@domain/users/user.models';
 import { DialogRef } from '@shared/ui/dialog/dialog.service';
@@ -10,13 +12,14 @@ import { Icon } from '@shared/ui/icon/icon';
 import { PASSWORD_HINT, passwordErrorMessage, strongPassword } from '@shared/util/password-rules';
 import { AdminNotice } from '../shared/admin-notice';
 import { focusFirstInvalid } from '../shared/form-focus';
+import { DepartmentField } from './department-field';
 
-type CreateKey = 'username' | 'name' | 'email' | 'password';
+type CreateKey = 'username' | 'name' | 'email' | 'password' | 'departmentId';
 
 /** Create an internal account. */
 @Component({
   selector: 'app-user-create-dialog',
-  imports: [ReactiveFormsModule, DialogShell, AdminNotice, Icon],
+  imports: [ReactiveFormsModule, DialogShell, AdminNotice, Icon, DepartmentField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .roles { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
@@ -63,6 +66,7 @@ type CreateKey = 'username' | 'name' | 'email' | 'password';
           <input id="uc-title" class="input" formControlName="title" [attr.aria-invalid]="serverErrors()['title'] ? 'true' : null" />
           @if (serverErrors()['title']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
         </div>
+        <app-department-field fieldId="uc-department" [control]="form.controls.departmentId" [autoSelectOnly]="true" [error]="errorOf('departmentId')" />
         <fieldset class="roles">
           <legend>أدوار النظام</legend>
           @for (r of systemRoles(); track r.id) {
@@ -89,6 +93,7 @@ export class UserCreateDialog {
   private readonly api = inject(UsersApi);
   private readonly userLookup = inject(UserLookup);
   private readonly roles = inject(RoleLookup);
+  private readonly departments = inject(DepartmentLookup);
   private readonly toast = inject(ToastService);
 
   protected readonly passwordHint = PASSWORD_HINT;
@@ -105,12 +110,16 @@ export class UserCreateDialog {
     email: this.fb.control('', [Validators.required, Validators.email]),
     title: this.fb.control(''),
     password: this.fb.control('', [Validators.required, strongPassword()]),
+    departmentId: this.fb.control('', Validators.required),
   });
+  /** The department field also changes the value itself; reading this re-renders its error then. */
+  private readonly departmentId = toSignal(this.form.controls.departmentId.valueChanges);
 
   /** Server message first, otherwise the client-side one for the first failing rule (only once the field was touched). */
   protected errorOf(key: CreateKey): string | null {
     const server = this.serverErrors()[key] || (key === 'password' ? this.serverErrors()['newPassword'] : undefined);
     if (server) return server;
+    if (key === 'departmentId') this.departmentId();
     const c = this.form.controls[key];
     if (!c.touched || !c.invalid) return null;
     switch (key) {
@@ -122,6 +131,8 @@ export class UserCreateDialog {
         return c.hasError('required') ? 'البريد الإلكتروني مطلوب.' : 'أدخل بريدًا إلكترونيًا صحيحًا.';
       case 'password':
         return passwordErrorMessage(c.errors);
+      case 'departmentId':
+        return 'القسم مطلوب.';
     }
   }
 
@@ -143,6 +154,7 @@ export class UserCreateDialog {
       title: v.title.trim(),
       systemRoleIds: this.roleIds(),
       password: v.password,
+      departmentId: v.departmentId,
     };
     this.saving.set(true);
     this.serverErrors.set({});
@@ -158,6 +170,8 @@ export class UserCreateDialog {
         if (!isApiError(e)) return;
         this.serverErrors.set(e.details ?? {});
         if (e.status === 403 || !e.details) this.formError.set(e.message);
+        // The chosen department was deactivated meanwhile: refresh the choices (the field then asks again).
+        if (e.serverCode === 'Department.Inactive') this.departments.reload();
       },
     });
   }

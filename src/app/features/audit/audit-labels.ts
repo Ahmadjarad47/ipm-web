@@ -10,6 +10,7 @@ export const SUBJECT_TYPE_LABELS: Readonly<Record<SubjectType, string>> = {
   status: 'حالة',
   relation: 'علاقة',
   git: 'Git',
+  department: 'قسم',
 };
 
 export const SOURCE_LABELS: Readonly<Record<string, string>> = {

@@ -23,6 +23,12 @@ export const PERMISSION_GROUPS = {
     'workitem.relations.delete',
     'workitem.relationtypes.manage',
   ],
+  departments: [
+    'departments.view',
+    'departments.view_all',
+    'departments.manage',
+    'departments.tasks.view',
+  ],
 } as const;
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS;
@@ -41,6 +47,7 @@ export const PERMISSION_GROUP_LABELS: Record<PermissionGroup, string> = {
   reporting: 'التقارير',
   workItemTypes: 'أنواع الأعمال',
   relationships: 'العلاقات',
+  departments: 'الأقسام',
 };
 
 /** System = global grant; Project = only inside projects where the user is a member with that role. */

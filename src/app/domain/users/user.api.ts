@@ -5,7 +5,7 @@ import { BaseApiService } from '@core/api/base-api.service';
 import { asPage, ifMatch } from '@core/api/query-params';
 import { ListQuery, PagedResult, UpdateDto } from '@core/models/entity.model';
 import { LookupStore } from '@core/state/lookup.store';
-import { Role, User } from './user.models';
+import { DepartmentHistoryEntry, Role, User } from './user.models';
 
 /** A user as the API names it (`isActive`, a `version` only on the single-record read). */
 interface ServerUser {
@@ -16,6 +16,7 @@ interface ServerUser {
   readonly title?: string | null;
   readonly isActive: boolean;
   readonly managerId?: string | null;
+  readonly departmentId?: string;
   readonly systemRoleIds?: readonly string[];
   readonly isLockedOut?: boolean;
   readonly version?: number;
@@ -31,6 +32,7 @@ const toUser = (s: ServerUser): User => ({
   systemRoleIds: s.systemRoleIds ?? [],
   lockedOut: s.isLockedOut ?? false,
   managerId: s.managerId ?? undefined,
+  departmentId: s.departmentId ?? '',
   version: s.version ?? 0,
   createdAt: '',
   updatedAt: '',
@@ -64,12 +66,14 @@ export class UsersApi extends BaseApiService<User, UserCreate> {
    * order and every call carries the version the one before it produced.
    */
   override update(id: string, payload: UpdateDto<User>): Observable<User> {
-    const { version, name, email, title, managerId, systemRoleIds, active } = payload;
+    const { version, name, email, title, managerId, departmentId, systemRoleIds, active } = payload;
     return this.getById(id).pipe(
       switchMap((current) => {
         const steps: ((v: number) => Observable<number>)[] = [];
-        if (name !== undefined || email !== undefined || title !== undefined || managerId !== undefined) {
-          steps.push((v) => this.step('PUT', id, '', { name: name ?? current.name, email: email ?? current.email, title: title ?? current.title, managerId: managerId ?? current.managerId ?? null }, v));
+        // The server reads a missing `departmentId` as "unchanged", so it is sent only for a transfer.
+        const transfer = departmentId !== undefined && departmentId !== current.departmentId;
+        if (name !== undefined || email !== undefined || title !== undefined || managerId !== undefined || transfer) {
+          steps.push((v) => this.step('PUT', id, '', { name: name ?? current.name, email: email ?? current.email, title: title ?? current.title, managerId: managerId ?? current.managerId ?? null, ...(transfer ? { departmentId } : {}) }, v));
         }
         if (systemRoleIds !== undefined) steps.push((v) => this.step('PUT', id, '/roles', { systemRoleIds }, v));
         if (active !== undefined && active !== current.active) steps.push((v) => this.step('POST', id, active ? '/activate' : '/deactivate', {}, v));
@@ -81,6 +85,11 @@ export class UsersApi extends BaseApiService<User, UserCreate> {
         );
       }),
     );
+  }
+
+  /** Every department the user has belonged to (needs `permissions.assign`). */
+  departmentHistory(id: string): Observable<readonly DepartmentHistoryEntry[]> {
+    return this.http.get<readonly DepartmentHistoryEntry[]>(`${this.url}/${encodeURIComponent(id)}/department-history`);
   }
 
   /** The admin lifts the sign-in lockout (too many failed attempts) right away; the password stays as it is. */
@@ -102,7 +111,7 @@ export class UsersApi extends BaseApiService<User, UserCreate> {
 }
 
 /** Internal account creation (FR-AUTH-02). The administrator sets the first password; the user must replace it at first sign-in. */
-export type UserCreate = Pick<User, 'username' | 'name' | 'email' | 'title' | 'systemRoleIds'> & { readonly password: string };
+export type UserCreate = Pick<User, 'username' | 'name' | 'email' | 'title' | 'systemRoleIds' | 'departmentId'> & { readonly password: string };
 
 /** A role as the API names it: the list carries counts, the single read carries the permissions. */
 interface ServerRole {

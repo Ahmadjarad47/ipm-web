@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { UserLookup } from '@domain/users/user.api';
 import { BulkAction, BulkResult } from '@domain/work-items/work-item.api';
 import { Priority } from '@domain/work-items/work-item.models';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { Icon } from '@shared/ui/icon/icon';
 import { pluralAr } from '@shared/util/plural-ar';
-import { PRIORITY_OPTIONS, WORK_ITEM_COUNT } from './work-item-utils';
+import { AssigneePicker } from './assignee-picker';
+import { newAssigneeDepartments, PRIORITY_OPTIONS, WORK_ITEM_COUNT } from './work-item-utils';
 
 export interface NamedOption {
   readonly id: string;
@@ -34,7 +36,7 @@ let nextId = 0;
 /** Collects the parameters of one bulk action. Closes with the `BulkAction` to run. */
 @Component({
   selector: 'app-bulk-action-dialog',
-  imports: [FormsModule, DialogShell, Icon],
+  imports: [FormsModule, DialogShell, Icon, AssigneePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell [title]="title" [subtitle]="subtitle">
@@ -42,11 +44,7 @@ let nextId = 0;
         @case ('assign') {
           <fieldset class="opts">
             <legend>المكلّفون (يستبدلون المكلّفين الحاليين)</legend>
-            @for (u of data.users; track u.id) {
-              <label class="opt"><input type="checkbox" [checked]="users().includes(u.id)" (change)="toggleUser(u.id)" /> {{ u.name }}</label>
-            } @empty {
-              <span class="muted">لا يوجد أعضاء.</span>
-            }
+            <app-assignee-picker [userIds]="candidateIds" [value]="users()" (valueChange)="pickUsers($event)" />
           </fieldset>
           @if (confirmClear()) {
             <div class="alert alert--warning clear-warning" role="alert">
@@ -89,20 +87,24 @@ let nextId = 0;
       }
       <ng-container dialog-actions>
         <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="button" class="btn btn--primary" [disabled]="!valid()" (click)="confirm()">{{ confirmClear() ? 'إزالة المكلّفين' : 'تطبيق' }}</button>
+        <button
+          type="button"
+          class="btn"
+          [class.btn--primary]="!confirmClear()"
+          [class.btn--danger]="confirmClear()"
+          [disabled]="!valid()"
+          (click)="confirm()"
+        >
+          {{ confirmClear() ? 'إزالة المكلّفين' : 'تطبيق' }}
+        </button>
       </ng-container>
     </app-dialog-shell>
   `,
   styles: `
-    .opts { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); max-height: 280px; overflow-y: auto; }
+    .opts { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
     .opts legend { margin-bottom: var(--s-2); font-weight: 600; }
-    .opt { display: flex; align-items: center; gap: var(--s-2); }
     :host { display: block; max-inline-size: calc(100vw - 32px); }
     .clear-warning { margin-block-start: var(--s-3); }
-    @media (pointer: coarse), (max-width: 768px) {
-      .opt { min-block-size: 44px; }
-      .opt input { inline-size: 20px; block-size: 20px; }
-    }
   `,
 })
 export class BulkActionDialog {
@@ -112,6 +114,8 @@ export class BulkActionDialog {
   protected readonly title = TITLES[this.data.kind];
   protected readonly subtitle = `سيُطبَّق على ${pluralAr(this.data.count, WORK_ITEM_COUNT)}`;
   protected readonly priorities = PRIORITY_OPTIONS;
+  protected readonly candidateIds = this.data.users.map((u) => u.id);
+  private readonly userLookup = inject(UserLookup);
 
   protected readonly users = signal<readonly string[]>([]);
   /** Set after the first «تطبيق» with nobody picked, so wiping every assignee needs a second, explicit click. */
@@ -124,9 +128,9 @@ export class BulkActionDialog {
     return this.data.kind !== 'transition' || !!this.statusId;
   }
 
-  protected toggleUser(id: string): void {
+  protected pickUsers(ids: readonly string[]): void {
     this.confirmClear.set(false);
-    this.users.update((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+    this.users.set(ids);
   }
 
   protected confirm(): void {
@@ -136,7 +140,8 @@ export class BulkActionDialog {
           this.confirmClear.set(true);
           break;
         }
-        this.ref.close({ kind: 'assign', assigneeIds: this.users() });
+        // Every pick is new to the dialog; the server checks only those new to each item.
+        this.ref.close({ kind: 'assign', assigneeIds: this.users(), ...newAssigneeDepartments(this.users(), [], this.userLookup) });
         break;
       case 'priority':
         this.ref.close({ kind: 'priority', priority: this.priority });

@@ -74,6 +74,9 @@
             @case ('history') {
               <app-status-history [itemId]="it.id" [version]="it.version" />
             }
+            @case ('assignments') {
+              <app-assignment-history [itemId]="it.id" [version]="it.version" />
+            }
             @case ('comments') {
               <app-comments-panel subjectType="work-item" [subjectId]="it.id" [projectId]="it.projectId" />
             }
@@ -128,9 +131,20 @@
             <dd>
               @if (editing() === 'assignees') {
                 <div class="assignees" (keydown)="onInlineKey($event, 'assignees')">
-                  <app-assignee-picker [userIds]="memberIds()" [disabled]="savingInline()" [(value)]="draftAssignees" />
+                  <app-assignee-picker
+                    [userIds]="memberIds()"
+                    [current]="it.assigneeIds"
+                    [disabled]="savingInline()"
+                    [emptyText]="emptyMembersText()"
+                    [describedBy]="assigneeError() ? 'detail-assignees-err' : null"
+                    [focusOnOpen]="true"
+                    [(value)]="draftAssignees"
+                  />
+                  @if (assigneeError(); as message) {
+                    <span id="detail-assignees-err" class="error-text" role="alert">{{ message }}</span>
+                  }
                   <div class="inline-actions">
-                    <button type="button" class="btn btn--primary btn--sm" data-inline-focus [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="saveAssignees()">
+                    <button type="button" class="btn btn--primary btn--sm" [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="saveAssignees()">
                       {{ savingInline() ? 'جارٍ الحفظ…' : 'حفظ' }}
                     </button>
                     <button type="button" class="btn btn--outline btn--sm" [disabled]="savingInline()" (click)="cancelEdit()">إلغاء</button>
@@ -196,6 +210,11 @@
                 </span>
               }
             </dd>
+
+            @if (it.completedAt) {
+              <dt>تاريخ الإنجاز</dt>
+              <dd>{{ it.completedAt | appDate: true }}</dd>
+            }
 
             <dt>أنشأه</dt>
             <dd>{{ it.createdBy | userName }}</dd>

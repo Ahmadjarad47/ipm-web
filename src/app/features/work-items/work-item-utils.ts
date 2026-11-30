@@ -2,6 +2,9 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { ApiError, isApiError } from '@core/models/api-error.model';
 import { Filters, FilterValue, ListQuery } from '@core/models/entity.model';
 import { GitEvent } from '@domain/activity/activity.models';
+import { assigneeDepartmentsFor } from '@domain/departments/assignee-departments';
+import { AssigneeDepartment } from '@domain/departments/department.models';
+import { ProjectLookup } from '@domain/projects/project.api';
 import { Priority, PRIORITY_LABELS, WorkItem } from '@domain/work-items/work-item.models';
 import { StatusLookup } from '@domain/workflow/workflow.api';
 import { PluralForms } from '@shared/util/plural-ar';
@@ -34,6 +37,37 @@ export function dateInputValue(value: string | null): string {
 
 export function asApiError(error: unknown): ApiError | null {
   return isApiError(error) ? error : null;
+}
+
+/** The `assigneeDepartments` part of a write: only for assignees not in `saved`, and absent when there is none to send. */
+export function newAssigneeDepartments(
+  next: readonly string[],
+  saved: readonly string[],
+  users: Parameters<typeof assigneeDepartmentsFor>[1],
+): { readonly assigneeDepartments?: readonly AssigneeDepartment[] } {
+  const departments = assigneeDepartmentsFor(next.filter((id) => !saved.includes(id)), users);
+  return departments.length ? { assigneeDepartments: departments } : {};
+}
+
+/** The server refused the departments sent with the assignees (someone was transferred since the users were read). */
+export function isAssigneeDepartmentError(error: unknown): boolean {
+  const code = asApiError(error)?.serverCode;
+  return code === 'WorkItem.AssigneeNotInDepartment' || code === 'WorkItem.AssigneeDepartmentsInvalid';
+}
+
+export const NO_PROJECT_MEMBERS = 'لا يوجد أعضاء في المشروع.';
+
+/** What an empty list of assignees means: no project yet, members still loading or not loaded, or really none. */
+export function noMembersText(
+  projectId: string,
+  projects: Pick<ProjectLookup, 'get' | 'loading' | 'error'>,
+): string {
+  if (!projectId) return 'اختر المشروع أولًا.';
+  if (!projects.get(projectId)) {
+    if (projects.loading()) return 'جارٍ تحميل أعضاء المشروع…';
+    if (projects.error()) return 'تعذّر تحميل أعضاء المشروع.';
+  }
+  return NO_PROJECT_MEMBERS;
 }
 
 /** Git events mentioning a work item ref; `workItemRef` is a server-side filter that is not a GitEvent field. */

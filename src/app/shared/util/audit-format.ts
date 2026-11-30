@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { FieldChange, SubjectType } from '@domain/activity/activity.models';
+import { DepartmentLookup } from '@domain/departments/department.api';
 import { ProjectLookup } from '@domain/projects/project.api';
 import { UserLookup } from '@domain/users/user.api';
 import { WorkItemTypeLookup } from '@domain/work-items/work-item.api';
@@ -13,6 +14,8 @@ export const AUDIT_FIELD_LABELS: Readonly<Record<string, string>> = {
   children: 'الأعمال الفرعية', reason: 'السبب', approval: 'الموافقة', score: 'التقييم', username: 'اسم المستخدم',
   members: 'الأعضاء', ownerId: 'المالك', managerId: 'المدير', projectId: 'المشروع', body: 'النص', active: 'مفعّل',
   email: 'البريد الإلكتروني', role: 'الدور', roles: 'الأدوار', transitions: 'الانتقالات',
+  departmentId: 'القسم', userId: 'الموظف', workItemId: 'العمل', isActive: 'مفعّل', isDefault: 'القسم الافتراضي',
+  assignedAt: 'تاريخ التكليف', assignedBy: 'كلّفه', unassignedAt: 'تاريخ إنهاء التكليف', unassignedBy: 'أنهى التكليف',
 };
 
 /** Summarises a structured (JSON array/object) value so raw JSON never reaches the screen. */
@@ -33,12 +36,13 @@ function summarizeStructured(field: string, value: string): string | null {
   return 'تفاصيل متعددة';
 }
 
-export type IdKind = 'status' | 'type' | 'user' | 'project';
+export type IdKind = 'status' | 'type' | 'user' | 'project' | 'department';
 
 export function idKindOf(field: string): IdKind | null {
   if (/status/i.test(field)) return 'status';
   if (/^type|typeid$/i.test(field)) return 'type';
-  if (/assignee|owner|manager|member|user|actor|author|approver/i.test(field)) return 'user';
+  if (/departmentid$/i.test(field)) return 'department';
+  if (/assignee|assignedby|owner|manager|member|user|actor|author|approver/i.test(field)) return 'user';
   if (/project/i.test(field)) return 'project';
   return null;
 }
@@ -72,6 +76,7 @@ export function subjectLink(type: SubjectType, id: string): string | null {
     case 'project': return `/projects/${id}`;
     case 'workItem': return `/work-items/${id}`;
     case 'approval': return `/approvals/${id}`;
+    case 'department': return `/departments/${id}`;
     default: return null;
   }
 }
@@ -83,6 +88,7 @@ export class AuditFormatter {
   private readonly types = inject(WorkItemTypeLookup);
   private readonly users = inject(UserLookup);
   private readonly projects = inject(ProjectLookup);
+  private readonly departments = inject(DepartmentLookup);
 
   private readonly resolve: IdResolver = (kind, id) => {
     switch (kind) {
@@ -90,6 +96,7 @@ export class AuditFormatter {
       case 'type': return this.types.get(id)?.name;
       case 'user': return this.users.get(id)?.name;
       case 'project': return this.projects.get(id)?.name;
+      case 'department': return this.departments.get(id)?.name;
     }
   };
 

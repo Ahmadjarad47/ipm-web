@@ -57,6 +57,11 @@ export const routes: Routes = [
         loadChildren: () => import('@features/work-items/work-items.routes').then((m) => m.WORK_ITEM_ROUTES),
       },
       {
+        path: 'departments',
+        data: { ...needs('departments.view', 'departments.view_all', 'departments.manage'), ...crumbs('الأقسام') },
+        loadChildren: () => import('@features/departments/departments.routes').then((m) => m.DEPARTMENT_ROUTES),
+      },
+      {
         path: 'approvals',
         data: { ...needs('approvals.view', 'approvals.decide'), ...crumbs('مركز الموافقات') },
         loadChildren: () => import('@features/approvals/approvals.routes').then((m) => m.APPROVAL_ROUTES),

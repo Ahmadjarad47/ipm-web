@@ -4,6 +4,7 @@ import { rxResource } from '@core/state/safe-resource';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
 import { ProjectLookup } from '@domain/projects/project.api';
+import { UserLookup } from '@domain/users/user.api';
 import { WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { FieldValue, Priority, WorkItem, WorkItemCreate } from '@domain/work-items/work-item.models';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
@@ -11,7 +12,7 @@ import { pluralAr } from '@shared/util/plural-ar';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DynamicFields, DynamicFieldsGroup, syncDynamicControls } from '@shared/ui/dynamic-field/dynamic-fields';
 import { AssigneePicker } from './assignee-picker';
-import { asApiError, ltr, notBlank, PRIORITY_OPTIONS, WORK_ITEM_COUNT } from './work-item-utils';
+import { asApiError, isAssigneeDepartmentError, ltr, newAssigneeDepartments, noMembersText, notBlank, PRIORITY_OPTIONS, WORK_ITEM_COUNT } from './work-item-utils';
 
 export interface WorkItemFormData {
   readonly projectId?: string;
@@ -139,9 +140,14 @@ const REQUIRED_MESSAGES: Readonly<Record<string, string>> = {
             <span class="label">المكلّفون</span>
             <app-assignee-picker
               [userIds]="memberIds()"
+              [emptyText]="emptyMembersText()"
+              [describedBy]="assigneeError() ? uid + '-wi-assignees-err' : null"
               [value]="form.controls.assigneeIds.value"
               (valueChange)="form.controls.assigneeIds.setValue($event)"
             />
+            @if (assigneeError(); as message) {
+              <span class="error" role="alert" [id]="uid + '-wi-assignees-err'">{{ message }}</span>
+            }
           </div>
         }
       </form>
@@ -162,6 +168,7 @@ const REQUIRED_MESSAGES: Readonly<Record<string, string>> = {
   styles: `
     :host { display: block; max-inline-size: calc(100vw - 32px); }
     .fields-title { margin-block: var(--s-4) var(--s-2); }
+    .field > .label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
     .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
     .form-grid .span-2 { grid-column: 1 / -1; }
   `,
@@ -174,6 +181,7 @@ export class WorkItemForm {
   private readonly api = inject(WorkItemsApi);
   private readonly projectLookup = inject(ProjectLookup);
   private readonly typeLookup = inject(WorkItemTypeLookup);
+  private readonly users = inject(UserLookup);
 
   protected readonly ltr = ltr;
   protected readonly priorities = PRIORITY_OPTIONS;
@@ -192,6 +200,8 @@ export class WorkItemForm {
 
   protected readonly saving = signal(false);
   protected readonly errors = signal<Readonly<Record<string, string>>>({});
+  /** The server refused an assignee's department; shown under the picker. */
+  protected readonly assigneeError = signal('');
 
   private readonly projectId = toSignal(this.form.controls.projectId.valueChanges, { initialValue: this.form.controls.projectId.value });
   private readonly typeId = toSignal(this.form.controls.typeId.valueChanges, { initialValue: this.form.controls.typeId.value });
@@ -208,6 +218,7 @@ export class WorkItemForm {
   protected readonly type = computed(() => this.typeLookup.get(this.typeId()));
   protected readonly canAssign = computed(() => this.auth.can('tasks.assign', this.projectId()));
   protected readonly memberIds = computed(() => (this.project()?.members ?? []).map((m) => m.userId));
+  protected readonly emptyMembersText = computed(() => noMembersText(this.projectId(), this.projectLookup));
 
   private readonly candidates = rxResource({
     params: () => this.projectId() || undefined,
@@ -268,17 +279,20 @@ export class WorkItemForm {
 
   protected submit(): void {
     this.errors.set({});
+    this.assigneeError.set('');
     this.form.markAllAsTouched();
     this.fieldsGroup.markAllAsTouched();
     if (this.form.invalid || this.fieldsGroup.invalid) return;
     const v = this.form.getRawValue();
+    const assigneeIds = this.canAssign() ? v.assigneeIds : [];
     const payload: WorkItemCreate = {
       projectId: v.projectId,
       typeId: v.typeId,
       title: v.title.trim(),
       description: v.description,
       priority: v.priority,
-      assigneeIds: this.canAssign() ? v.assigneeIds : [],
+      assigneeIds,
+      ...newAssigneeDepartments(assigneeIds, [], this.users),
       startDate: v.startDate || null,
       dueDate: v.dueDate || null,
       parentId: v.parentId || null,
@@ -292,6 +306,10 @@ export class WorkItemForm {
       error: (e: unknown) => {
         this.saving.set(false);
         this.errors.set(asApiError(e)?.details ?? {});
+        if (isAssigneeDepartmentError(e)) {
+          this.assigneeError.set(asApiError(e)!.message);
+          this.users.reload();
+        }
       },
     });
   }

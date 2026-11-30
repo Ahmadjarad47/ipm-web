@@ -5,6 +5,7 @@ import { UpdateDto } from '@core/models/entity.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProjectLookup } from '@domain/projects/project.api';
 import { ApprovalRequestsApi } from '@domain/approvals/approval.api';
+import { UserLookup } from '@domain/users/user.api';
 import { WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { FieldValue, Priority, WorkItem } from '@domain/work-items/work-item.models';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
@@ -12,7 +13,7 @@ import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DynamicFields, DynamicFieldsGroup, syncDynamicControls } from '@shared/ui/dynamic-field/dynamic-fields';
 import { Icon } from '@shared/ui/icon/icon';
 import { AssigneePicker } from './assignee-picker';
-import { asApiError, dateInputValue, ltr, notBlank, PRIORITY_OPTIONS } from './work-item-utils';
+import { asApiError, dateInputValue, isAssigneeDepartmentError, ltr, newAssigneeDepartments, noMembersText, notBlank, PRIORITY_OPTIONS } from './work-item-utils';
 
 export interface WorkItemEditData {
   readonly item: WorkItem;
@@ -83,10 +84,16 @@ let nextId = 0;
           <span class="label">المكلّفون</span>
           <app-assignee-picker
             [userIds]="memberIds()"
+            [emptyText]="emptyMembersText()"
+            [describedBy]="assigneeError() ? uid + '-we-assignees-err' : null"
             [disabled]="!canAssign"
+            [current]="item.assigneeIds"
             [value]="form.controls.assigneeIds.value"
             (valueChange)="form.controls.assigneeIds.setValue($event)"
           />
+          @if (assigneeError(); as message) {
+            <span class="error" role="alert" [id]="uid + '-we-assignees-err'">{{ message }}</span>
+          }
         </div>
       </form>
       @if (approval(); as need) {
@@ -120,6 +127,7 @@ let nextId = 0;
     .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
     .form-grid .span-2 { grid-column: 1 / -1; }
     .fields-title { margin-block: var(--s-4) var(--s-2); }
+    .field > .label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
     .sensitive { margin-block-start: var(--s-3); }
     .sensitive .alert__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
   `,
@@ -134,6 +142,7 @@ export class WorkItemEditDialog {
   private readonly approvals = inject(ApprovalRequestsApi);
   private readonly projects = inject(ProjectLookup);
   private readonly types = inject(WorkItemTypeLookup);
+  private readonly users = inject(UserLookup);
 
   protected readonly ltr = ltr;
   protected readonly priorities = PRIORITY_OPTIONS;
@@ -155,12 +164,16 @@ export class WorkItemEditDialog {
   protected readonly approval = signal<SensitiveNeed | null>(null);
   private lastPayload: UpdateDto<WorkItem> | null = null;
   protected readonly errors = signal<Readonly<Record<string, string>>>({});
+  /** The server refused an assignee's department; shown under the picker. */
+  protected readonly assigneeError = signal('');
   protected readonly type = computed(() => this.types.get(this.item.typeId));
   protected readonly memberIds = computed(() => {
     const members = (this.projects.get(this.item.projectId)?.members ?? []).map((m) => m.userId);
     // Keep current assignees selectable even if they left the project.
     return [...new Set([...members, ...this.item.assigneeIds])];
   });
+
+  protected readonly emptyMembersText = computed(() => noMembersText(this.item.projectId, this.projects));
 
   constructor() {
     if (!this.canEdit) {
@@ -184,6 +197,7 @@ export class WorkItemEditDialog {
 
   protected submit(): void {
     this.errors.set({});
+    this.assigneeError.set('');
     this.form.markAllAsTouched();
     this.fieldsGroup.markAllAsTouched();
     if (this.form.invalid || this.fieldsGroup.invalid) return;
@@ -201,7 +215,10 @@ export class WorkItemEditDialog {
         }
       : base;
     const assigneesChanged = JSON.stringify(v.assigneeIds) !== JSON.stringify(this.item.assigneeIds);
-    const payload: UpdateDto<WorkItem> = this.canAssign && assigneesChanged ? { ...edits, assigneeIds: v.assigneeIds } : edits;
+    const payload: UpdateDto<WorkItem> =
+      this.canAssign && assigneesChanged
+        ? { ...edits, assigneeIds: v.assigneeIds, ...newAssigneeDepartments(v.assigneeIds, this.item.assigneeIds, this.users) }
+        : edits;
 
     this.saving.set(true);
     this.approval.set(null);
@@ -225,6 +242,10 @@ export class WorkItemEditDialog {
           return;
         }
         this.errors.set(err?.details ?? {});
+        if (isAssigneeDepartmentError(e)) {
+          this.assigneeError.set(err!.message);
+          this.users.reload();
+        }
       },
     });
   }

@@ -6,6 +6,7 @@ import { BaseApiService, SequenceStep } from '@core/api/base-api.service';
 import { toHttpParams } from '@core/api/query-params';
 import { ListQuery, UpdateDto } from '@core/models/entity.model';
 import { LookupStore } from '@core/state/lookup.store';
+import { AssigneeDepartment } from '@domain/departments/department.models';
 import { CloseRequest, ReopenRequest, TransitionRequest } from '@domain/workflow/workflow.models';
 import {
   BoardItem,
@@ -16,6 +17,7 @@ import {
   RelationType,
   TypeChangeConflict,
   WorkItem,
+  WorkItemAssignment,
   WorkItemCreate,
   WorkItemRelation,
   WorkItemType,
@@ -41,7 +43,13 @@ export class WorkItemsApi extends BaseApiService<WorkItem, WorkItemCreate, Updat
       dueDate: m.dueDate,
       assigneeIds: m.assigneeIds,
       fields: m.fields,
+      ...(m.assigneeDepartments?.length ? { assigneeDepartments: m.assigneeDepartments } : {}),
     };
+  }
+
+  /** Who has been assigned to the item over time, with the department each belonged to then. */
+  assignments(id: string): Observable<readonly WorkItemAssignment[]> {
+    return this.http.get<readonly WorkItemAssignment[]>(`${this.url}/${encodeURIComponent(id)}/assignments`);
   }
 
   /** Server validates the transition, permissions and blocking rules (FR-WF-05). */
@@ -95,7 +103,11 @@ export class WorkItemsApi extends BaseApiService<WorkItem, WorkItemCreate, Updat
 }
 
 export type BulkAction =
-  | { readonly kind: 'assign'; readonly assigneeIds: readonly string[] }
+  | {
+      readonly kind: 'assign';
+      readonly assigneeIds: readonly string[];
+      readonly assigneeDepartments?: readonly AssigneeDepartment[];
+    }
   | { readonly kind: 'priority'; readonly priority: Priority }
   | { readonly kind: 'transition'; readonly toStatusId: string }
   | { readonly kind: 'dueDate'; readonly dueDate: string | null };

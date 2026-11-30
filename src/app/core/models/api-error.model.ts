@@ -4,6 +4,8 @@ export interface ApiError {
   readonly code: ApiErrorCode;
   readonly message: string;
   readonly correlationId?: string;
+  /** The server's own stable error code (e.g. `Department.Inactive`), for the rare screen that must tell errors apart. */
+  readonly serverCode?: string;
   /** Field-level validation messages, keyed by field name. */
   readonly details?: Readonly<Record<string, string>>;
 }

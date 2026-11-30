@@ -57,4 +57,9 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'workitem.relations.create': 'إنشاء روابط بين الأعمال',
   'workitem.relations.delete': 'حذف الروابط بين الأعمال',
   'workitem.relationtypes.manage': 'إدارة أنواع الروابط وأزواج الأنواع المسموحة',
+
+  'departments.view': 'عرض قسمك وأرشيفه ولوحة قيادته',
+  'departments.view_all': 'عرض كل الأقسام وأرشيفها ولوحات قيادتها',
+  'departments.manage': 'إنشاء الأقسام وتعديلها وتعطيلها',
+  'departments.tasks.view': 'عرض أعمال القسم حتى خارج مشاريعك',
 };

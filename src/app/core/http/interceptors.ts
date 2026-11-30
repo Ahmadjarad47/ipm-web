@@ -104,6 +104,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         message: code === 'server' ? FALLBACK_MESSAGE.server : (problem.message ?? FALLBACK_MESSAGE[code]),
         correlationId: req.headers.get(CORRELATION_HEADER) ?? undefined,
         details: problem.details,
+        serverCode: problem.code,
       };
       const authCall = AUTH_PATH.test(req.url);
       // A 401 that survived the silent refresh means the session is over.

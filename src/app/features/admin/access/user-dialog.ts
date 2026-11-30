@@ -1,28 +1,48 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
+import { rxResource } from '@core/state/safe-resource';
+import { DepartmentLookup } from '@domain/departments/department.api';
 import { ProjectLookup } from '@domain/projects/project.api';
 import { RoleLookup, UserLookup, UsersApi } from '@domain/users/user.api';
 import { User } from '@domain/users/user.models';
-import { AppDatePipe } from '@shared/pipes/pipes';
+import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
+import { EmptyState } from '@shared/ui/empty-state/empty-state';
+import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
+import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { PASSWORD_HINT, passwordMessage } from '@shared/util/password-rules';
 import { ActiveToggle } from '../shared/active-toggle';
 import { AdminNotice } from '../shared/admin-notice';
 import { focusFirstInvalid } from '../shared/form-focus';
+import { DepartmentField } from './department-field';
 
-const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'systemRoleIds', 'active'];
+const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'departmentId', 'systemRoleIds', 'active'];
 
 /** Edit profile, manager, activation and system roles of a user; reset password. Own roles/activation are locked. */
 @Component({
   selector: 'app-user-dialog',
-  imports: [ReactiveFormsModule, DialogShell, Avatar, ActiveToggle, AdminNotice, Icon],
+  imports: [
+    ReactiveFormsModule,
+    DialogShell,
+    Avatar,
+    ActiveToggle,
+    AdminNotice,
+    Icon,
+    DepartmentField,
+    AppDatePipe,
+    UserNamePipe,
+    EmptyState,
+    ErrorState,
+    Skeleton,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell [title]="user.name" [subtitle]="'@' + user.username">
@@ -75,6 +95,15 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 's
             <span class="hint">يُستخدم لتحديد «المدير المباشر» في مسارات الموافقة.</span>
             @if (serverErrors()['managerId']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
           </div>
+          <div>
+            <app-department-field fieldId="ud-department" [control]="form.controls.departmentId" [current]="user.departmentId"
+              [required]="!!user.departmentId" [error]="departmentError()" />
+            <div class="transfer" aria-live="polite">
+              @if (transferring()) {
+                <app-admin-notice tone="warning">الأعمال المفتوحة تبقى مسجّلة على القسم السابق.</app-admin-notice>
+              }
+            </div>
+          </div>
         </form>
 
         @if (lockedOut()) {
@@ -110,8 +139,38 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 's
         </fieldset>
 
         @if (canAssign()) {
+          <section class="history" aria-labelledby="ud-history-title">
+            <h3 id="ud-history-title">سجل الأقسام</h3>
+            @if (history.error()) {
+              <app-error-state title="تعذّر تحميل سجل الأقسام" (retry)="history.reload()" />
+            } @else if (history.isLoading()) {
+              <app-skeleton variant="lines" [count]="2" />
+            } @else if (periods().length) {
+              <ul>
+                @for (p of periods(); track p.departmentId + p.from) {
+                  <li>
+                    <strong>{{ p.departmentName }}</strong>
+                    <span class="muted">
+                      من {{ p.from | appDate: true }}
+                      @if (p.to) {
+                        إلى {{ p.to | appDate: true }}
+                      } @else {
+                        حتى الآن
+                      }
+                      @if (p.changedBy) {
+                        · بواسطة {{ p.changedBy | userName }}
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <app-empty-state icon="history" title="لا يوجد سجل أقسام" />
+            }
+          </section>
+
           <section class="reset" aria-labelledby="ud-reset-title">
-            <strong id="ud-reset-title">كلمة المرور</strong>
+            <h3 id="ud-reset-title">كلمة المرور</h3>
             <p class="muted">تحدّد كلمة مرور مؤقتة وتُنهى جلسات المستخدم الحالية فورًا، ويُطلب منه تغييرها عند أول دخول.</p>
             @if (resetDone()) {
               <app-admin-notice tone="warning">تم تعيين كلمة المرور وإنهاء جميع جلسات هذا المستخدم. أرسلها له عبر قناة آمنة.</app-admin-notice>
@@ -148,6 +207,11 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 's
     .alert p { margin: var(--s-1) 0 0; }
     .reset { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
     .reset p { margin: 0; font-size: var(--fs-sm); }
+    .history { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
+    .history ul { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+    .history li { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); align-items: baseline; }
+    h3 { font-size: var(--fs-md); }
+    .transfer app-admin-notice { margin-block-start: var(--s-2); }
     .link-box { display: flex; gap: var(--s-2); flex-wrap: wrap; }
     .pw { position: relative; flex: 1; min-width: min(100%, 220px); }
     .pw .input { padding-inline-end: 64px; }
@@ -162,6 +226,7 @@ export class UserDialog {
   private readonly userLookup = inject(UserLookup);
   private readonly projects = inject(ProjectLookup);
   private readonly roles = inject(RoleLookup);
+  private readonly departments = inject(DepartmentLookup);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -202,7 +267,33 @@ export class UserDialog {
     email: this.fb.control(this.user.email, [Validators.required, Validators.email]),
     title: this.fb.control(this.user.title, Validators.maxLength(100)),
     managerId: this.fb.control(this.user.managerId ?? ''),
+    // Required only for an account that has a department, and never while the list failed to load: neither a missing
+    // department nor a failed lookup may block the rest of the profile.
+    departmentId: this.fb.control(this.user.departmentId, (c) =>
+      this.user.departmentId && !this.departments.error() && !c.value ? { required: true } : null,
+    ),
   });
+
+  private readonly departmentId = toSignal(this.form.controls.departmentId.valueChanges, {
+    initialValue: this.user.departmentId,
+  });
+  /** The user is being moved from one department to another. */
+  protected readonly transferring = computed(
+    () =>
+      !!this.user.departmentId &&
+      !!this.departmentId() &&
+      this.departmentId() !== this.user.departmentId,
+  );
+
+  /** Read only by those who may assign (the server refuses everyone else). */
+  protected readonly history = rxResource({
+    params: () => (this.canAssign() ? this.user.id : undefined),
+    stream: ({ params }) => this.api.departmentHistory(params),
+  });
+  /** Newest first. */
+  protected readonly periods = computed(() =>
+    [...(this.history.value() ?? [])].sort((a, b) => b.from.localeCompare(a.from)),
+  );
 
   constructor() {
     if (!this.canAssign()) this.form.disable();
@@ -226,11 +317,20 @@ export class UserDialog {
     return (c.invalid && c.touched) || !!this.serverErrors()[key];
   }
 
+  protected departmentError(): string | null {
+    const server = this.serverErrors()['departmentId'];
+    if (server) return server;
+    const c = this.form.controls.departmentId;
+    return c.touched && c.invalid ? 'القسم مطلوب.' : null;
+  }
+
   protected toggleRole(id: string, checked: boolean): void {
     this.roleIds.update((ids) => (checked ? [...ids.filter((i) => i !== id), id] : ids.filter((i) => i !== id)));
   }
 
   protected save(): void {
+    // Its rule also depends on whether the department list loaded.
+    this.form.controls.departmentId.updateValueAndValidity();
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       focusFirstInvalid('ud-form');
@@ -238,6 +338,7 @@ export class UserDialog {
     }
     const v = this.form.getRawValue();
     const rolesChanged = this.roleIds().length !== this.user.systemRoleIds.length || this.roleIds().some((id) => !this.user.systemRoleIds.includes(id));
+    const departmentChanged = !!v.departmentId && v.departmentId !== this.user.departmentId;
     // Only send what changed: self-edits must not include roles/activation (the server rejects them).
     this.saving.set(true);
     this.serverErrors.set({});
@@ -248,6 +349,7 @@ export class UserDialog {
         email: v.email.trim(),
         title: v.title.trim(),
         ...(v.managerId || this.user.managerId ? { managerId: v.managerId || undefined } : {}),
+        ...(departmentChanged ? { departmentId: v.departmentId } : {}),
         ...(this.active() !== this.user.active ? { active: this.active() } : {}),
         ...(rolesChanged ? { systemRoleIds: this.roleIds() } : {}),
         version: this.user.version,
@@ -262,7 +364,13 @@ export class UserDialog {
         error: (e: unknown) => {
           this.saving.set(false);
           if (!isApiError(e)) return;
-          if (e.status === 409) {
+          if (e.serverCode === 'Department.Inactive') {
+            // The chosen department was deactivated meanwhile: say why and refresh the choices.
+            this.departments.reload();
+            this.formError.set(e.message);
+            return;
+          }
+          if (e.status === 409 || e.status === 412) {
             // Stale version: reload and close so the next edit starts fresh.
             this.userLookup.reload();
             this.ref.close();

@@ -13,6 +13,18 @@ export interface User extends Entity {
   readonly systemRoleIds: readonly string[];
   /** Direct manager; resolves the `direct_manager` approval position (FR-APR-02). */
   readonly managerId?: string;
+  /** The department the user belongs to now; changing it is a transfer. */
+  readonly departmentId: string;
+}
+
+/** One period a user spent in a department (`GET users/{id}/department-history`). */
+export interface DepartmentHistoryEntry {
+  readonly departmentId: string;
+  readonly departmentName: string;
+  readonly from: string;
+  /** `null` for the current department. */
+  readonly to: string | null;
+  readonly changedBy: string | null;
 }
 
 export interface Role extends Entity {

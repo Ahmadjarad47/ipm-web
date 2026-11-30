@@ -32,6 +32,7 @@ import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { TabItem, Tabs } from '@shared/ui/tabs/tabs';
 import { ActionMenu, MenuEntry } from './action-menu';
 import { AssigneePicker } from './assignee-picker';
+import { AssignmentHistory } from './assignment-history';
 import { CloseReopenData, CloseReopenDialog, CloseReopenResult } from './close-reopen-dialog';
 import { formatFieldValue } from './custom-columns';
 import { DevPanel } from './dev-panel';
@@ -43,9 +44,9 @@ import { StatusHistory } from './status-history';
 import { TransitionDialog, TransitionDialogData } from './transition-dialog';
 import { TypeChangeData, TypeChangeDialog } from './type-change-dialog';
 import { WorkItemEditData, WorkItemEditDialog } from './work-item-edit-dialog';
-import { asApiError, dateInputValue, isItemOverdue, ltr, PRIORITY_OPTIONS } from './work-item-utils';
+import { asApiError, dateInputValue, isAssigneeDepartmentError, isItemOverdue, ltr, newAssigneeDepartments, noMembersText, PRIORITY_OPTIONS } from './work-item-utils';
 
-type DetailTab = 'hierarchy' | 'relations' | 'history' | 'comments' | 'attachments' | 'graph' | 'activity';
+type DetailTab = 'hierarchy' | 'relations' | 'history' | 'assignments' | 'comments' | 'attachments' | 'graph' | 'activity';
 type InlineField = 'priority' | 'assignees' | 'dueDate';
 
 interface FieldRow {
@@ -65,7 +66,7 @@ interface ApprovalRow {
   imports: [
     RouterLink, PageHeader, EmptyState, ErrorState, Skeleton, Icon, Tabs, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamePipe,
     UserNamesPipe, CommentsPanel, ActivityLog, AttachmentsPanel, HierarchyPanel, RelationsPanel, StatusHistory, ItemGraphTab, DevPanel, ApprovalStatusBadge,
-    ActionMenu, AssigneePicker, Badge,
+    ActionMenu, AssigneePicker, AssignmentHistory, Badge,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './work-item-detail.html',
@@ -185,6 +186,7 @@ export class WorkItemDetail {
       { key: 'hierarchy', label: 'التسلسل الهرمي', count: this.childCount.value()?.total ?? 0 },
       ...(this.canViewRelations() ? [{ key: 'relations' as const, label: 'العلاقات', count: this.relationCount.value()?.length ?? 0 }] : []),
       { key: 'history', label: 'سجل الحالة' },
+      { key: 'assignments', label: 'سجل التكليف' },
       { key: 'comments', label: 'التعليقات' },
       ...(environment.features.attachments ? [{ key: 'attachments' as const, label: 'المرفقات' }] : []),
       ...(this.canViewRelations() ? [{ key: 'graph' as const, label: 'المخطط' }] : []),
@@ -401,6 +403,9 @@ export class WorkItemDetail {
   protected readonly editing = signal<InlineField | null>(null);
   protected readonly draftAssignees = signal<readonly string[]>([]);
   protected readonly savingInline = signal(false);
+  /** The server refused an assignee's department; shown under the inline picker. */
+  protected readonly assigneeError = signal('');
+  protected readonly emptyMembersText = computed(() => noMembersText(this.item()?.projectId ?? '', this.projects));
   protected readonly memberIds = computed(() => {
     const item = this.item();
     if (!item) return [];
@@ -412,6 +417,7 @@ export class WorkItemDetail {
     const item = this.item();
     if (!item) return;
     if (field === 'assignees') this.draftAssignees.set(item.assigneeIds);
+    this.assigneeError.set('');
     this.editing.set(field);
     setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('[data-inline-focus]')?.focus());
   }
@@ -425,7 +431,8 @@ export class WorkItemDetail {
     if (event.key === 'Escape') {
       event.stopPropagation();
       if (!this.savingInline()) this.cancelEdit();
-    } else if (event.key === 'Enter' && event.target instanceof HTMLSelectElement) {
+    } else if (event.key === 'Enter' && event.target instanceof HTMLSelectElement && field === 'priority') {
+      // Only the priority select is a value: the picker's department select only narrows the list.
       event.preventDefault();
       this.commit(field, event.target.value);
     } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && field === 'dueDate') {
@@ -483,11 +490,12 @@ export class WorkItemDetail {
       case 'assignees': {
         const next = value as readonly string[];
         if (JSON.stringify([...next].sort()) === JSON.stringify([...item.assigneeIds].sort())) return this.cancelEdit();
-        changes = { assigneeIds: next };
+        changes = { assigneeIds: next, ...newAssigneeDepartments(next, item.assigneeIds, this.users) };
         break;
       }
     }
     this.savingInline.set(true);
+    this.assigneeError.set('');
     this.api.update(item.id, { ...changes, version: item.version }).subscribe({
       next: () => {
         this.savingInline.set(false);
@@ -505,6 +513,9 @@ export class WorkItemDetail {
         } else if (err?.details?.['code'] === 'approval_required') {
           this.editing.set(null);
           this.toast.info('هذا الحقل محمي ويتطلب طلب تعديل حساس. استخدم زر «تعديل».');
+        } else if (isAssigneeDepartmentError(e)) {
+          this.assigneeError.set(err!.message);
+          this.users.reload();
         }
       },
     });

@@ -16,10 +16,22 @@ describe('audit-format', () => {
     expect(formatChangeValue('archived', 'true', resolve)).toBe('نعم');
   });
 
+  it('names departments, and tells their ids from user ids', () => {
+    expect(idKindOf('departmentId')).toBe('department');
+    expect(idKindOf('userId')).toBe('user');
+    expect(idKindOf('unassignedBy')).toBe('user');
+    expect(idKindOf('unassignedAt')).toBeNull();
+    expect(formatChangeValue('departmentId', 'd1', (kind) => (kind === 'department' ? 'الجودة' : undefined))).toBe('الجودة');
+    for (const field of ['departmentId', 'userId', 'assignedAt', 'unassignedAt', 'unassignedBy', 'isActive']) {
+      expect(fieldLabel(field)).not.toBe(field);
+    }
+  });
+
   it('infers id kinds and subject links', () => {
     expect(idKindOf('statusId')).toBe('status');
     expect(idKindOf('title')).toBeNull();
     expect(subjectLink('workItem', 'w1')).toBe('/work-items/w1');
+    expect(subjectLink('department', 'd1')).toBe('/departments/d1');
     expect(subjectLink('role', 'r1')).toBeNull();
   });
 });
