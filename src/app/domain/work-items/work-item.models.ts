@@ -190,3 +190,36 @@ export interface TypeChangeConflict {
   readonly field: string;
   readonly reason: string;
 }
+
+// ---------- My tasks («مهامي») ----------
+
+/** Where an open task falls relative to today (Riyadh): decided by the server from its due date. */
+export type TaskBucket = 'overdue' | 'today' | 'week' | 'later' | 'none';
+
+/** A work item assigned to the caller, with its project and status category already resolved by the server. */
+export interface MyTaskItem extends WorkItem {
+  readonly projectCode: string;
+  readonly projectName: string;
+  readonly statusCategory: string;
+  /** Open tasks only; absent for completed ones. */
+  readonly bucket?: TaskBucket | null;
+}
+
+export interface MyTasksProjectCount {
+  readonly projectId: string;
+  readonly code: string;
+  readonly name: string;
+  readonly open: number;
+}
+
+/** Counts over every task in the caller's scope: they ignore paging and search so the KPIs stay stable. */
+export interface MyTasksSummary {
+  readonly open: number;
+  readonly overdue: number;
+  readonly dueToday: number;
+  readonly dueThisWeek: number;
+  readonly done: number;
+  readonly byProject: readonly MyTasksProjectCount[];
+}
+
+export type MyTasksState = 'open' | 'done';

@@ -19,6 +19,7 @@ export const NAVIGATION: readonly NavSection[] = [
   {
     items: [
       { label: 'لوحة القيادة', icon: 'dashboard', link: '/dashboard', permissions: ['dashboard.view'], exact: true },
+      { label: 'مهامي', icon: 'task', link: '/my-tasks', permissions: ['tasks.view'] },
       { label: 'المشاريع', icon: 'folder', link: '/projects', permissions: ['projects.view'] },
       { label: 'الأعمال', icon: 'list', link: '/work-items', permissions: ['tasks.view'] },
       { label: 'مركز الموافقات', icon: 'approval', link: '/approvals', permissions: ['approvals.view', 'approvals.decide'] },

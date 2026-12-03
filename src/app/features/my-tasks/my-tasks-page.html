@@ -1,0 +1,111 @@
+<app-page-header title="مهامي" subtitle="كل ما أُسند إليك عبر المشاريع، مرتّباً بحسب موعد الاستحقاق" />
+
+<div class="grid kpis">
+  <app-kpi-card label="مفتوحة" icon="task" tone="emerald" [value]="summary().open" [loading]="!summaryKnown()" />
+  <app-kpi-card label="متأخرة" icon="alert" tone="danger" [value]="summary().overdue" [loading]="!summaryKnown()" />
+  <app-kpi-card label="اليوم" icon="calendar" tone="gold" [value]="summary().dueToday" [loading]="!summaryKnown()" />
+  <app-kpi-card label="هذا الأسبوع" icon="calendar" tone="info" [value]="summary().dueThisWeek" [loading]="!summaryKnown()" />
+</div>
+
+<div class="card">
+  <div class="card-body tabs-row">
+    <app-tabs [tabs]="tabs()" [active]="tab()" (activeChange)="setTab($event)" idPrefix="mt-tab-" panelPrefix="mt-panel-" />
+  </div>
+
+  @if (!nothingAssigned()) {
+    <form class="card-body fbar" aria-label="مرشحات مهامي" (submit)="$event.preventDefault()">
+      <input class="input search" type="search" placeholder="بحث بالمرجع أو العنوان" aria-label="بحث" [value]="search()" (input)="onSearch($event)" />
+      <div class="chips" role="group" aria-label="الأولوية">
+        @for (p of priorityOptions; track p.key) {
+          <button type="button" class="chip" [class.on]="priorities().includes(p.key)" [attr.aria-pressed]="priorities().includes(p.key)" (click)="togglePriority(p.key)">{{ p.label }}</button>
+        }
+      </div>
+      @if (summary().byProject.length > 1) {
+        <div class="chips" role="group" aria-label="المشروع">
+          @for (p of summary().byProject; track p.projectId) {
+            <button type="button" class="chip" [class.on]="projectId() === p.projectId" [attr.aria-pressed]="projectId() === p.projectId" (click)="setProject(p.projectId)">
+              <span class="ltr">{{ p.code }}</span> {{ p.name }}
+              <span class="n">{{ fmt(p.open) }}</span>
+            </button>
+          }
+        </div>
+      }
+      @if (filtersActive()) {
+        <button type="button" class="btn btn--ghost btn--sm" (click)="resetFilters()">مسح المرشحات</button>
+      }
+    </form>
+  }
+
+  <div class="panel" role="tabpanel" [attr.id]="'mt-panel-' + tab()" [attr.aria-labelledby]="'mt-tab-' + tab()" [class.busy]="tasks.isLoading() && tasks.hasValue()">
+    @if (tasks.error()) {
+      <app-error-state title="تعذّر تحميل مهامك" (retry)="tasks.reload()" />
+    } @else if (loadingFirst()) {
+      <div class="card-body"><app-skeleton variant="lines" [count]="6" /></div>
+    } @else if (!items().length) {
+      @if (nothingAssigned()) {
+        <app-empty-state icon="checkCircle" title="لا توجد مهام مسندة إليك" text="ستظهر هنا الأعمال التي تُسند إليك في أي مشروع." />
+      } @else if (filtersActive()) {
+        <app-empty-state icon="search" title="لا توجد نتائج مطابقة" text="جرّب تغيير المرشحات أو البحث.">
+          <button type="button" class="btn btn--ghost" (click)="resetFilters()">مسح المرشحات</button>
+        </app-empty-state>
+      } @else if (tab() === 'open') {
+        <app-empty-state icon="checkCircle" title="لا توجد مهام مفتوحة" text="أنجزت كل ما أُسند إليك." />
+      } @else {
+        <app-empty-state icon="task" title="لا توجد مهام منجزة بعد" />
+      }
+    } @else if (tab() === 'open') {
+      @for (g of groups(); track g.bucket) {
+        <section class="group" [class]="'group--' + g.bucket" [attr.aria-labelledby]="'mt-g-' + g.bucket">
+          <h2 class="group__title" [id]="'mt-g-' + g.bucket">
+            <button type="button" class="group__toggle" [attr.aria-expanded]="!g.collapsed" (click)="toggleGroup(g.bucket)">
+              <app-icon [name]="g.collapsed ? 'chevronLeft' : 'chevronDown'" [size]="16" />
+              <span>{{ g.label }}</span>
+              <span class="group__count">{{ g.count }}</span>
+            </button>
+          </h2>
+          @if (!g.collapsed) {
+            <ul class="rows">
+              @for (w of g.items; track w.id) {
+                <li>
+                  <a class="row" [routerLink]="['/work-items', w.id]">
+                    <app-type-chip [typeId]="w.typeId" [iconOnly]="true" />
+                    <span class="row__main">
+                      <span class="ltr muted">{{ w.ref }}</span>
+                      <span class="row__title">{{ w.title }}</span>
+                    </span>
+                    <span class="proj" [title]="w.projectName"><span class="ltr">{{ w.projectCode }}</span></span>
+                    <app-status-badge [statusId]="w.statusId" />
+                    <app-priority-badge [priority]="w.priority" />
+                    <span class="due" [class.due--late]="g.bucket === 'overdue'" [class.muted]="g.bucket !== 'overdue'">{{ w.dueDate | appDate }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    } @else {
+      <ul class="rows">
+        @for (w of items(); track w.id) {
+          <li>
+            <a class="row" [routerLink]="['/work-items', w.id]">
+              <app-type-chip [typeId]="w.typeId" [iconOnly]="true" />
+              <span class="row__main">
+                <span class="ltr muted">{{ w.ref }}</span>
+                <span class="row__title">{{ w.title }}</span>
+              </span>
+              <span class="proj" [title]="w.projectName"><span class="ltr">{{ w.projectCode }}</span></span>
+              <app-status-badge [statusId]="w.statusId" />
+              <app-priority-badge [priority]="w.priority" />
+              <span class="due muted">{{ (w.completedAt ?? w.updatedAt) | relativeTime }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (total() > pageSize() && !tasks.error()) {
+      <app-paginator [page]="page()" [pageSize]="pageSize()" [total]="total()" (pageChange)="page.set($event)" (pageSizeChange)="setPageSize($event)" />
+    }
+  </div>
+</div>

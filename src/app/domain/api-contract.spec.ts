@@ -9,6 +9,7 @@ import { NotificationsApi } from './activity/activity.api';
 import { ProjectsApi } from './projects/project.api';
 import { WorkReportApi } from './reports/report.api';
 import { UsersApi } from './users/user.api';
+import { MyTasksApi } from './work-items/my-tasks.api';
 import { WorkItemsApi } from './work-items/work-item.api';
 
 /**
@@ -63,6 +64,21 @@ describe('API contract of the domain services', () => {
     expect(request.request.params.get('sort')).toBe('dueDate');
     expect(request.request.params.get('desc')).toBe('true');
     request.flush({ items: [], total: 0, page: 1, pageSize: 10 });
+  });
+
+  it('reads my tasks from /me/tasks with the filters the API names', () => {
+    let result: unknown;
+    TestBed.inject(MyTasksApi).list({ state: 'open', projectId: 'p1', priorities: ['high', 'critical'], q: ' x ', page: 2, pageSize: 50 }).subscribe((r) => (result = r));
+
+    const request = http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/me/tasks'));
+    expect(request.request.params.get('state')).toBe('open');
+    expect(request.request.params.get('projectId')).toBe('p1');
+    expect(request.request.params.get('priority')).toBe('high,critical');
+    expect(request.request.params.get('q')).toBe('x');
+    expect(request.request.params.get('page')).toBe('2');
+    expect(request.request.params.get('pageSize')).toBe('50');
+    request.flush({ page: { items: [], total: 0, page: 2, pageSize: 50 }, summary: { open: 0, overdue: 0, dueToday: 0, dueThisWeek: 0, done: 0, byProject: [] } });
+    expect(result).toEqual(expect.objectContaining({ page: expect.objectContaining({ page: 2 }) }));
   });
 
   it('moves a work item to another parent with PUT and If-Match', () => {
