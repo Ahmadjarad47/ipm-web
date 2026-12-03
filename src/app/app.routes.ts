@@ -47,6 +47,11 @@ export const routes: Routes = [
         loadChildren: () => import('@features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
       {
+        path: 'my-tasks',
+        data: { ...needs('tasks.view'), ...crumbs('مهامي') },
+        loadChildren: () => import('@features/my-tasks/my-tasks.routes').then((m) => m.MY_TASKS_ROUTES),
+      },
+      {
         path: 'projects',
         data: { ...needs('projects.view'), ...crumbs('المشاريع') },
         loadChildren: () => import('@features/projects/projects.routes').then((m) => m.PROJECT_ROUTES),

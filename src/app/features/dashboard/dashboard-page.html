@@ -209,7 +209,7 @@
   <section class="card card-body" aria-labelledby="db-mine">
     <h2 class="section-title" id="db-mine">
       أعمالي
-      <a routerLink="/work-items" [queryParams]="{ mine: 'true' }" class="btn btn--ghost btn--sm">عرض الكل</a>
+      <a routerLink="/my-tasks" class="btn btn--ghost btn--sm">عرض الكل</a>
     </h2>
     @if (myItems.error()) {
       <app-error-state title="تعذّر تحميل أعمالك" (retry)="myItems.reload()" />
