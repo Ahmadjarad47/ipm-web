@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { ToastService } from '@core/notifications/toast.service';
 import { AUDIT_ACTION_LABELS, AuditEvent, FieldChange } from '@domain/activity/activity.models';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
@@ -16,7 +18,7 @@ interface ChangeView {
 /** Read-only event details: side-by-side diff of every change and tamper-evidence metadata. No edit or delete. */
 @Component({
   selector: 'app-audit-event-dialog',
-  imports: [DialogShell, AppDatePipe, UserNamePipe],
+  imports: [DialogShell, AppDatePipe, UserNamePipe, MatButtonModule, MatExpansionModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="تفاصيل الحدث" [subtitle]="actionLabel">
@@ -28,18 +30,18 @@ interface ChangeView {
         <dt>معرّف الارتباط</dt>
         <dd class="copyable">
           <span class="ltr muted code">{{ event.correlationId }}</span>
-          <button type="button" class="btn btn--ghost btn--sm" (click)="copy(event.correlationId, 'معرّف الارتباط')">نسخ</button>
+          <button type="button" mat-button (click)="copy(event.correlationId, 'معرّف الارتباط')">نسخ</button>
         </dd>
         <dt>البصمة</dt>
         <dd class="copyable">
           <span class="ltr muted code" [title]="event.hash">{{ short(event.hash) }}</span>
-          <button type="button" class="btn btn--ghost btn--sm" (click)="copy(event.hash, 'البصمة')">نسخ</button>
+          <button type="button" mat-button (click)="copy(event.hash, 'البصمة')">نسخ</button>
         </dd>
         <dt>بصمة الحدث السابق</dt>
         <dd class="copyable">
           @if (event.prevHash) {
             <span class="ltr muted code" [title]="event.prevHash">{{ short(event.prevHash) }}</span>
-            <button type="button" class="btn btn--ghost btn--sm" (click)="copy(event.prevHash, 'بصمة الحدث السابق')">نسخ</button>
+            <button type="button" mat-button (click)="copy(event.prevHash, 'بصمة الحدث السابق')">نسخ</button>
           } @else {
             <span class="muted">— (أول حدث في السلسلة)</span>
           }
@@ -47,9 +49,10 @@ interface ChangeView {
       </dl>
 
       <h3 class="section-title">التغييرات</h3>
+      <mat-accordion multi>
       @for (c of changes(); track $index) {
-        <section class="change" [attr.aria-label]="c.label">
-          <h4 class="field">{{ c.label }}</h4>
+        <mat-expansion-panel class="change" expanded>
+          <mat-expansion-panel-header><mat-panel-title>{{ c.label }}</mat-panel-title></mat-expansion-panel-header>
           <div class="diff" role="table" [attr.aria-label]="'مقارنة ' + c.label">
             <div class="diff-head" role="row"><span role="columnheader">قبل</span><span role="columnheader">بعد</span></div>
             @for (r of c.rows; track $index) {
@@ -61,16 +64,17 @@ interface ChangeView {
               <p class="muted pad">لا قيمة قبل أو بعد.</p>
             }
           </div>
-        </section>
+        </mat-expansion-panel>
       } @empty {
         <p class="muted">لا توجد تغييرات حقول مسجّلة.</p>
       }
+      </mat-accordion>
 
       <h3 class="section-title">البيانات الخام</h3>
       <pre class="raw ltr">{{ raw }}</pre>
 
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إغلاق</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إغلاق</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -78,7 +82,7 @@ interface ChangeView {
     .section-title { margin: var(--s-4) 0 var(--s-2); }
     .copyable { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
     .code { font-size: var(--fs-xs); overflow-wrap: anywhere; }
-    .field { margin: var(--s-3) 0 var(--s-1); font-size: var(--fs-sm); }
+    .change { margin-block-end: var(--s-2); }
     .diff { border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden; }
     .diff-head, .diff-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .diff-head { background: var(--c-surface-2); font-size: var(--fs-xs); font-weight: 600; color: var(--c-muted); }

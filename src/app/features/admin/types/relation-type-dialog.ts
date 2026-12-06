@@ -1,6 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { isApiError } from '@core/models/api-error.model';
 import { CreateDto } from '@core/models/entity.model';
 import { ToastService } from '@core/notifications/toast.service';
@@ -42,12 +47,13 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
 /** Create / edit a relation type: names, direction, cycle rule and the allowed type pairs. */
 @Component({
   selector: 'app-relation-type-dialog',
-  imports: [ReactiveFormsModule, DialogShell, HelpTip, Icon, AdminNotice],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCheckbox, MatFormFieldModule, MatInputModule, DialogShell, HelpTip, Icon, AdminNotice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../shared/matrix.scss'],
   styles: `
     .lock { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-warning-bg); color: var(--c-warning); font-size: var(--fs-xs); font-weight: 700; }
     .alert ul { margin: var(--s-1) 0 0; padding-inline-start: var(--s-5); }
+    mat-form-field { width: 100%; }
     .flags { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); align-items: center; }
     .pairs { margin: 0; padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
     .pairs legend { padding-inline: var(--s-2); font-weight: 600; font-size: var(--fs-sm); }
@@ -63,36 +69,27 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
         }
 
         <div class="form-grid">
-          <div class="field">
-            <label for="r-key">المفتاح الداخلي <span class="req" aria-hidden="true">*</span></label>
-            <input id="r-key" class="input ltr" formControlName="key" autocomplete="off" placeholder="blocks" aria-required="true"
-              [attr.aria-invalid]="keyError() ? 'true' : null" [attr.aria-describedby]="keyError() ? 'r-key-hint r-key-err' : 'r-key-hint'" />
-            <span id="r-key-hint" class="hint">{{ relation ? 'المفتاح ثابت ولا يتغير.' : 'حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2–31). لا يتغير بعد الإنشاء.' }}</span>
-            @if (keyError(); as msg) { <span id="r-key-err" class="error-text" role="alert">{{ msg }}</span> }
-          </div>
-          <div class="field">
-            <label for="r-name">الاسم <span class="req" aria-hidden="true">*</span></label>
-            <input id="r-name" class="input" formControlName="name" aria-required="true"
-              [attr.aria-invalid]="srv()['name'] || (form.controls.name.touched && form.controls.name.invalid) ? 'true' : null" [attr.aria-describedby]="form.controls.name.touched && form.controls.name.invalid ? 'r-name-err' : null" />
-            @if (form.controls.name.touched && form.controls.name.invalid) { <span id="r-name-err" class="error-text" role="alert">الاسم مطلوب.</span> }
-            @if (srv()['name']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
-          </div>
-          <div class="field">
-            <label for="r-inv">الاسم العكسي <span class="req" aria-hidden="true">*</span></label>
-            <input id="r-inv" class="input" formControlName="inverseName" aria-required="true"
-              [attr.aria-invalid]="srv()['inverseName'] || (!symmetric() && form.controls.inverseName.touched && form.controls.inverseName.invalid) ? 'true' : null" />
-            <span class="hint">{{ symmetric() ? 'الرابط متماثل: يطابق الاسم العكسي الاسمَ تلقائيًا.' : 'يظهر من جهة العمل الهدف.' }}</span>
-            @if (!symmetric() && form.controls.inverseName.touched && form.controls.inverseName.invalid) { <span class="error-text" role="alert">الاسم العكسي مطلوب.</span> }
-            @if (srv()['inverseName']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
-          </div>
-          <div class="field flags">
-            <label class="checkbox">
-              <input type="checkbox" formControlName="directed" /> موجَّه
-            </label>
+          <mat-form-field>
+            <mat-label>المفتاح الداخلي</mat-label>
+            <input id="r-key" matInput class="ltr" formControlName="key" autocomplete="off" placeholder="blocks" required [errorStateMatcher]="m.key" />
+            <mat-hint>{{ relation ? 'المفتاح ثابت ولا يتغير.' : 'حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2–31). لا يتغير بعد الإنشاء.' }}</mat-hint>
+            <mat-error>{{ keyError() }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>الاسم</mat-label>
+            <input id="r-name" matInput formControlName="name" required [errorStateMatcher]="m.name" />
+            <mat-error>{{ srv()['name'] || 'الاسم مطلوب.' }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>الاسم العكسي</mat-label>
+            <input id="r-inv" matInput formControlName="inverseName" required [errorStateMatcher]="m.inverseName" />
+            <mat-hint>{{ symmetric() ? 'الرابط متماثل: يطابق الاسم العكسي الاسمَ تلقائيًا.' : 'يظهر من جهة العمل الهدف.' }}</mat-hint>
+            <mat-error>{{ srv()['inverseName'] || 'الاسم العكسي مطلوب.' }}</mat-error>
+          </mat-form-field>
+          <div class="flags">
+            <mat-checkbox formControlName="directed">موجَّه</mat-checkbox>
             <app-help-tip [text]="directedHelp" />
-            <label class="checkbox">
-              <input type="checkbox" formControlName="acyclic" /> يمنع الحلقات
-            </label>
+            <mat-checkbox formControlName="acyclic">يمنع الحلقات</mat-checkbox>
             <app-help-tip [text]="acyclicHelp" />
             @if (locked()) { <span class="lock"><app-icon name="lock" [size]="13" /> مقفل</span> }
             @if (symmetric()) { <span class="hint">{{ symmetricHelp }}</span> }
@@ -103,9 +100,7 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
 
         <fieldset class="pairs">
           <legend>الأزواج المسموحة بين الأنواع <app-help-tip [text]="pairsHelp" /></legend>
-          <label class="checkbox">
-            <input type="checkbox" [checked]="anyType()" (change)="anyType.set($any($event.target).checked)" /> أي نوع (بلا تقييد)
-          </label>
+          <mat-checkbox [checked]="anyType()" (change)="anyType.set($event.checked)">أي نوع (بلا تقييد)</mat-checkbox>
           @if (!anyType()) {
             <p class="muted">صفوف: النوع المصدر · أعمدة: النوع الهدف@if (symmetric()) { · الرابط متماثل فيُطابَق الزوج في الاتجاهين }.</p>
             <div class="mx-scroll" tabindex="0" role="region" aria-label="مصفوفة الأزواج المسموحة">
@@ -123,10 +118,8 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
                       <th scope="row" [style.--sw]="s.color"><span class="dot"></span>{{ s.name }}</th>
                       @for (t of types(); track t.id) {
                         <td [class.on]="has(s.id, t.id)">
-                          <label class="hit">
-                            <input type="checkbox" [checked]="has(s.id, t.id)" (change)="toggle(s.id, t.id, $any($event.target).checked)"
-                              [attr.aria-label]="'السماح بربط ' + s.name + ' بـ ' + t.name" />
-                          </label>
+                          <mat-checkbox class="hit" [checked]="has(s.id, t.id)" (change)="toggle(s.id, t.id, $event.checked)"
+                            [aria-label]="'السماح بربط ' + s.name + ' بـ ' + t.name" />
                         </td>
                       }
                     </tr>
@@ -154,8 +147,8 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
         }
       </form>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="rel-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : relation ? 'حفظ' : 'إنشاء نوع الرابط' }}</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="submit" form="rel-form" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : relation ? 'حفظ' : 'إنشاء نوع الرابط' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -207,6 +200,12 @@ export class RelationTypeDialog {
     if (this.relation || !this.submitted() || c.valid) return null;
     return c.hasError('required') ? 'المفتاح الداخلي مطلوب.' : 'مفتاح غير صالح: حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2–31).';
   });
+
+  protected readonly m = {
+    key: { isErrorState: () => !!this.keyError() },
+    name: { isErrorState: () => !!this.srv()['name'] || (this.form.controls.name.touched && this.form.controls.name.invalid) },
+    inverseName: { isErrorState: () => !!this.srv()['inverseName'] || (!this.symmetric() && this.form.controls.inverseName.touched && this.form.controls.inverseName.invalid) },
+  } satisfies Record<string, ErrorStateMatcher>;
 
   constructor() {
     this.syncSymmetric();

@@ -36,38 +36,28 @@
         </div>
       }
 
-      <div class="field">
-        <label for="username">اسم المستخدم</label>
-        <input #username id="username" class="input ltr" formControlName="username" autocomplete="username" dir="ltr" aria-required="true"
-          [attr.aria-invalid]="error() || usernameInvalid() ? 'true' : null"
-          [attr.aria-describedby]="describedBy(usernameInvalid(), 'username-err')" />
-        @if (usernameInvalid()) {
-          <span id="username-err" class="error-text" role="alert">اسم المستخدم مطلوب.</span>
-        }
-      </div>
+      <mat-form-field>
+        <mat-label>اسم المستخدم</mat-label>
+        <input #username matInput id="username" class="ltr" formControlName="username" autocomplete="username" dir="ltr" required />
+        <mat-error>اسم المستخدم مطلوب.</mat-error>
+      </mat-form-field>
 
-      <div class="field">
-        <label for="password">كلمة المرور</label>
-        <div class="pw">
-          <input id="password" class="input" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
-            autocomplete="current-password" dir="ltr" aria-required="true" (keydown)="onPasswordKey($event)" (keyup)="onPasswordKey($event)"
-            [attr.aria-invalid]="error() || passwordInvalid() ? 'true' : null"
-            [attr.aria-describedby]="describedBy(passwordInvalid(), 'password-err', capsLock() ? 'caps-warning' : '')" />
-          <button type="button" class="btn btn--ghost pw-toggle" (click)="showPassword.set(!showPassword())"
-            [attr.aria-pressed]="showPassword()" [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
-            {{ showPassword() ? 'إخفاء' : 'إظهار' }}
-          </button>
-        </div>
+      <mat-form-field>
+        <mat-label>كلمة المرور</mat-label>
+        <input matInput id="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+          autocomplete="current-password" dir="ltr" required (keydown)="onPasswordKey($event)" (keyup)="onPasswordKey($event)" />
+        <button type="button" mat-button matSuffix class="pw-toggle" (click)="showPassword.set(!showPassword())"
+          [attr.aria-pressed]="showPassword()" [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
+          {{ showPassword() ? 'إخفاء' : 'إظهار' }}
+        </button>
         @if (capsLock()) {
-          <span id="caps-warning" class="caps" role="status" aria-live="polite">تنبيه: مفتاح Caps Lock مفعّل</span>
+          <mat-hint class="caps" role="status" aria-live="polite">تنبيه: مفتاح Caps Lock مفعّل</mat-hint>
         }
-        @if (passwordInvalid()) {
-          <span id="password-err" class="error-text" role="alert">كلمة المرور مطلوبة.</span>
-        }
-      </div>
+        <mat-error>كلمة المرور مطلوبة.</mat-error>
+      </mat-form-field>
 
       <div class="forgot">
-        <button type="button" class="link" [attr.aria-expanded]="forgotOpen()" aria-controls="forgot-help" (click)="forgotOpen.set(!forgotOpen())">
+        <button type="button" mat-button class="link" [attr.aria-expanded]="forgotOpen()" aria-controls="forgot-help" (click)="forgotOpen.set(!forgotOpen())">
           نسيت كلمة المرور؟
         </button>
         @if (forgotOpen()) {
@@ -75,7 +65,7 @@
         }
       </div>
 
-      <button type="submit" class="btn btn--primary submit" [disabled]="submitting()" [attr.aria-busy]="submitting() ? 'true' : null">
+      <button type="submit" mat-flat-button class="submit" [disabled]="submitting()" [attr.aria-busy]="submitting() ? 'true' : null">
         {{ submitting() ? 'جارٍ الدخول…' : 'دخول' }}
       </button>
 
@@ -84,7 +74,7 @@
           <p class="muted">وضع العرض التجريبي — ادخل بأحد الأدوار:</p>
           <div class="demo-list">
             @for (a of demoAccounts; track a.username) {
-              <button type="button" class="btn btn--outline demo-btn" [disabled]="submitting()" (click)="useDemo(a)">{{ a.label }}</button>
+              <button type="button" mat-stroked-button class="demo-action" [disabled]="submitting()" (click)="useDemo(a)">{{ a.label }}</button>
             }
           </div>
         </div>

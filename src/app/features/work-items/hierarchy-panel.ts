@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { rxResource } from '@core/state/safe-resource';
 import { RouterLink } from '@angular/router';
 import { of } from 'rxjs';
@@ -20,7 +23,7 @@ const LIST_LIMIT = 100;
 /** Parent link, children list and "change parent" (FR-REL-01/02/09). Cycles are rejected by the server (AT-17). */
 @Component({
   selector: 'app-hierarchy-panel',
-  imports: [RouterLink, StatusBadge, TypeChip, ErrorState, Skeleton],
+  imports: [RouterLink, StatusBadge, TypeChip, ErrorState, Skeleton, MatButtonModule, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -33,7 +36,7 @@ const LIST_LIMIT = 100;
             <app-skeleton variant="lines" [count]="1" />
           } @else if (parent.error()) {
             <span class="error-text" role="alert">تعذّر تحميل العمل الأب.</span>
-            <button type="button" class="btn btn--ghost btn--sm" (click)="parent.reload()">إعادة المحاولة</button>
+            <button type="button" mat-button (click)="parent.reload()">إعادة المحاولة</button>
           } @else {
             <span class="muted">— لا يوجد —</span>
           }
@@ -41,17 +44,19 @@ const LIST_LIMIT = 100;
 
         @if (canEdit()) {
           <div class="row">
-            <label [attr.for]="uid + '-hp-parent'" class="muted">تغيير الأب</label>
-            <select [id]="uid + '-hp-parent'" class="select" (change)="selected.set(pick($event))">
-              <option value="" [selected]="!item().parentId">— بدون أب —</option>
-              @for (c of candidates(); track c.id) {
-                <option [value]="c.id" [selected]="c.id === item().parentId">{{ ltr(c.ref) }} — {{ c.title }}</option>
-              }
-              @if (siblings.isLoading()) {
-                <option disabled value="__loading">جارٍ تحميل الأعمال…</option>
-              }
-            </select>
-            <button type="button" class="btn btn--outline" [disabled]="busy() || !changed()" [attr.aria-busy]="busy()" (click)="save()">
+            <mat-form-field class="parent-pick">
+              <mat-label>تغيير الأب</mat-label>
+              <mat-select [id]="uid + '-hp-parent'" [value]="selected() ?? item().parentId ?? ''" (selectionChange)="selected.set($event.value)">
+                <mat-option value="">— بدون أب —</mat-option>
+                @for (c of candidates(); track c.id) {
+                  <mat-option [value]="c.id">{{ ltr(c.ref) }} — {{ c.title }}</mat-option>
+                }
+                @if (siblings.isLoading()) {
+                  <mat-option disabled value="__loading">جارٍ تحميل الأعمال…</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button type="button" mat-stroked-button [disabled]="busy() || !changed()" [attr.aria-busy]="busy()" (click)="save()">
               {{ busy() ? 'جارٍ الحفظ…' : 'حفظ' }}
             </button>
           </div>
@@ -93,7 +98,7 @@ const LIST_LIMIT = 100;
     .sub { margin: 0; font-size: var(--fs-md); }
     .hint { margin: 0; font-size: var(--fs-sm); }
     a { overflow-wrap: anywhere; min-inline-size: 0; }
-    .row .select { min-inline-size: 0; max-inline-size: 100%; flex: 1 1 200px; }
+    .parent-pick { min-inline-size: 0; max-inline-size: 100%; flex: 1 1 200px; }
     @media (max-width: 768px) { .row .spacer { display: none; } }
     @media (pointer: coarse), (max-width: 768px) { a { display: inline-flex; align-items: center; min-block-size: 44px; } }
   `,
@@ -149,10 +154,6 @@ export class HierarchyPanel {
     const value = this.selected();
     return value !== null && value !== (this.item().parentId ?? '');
   });
-
-  protected pick(event: Event): string {
-    return (event.target as HTMLSelectElement).value;
-  }
 
   protected save(): void {
     const parentId = this.selected() || null;

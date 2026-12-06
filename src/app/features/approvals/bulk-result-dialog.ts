@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { BulkSummary, bulkHeadline } from './approval-logic';
@@ -12,7 +13,7 @@ export interface BulkResultData {
 /** Per-item outcome of a bulk approval: rejected items explain why. */
 @Component({
   selector: 'app-bulk-result-dialog',
-  imports: [DialogShell],
+  imports: [DialogShell, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="نتيجة الموافقة الجماعية" [subtitle]="headline">
@@ -39,7 +40,7 @@ export interface BulkResultData {
       <p class="muted note">الرفض والإرجاع غير متاحين جماعيًا لأن التعليق إلزامي لكل طلب؛ افتح الطلب لاتخاذ هذا القرار.</p>
       </div>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--primary" (click)="ref.close()">إغلاق</button>
+        <button type="button" mat-flat-button (click)="ref.close()">إغلاق</button>
       </ng-container>
     </app-dialog-shell>
   `,

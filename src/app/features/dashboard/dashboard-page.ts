@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -22,6 +29,7 @@ import { HelpTip } from '@shared/ui/help-tip/help-tip';
 import { KpiCard } from '@shared/ui/kpi-card/kpi-card';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { AuditFormatter, subjectLink } from '@shared/util/audit-format';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { orgToday } from '@shared/util/org-date';
 import {
   DASHBOARD_PERIOD_LABELS, DEFAULT_DASHBOARD_FILTERS, DashboardFilters, dashboardFiltersFromQuery, dashboardFiltersToQuery, DashboardPeriod, toDashboardFilter,
@@ -45,7 +53,8 @@ const PERIOD_HELP =
 @Component({
   selector: 'app-dashboard-page',
   imports: [
-    FormsModule, RouterLink, KpiCard, EmptyState, ErrorState, HelpTip, Skeleton, Avatar,
+    FormsModule, RouterLink, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, MatSelectModule,
+ KpiCard, EmptyState, ErrorState, HelpTip, Skeleton, Avatar,
     StatusBadge, TypeChip, PriorityBadge, ApprovalStatusBadge, AppDatePipe, RelativeTimePipe, UserNamePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,6 +83,10 @@ export class DashboardPage {
 
   protected readonly filters = signal<DashboardFilters>(dashboardFiltersFromQuery((k) => this.route.snapshot.queryParamMap.get(k)));
   protected readonly projectId = computed(() => this.filters().projectId);
+  /** The custom-period bounds as Dates for the pickers; the filters keep ISO strings. */
+  protected readonly fromDate = computed(() => isoToDate(this.filters().from));
+  protected readonly toDate = computed(() => isoToDate(this.filters().to));
+  protected readonly iso = (d: Date | null): string => dateToIso(d) ?? '';
 
   private readonly apiFilter = computed(() => toDashboardFilter(this.filters(), orgToday(this.settings.value().timeZone)));
 

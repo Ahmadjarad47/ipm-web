@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { MemberWarning } from '@domain/projects/project.models';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
@@ -12,7 +13,7 @@ export interface MemberWarningsData {
 /** Open work still assigned to removed members : data is kept, the caller must re-assign it. */
 @Component({
   selector: 'app-member-warnings-dialog',
-  imports: [DialogShell, RouterLink],
+  imports: [MatButtonModule, DialogShell, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="أعمال مفتوحة لأعضاء أُزيلوا" subtitle="أُزيل الأعضاء، لكن الأعمال التالية ما زالت مُسندة إليهم. أعد إسنادها لتفادي بقائها بلا متابعة.">
@@ -32,7 +33,7 @@ export interface MemberWarningsData {
         }
       </ul>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--primary" (click)="ref.close()">حسنًا</button>
+        <button type="button" mat-flat-button (click)="ref.close()">حسنًا</button>
       </ng-container>
     </app-dialog-shell>
   `,

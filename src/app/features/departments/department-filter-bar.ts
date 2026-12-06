@@ -1,4 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { STATUS_CATEGORIES, STATUS_CATEGORY_LABELS } from '@domain/workflow/workflow.models';
 import { Icon } from '@shared/ui/icon/icon';
 import {
@@ -24,7 +29,7 @@ function withChosen(
 /** Project, employee, status category and period: shared by the dashboard and the archive. */
 @Component({
   selector: 'app-department-filter-bar',
-  imports: [Icon],
+  imports: [Icon, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form
@@ -32,88 +37,86 @@ function withChosen(
       aria-label="مرشحات أعمال القسم"
       (submit)="$event.preventDefault()"
     >
-      <div class="field">
-        <label for="df-project">المشروع</label>
-        <select
+      <mat-form-field>
+        <mat-label>المشروع</mat-label>
+        <mat-select
           id="df-project"
-          class="select"
+          [value]="filters().projectId"
           [attr.aria-busy]="options.projectsLoading()"
-          (change)="changed.emit({ projectId: value($event) })"
+          (selectionChange)="changed.emit({ projectId: $event.value })"
         >
-          <option value="" [selected]="!filters().projectId">
+          <mat-option value="">
             {{ options.projectsLoading() ? 'جارٍ تحميل المشاريع…' : 'كل المشاريع المتاحة لي' }}
-          </option>
+          </mat-option>
           @for (p of projects(); track p.id) {
-            <option [value]="p.id" [selected]="p.id === filters().projectId">{{ p.label }}</option>
+            <mat-option [value]="p.id">{{ p.label }}</mat-option>
           }
-        </select>
-      </div>
-      <div class="field">
-        <label for="df-user">الموظف</label>
-        <select
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>الموظف</mat-label>
+        <mat-select
           id="df-user"
-          class="select"
+          [value]="filters().assigneeId"
           [attr.aria-busy]="options.employeesLoading()"
-          (change)="changed.emit({ assigneeId: value($event) })"
+          (selectionChange)="changed.emit({ assigneeId: $event.value })"
         >
-          <option value="" [selected]="!filters().assigneeId">
+          <mat-option value="">
             {{ options.employeesLoading() ? 'جارٍ تحميل الموظفين…' : 'كل الموظفين' }}
-          </option>
+          </mat-option>
           @for (u of employees(); track u.id) {
-            <option [value]="u.id" [selected]="u.id === filters().assigneeId">{{ u.label }}</option>
+            <mat-option [value]="u.id">{{ u.label }}</mat-option>
           }
-        </select>
-      </div>
-      <div class="field">
-        <label for="df-category">فئة الحالة</label>
-        <select id="df-category" class="select" (change)="onCategory($event)">
-          <option value="" [selected]="!filters().category">كل الفئات</option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>فئة الحالة</mat-label>
+        <mat-select id="df-category" [value]="filters().category" (selectionChange)="onCategory($event.value)">
+          <mat-option value="">كل الفئات</mat-option>
           @for (c of categories; track c.key) {
-            <option [value]="c.key" [selected]="c.key === filters().category">{{ c.label }}</option>
+            <mat-option [value]="c.key">{{ c.label }}</mat-option>
           }
-        </select>
-      </div>
-      <div class="field">
-        <label for="df-period">الفترة</label>
-        <select id="df-period" class="select" (change)="onPeriod($event)">
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>الفترة</mat-label>
+        <mat-select id="df-period" [value]="filters().period" (selectionChange)="onPeriod($event.value)">
           @for (p of periods; track p.key) {
-            <option [value]="p.key" [selected]="p.key === filters().period">{{ p.label }}</option>
+            <mat-option [value]="p.key">{{ p.label }}</mat-option>
           }
-        </select>
-      </div>
+        </mat-select>
+      </mat-form-field>
       @if (filters().period === 'custom') {
-        <div class="field">
-          <label for="df-from">من</label>
-          <input
-            id="df-from"
-            type="date"
-            class="input"
-            dir="ltr"
-            [value]="filters().from"
-            [attr.max]="filters().to || null"
-            [attr.aria-invalid]="invalidRange() ? 'true' : null"
-            [attr.aria-describedby]="invalidRange() ? 'df-range-err' : null"
-            (change)="changed.emit({ from: value($event) })"
-          />
-        </div>
-        <div class="field">
-          <label for="df-to">إلى</label>
-          <input
-            id="df-to"
-            type="date"
-            class="input"
-            dir="ltr"
-            [value]="filters().to"
-            [attr.min]="filters().from || null"
-            [attr.aria-invalid]="invalidRange() ? 'true' : null"
-            [attr.aria-describedby]="invalidRange() ? 'df-range-err' : null"
-            (change)="changed.emit({ to: value($event) })"
-          />
-        </div>
+        <mat-form-field>
+          <mat-label>من — إلى</mat-label>
+          <mat-date-range-input [rangePicker]="rangePicker" [attr.aria-describedby]="invalidRange() ? 'df-range-err' : null">
+            <input
+              matStartDate
+              id="df-from"
+              dir="ltr"
+              placeholder="من"
+              [value]="fromDate()"
+              [attr.aria-invalid]="invalidRange() ? 'true' : null"
+              (dateChange)="changed.emit({ from: iso($event.value) })"
+            />
+            <input
+              matEndDate
+              id="df-to"
+              dir="ltr"
+              placeholder="إلى"
+              [value]="toDate()"
+              [attr.aria-invalid]="invalidRange() ? 'true' : null"
+              (dateChange)="changed.emit({ to: iso($event.value) })"
+            />
+          </mat-date-range-input>
+          <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
+          <mat-date-range-picker #rangePicker />
+        </mat-form-field>
       }
       <button
         type="button"
-        class="btn btn--ghost btn--sm reset"
+        mat-button
+        class="reset"
         [disabled]="!filtersActive()"
         (click)="reset.emit()"
       >
@@ -127,7 +130,7 @@ function withChosen(
       @if (options.employeesError()) {
         <p class="row full" role="alert">
           <span class="error-text">تعذّر تحميل قائمة الموظفين.</span>
-          <button type="button" class="btn btn--ghost btn--sm" (click)="options.reloadEmployees()">
+          <button type="button" mat-button (click)="options.reloadEmployees()">
             <app-icon name="refresh" [size]="15" /> إعادة المحاولة
           </button>
         </p>
@@ -135,7 +138,7 @@ function withChosen(
       @if (options.projectsError()) {
         <p class="row full" role="alert">
           <span class="error-text">تعذّر تحميل قائمة المشاريع.</span>
-          <button type="button" class="btn btn--ghost btn--sm" (click)="options.reloadProjects()">
+          <button type="button" mat-button (click)="options.reloadProjects()">
             <app-icon name="refresh" [size]="15" /> إعادة المحاولة
           </button>
         </p>
@@ -150,15 +153,15 @@ function withChosen(
       gap: var(--s-4);
       margin-block-end: var(--s-4);
     }
-    .field {
-      min-inline-size: 150px;
+    mat-form-field {
+      min-inline-size: 170px;
     }
     .full {
       flex-basis: 100%;
       margin: 0;
     }
     @media (max-width: 639px) {
-      .field,
+      mat-form-field,
       .reset {
         flex: 1 1 100%;
         min-inline-size: 0;
@@ -190,17 +193,18 @@ export class DepartmentFilterBar {
   protected readonly invalidRange = computed(() => isInvalidRange(this.filters()));
   protected readonly filtersActive = computed(() => hasWorkFilters(this.filters()));
 
-  protected value(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+  protected readonly fromDate = computed(() => isoToDate(this.filters().from));
+  protected readonly toDate = computed(() => isoToDate(this.filters().to));
+
+  protected iso(date: Date | null): string {
+    return dateToIso(date) ?? '';
   }
 
-  protected onCategory(event: Event): void {
-    const value = this.value(event);
+  protected onCategory(value: string): void {
     this.changed.emit({ category: STATUS_CATEGORIES.find((c) => c === value) ?? '' });
   }
 
-  protected onPeriod(event: Event): void {
-    const value = this.value(event);
+  protected onPeriod(value: string): void {
     this.changed.emit({ period: this.periods.find((p) => p.key === value)?.key ?? 'all' });
   }
 }

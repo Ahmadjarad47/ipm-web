@@ -2,6 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { rxResource } from '@core/state/safe-resource';
@@ -31,6 +37,11 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
   selector: 'app-user-dialog',
   imports: [
     ReactiveFormsModule,
+    MatButtonModule,
+    MatCheckbox,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
     DialogShell,
     Avatar,
     ActiveToggle,
@@ -69,32 +80,32 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
         }
 
         <form id="ud-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
-          <div class="field">
-            <label for="ud-name">الاسم <span class="req" aria-hidden="true">*</span></label>
-            <input id="ud-name" class="input" formControlName="name" aria-required="true" [attr.aria-invalid]="bad('name') ? 'true' : null" [attr.aria-describedby]="bad('name') ? 'ud-name-err' : null" />
-            @if (bad('name')) { <span id="ud-name-err" class="error-text" role="alert">{{ serverErrors()['name'] ?? 'الاسم مطلوب.' }}</span> }
-          </div>
-          <div class="field">
-            <label for="ud-email">البريد الإلكتروني <span class="req" aria-hidden="true">*</span></label>
-            <input id="ud-email" class="input ltr" type="email" formControlName="email" aria-required="true" [attr.aria-invalid]="bad('email') ? 'true' : null" [attr.aria-describedby]="bad('email') ? 'ud-email-err' : null" />
-            @if (bad('email')) { <span id="ud-email-err" class="error-text" role="alert">{{ serverErrors()['email'] ?? 'أدخل بريدًا إلكترونيًا صحيحًا.' }}</span> }
-          </div>
-          <div class="field">
-            <label for="ud-title">المسمى الوظيفي</label>
-            <input id="ud-title" class="input" formControlName="title" [attr.aria-invalid]="bad('title') ? 'true' : null" [attr.aria-describedby]="bad('title') ? 'ud-title-err' : null" />
-            @if (bad('title')) { <span id="ud-title-err" class="error-text" role="alert">{{ serverErrors()['title'] ?? 'الحد الأقصى 100 حرف.' }}</span> }
-          </div>
-          <div class="field">
-            <label for="ud-manager">المدير المباشر</label>
-            <select id="ud-manager" class="select" formControlName="managerId">
-              <option value="">بدون مدير</option>
+          <mat-form-field>
+            <mat-label>الاسم</mat-label>
+            <input id="ud-name" matInput formControlName="name" required [errorStateMatcher]="matchers.name" />
+            <mat-error>{{ serverErrors()['name'] ?? 'الاسم مطلوب.' }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>البريد الإلكتروني</mat-label>
+            <input id="ud-email" matInput class="ltr" type="email" formControlName="email" required [errorStateMatcher]="matchers.email" />
+            <mat-error>{{ serverErrors()['email'] ?? 'أدخل بريدًا إلكترونيًا صحيحًا.' }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>المسمى الوظيفي</mat-label>
+            <input id="ud-title" matInput formControlName="title" [errorStateMatcher]="matchers.title" />
+            <mat-error>{{ serverErrors()['title'] ?? 'الحد الأقصى 100 حرف.' }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>المدير المباشر</mat-label>
+            <mat-select id="ud-manager" formControlName="managerId" [errorStateMatcher]="matchers.managerId">
+              <mat-option value="">بدون مدير</mat-option>
               @for (m of managers(); track m.id) {
-                <option [value]="m.id">{{ m.name }}</option>
+                <mat-option [value]="m.id">{{ m.name }}</mat-option>
               }
-            </select>
-            <span class="hint">يُستخدم لتحديد «المدير المباشر» في مسارات الموافقة.</span>
-            @if (serverErrors()['managerId']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
-          </div>
+            </mat-select>
+            <mat-hint>يُستخدم لتحديد «المدير المباشر» في مسارات الموافقة.</mat-hint>
+            <mat-error>{{ serverErrors()['managerId'] }}</mat-error>
+          </mat-form-field>
           <div>
             <app-department-field fieldId="ud-department" [control]="form.controls.departmentId" [current]="user.departmentId"
               [required]="!!user.departmentId" [error]="departmentError()" />
@@ -110,7 +121,7 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
           <app-admin-notice tone="warning">
             الحساب مقفل مؤقتًا بسبب محاولات دخول فاشلة متكررة.
             @if (canAssign()) {
-              <button type="button" class="btn btn--outline" [disabled]="unlocking()" [attr.aria-busy]="unlocking() ? 'true' : null" (click)="unlock()">
+              <button type="button" mat-stroked-button [disabled]="unlocking()" [attr.aria-busy]="unlocking() ? 'true' : null" (click)="unlock()">
                 <app-icon name="lock" [size]="16" /> {{ unlocking() ? 'جارٍ الفك…' : 'فك القفل الآن' }}
               </button>
             }
@@ -128,10 +139,9 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
         <fieldset class="roles">
           <legend>أدوار النظام</legend>
           @for (r of systemRoles(); track r.id) {
-            <label class="checkbox">
-              <input type="checkbox" [checked]="roleIds().includes(r.id)" [disabled]="locked()" (change)="toggleRole(r.id, $any($event.target).checked)" />
+            <mat-checkbox [checked]="roleIds().includes(r.id)" [disabled]="locked()" (change)="toggleRole(r.id, $event.checked)">
               {{ r.name }} <span class="ltr muted">{{ r.key }}</span>
-            </label>
+            </mat-checkbox>
           } @empty {
             <span class="muted">لا توجد أدوار نظام.</span>
           }
@@ -176,15 +186,16 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
               <app-admin-notice tone="warning">تم تعيين كلمة المرور وإنهاء جميع جلسات هذا المستخدم. أرسلها له عبر قناة آمنة.</app-admin-notice>
             } @else {
               <div class="link-box">
-                <div class="pw">
-                  <input id="ud-temp-pw" class="input ltr" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" aria-label="كلمة المرور المؤقتة" placeholder="كلمة المرور المؤقتة"
-                    [value]="newPassword()" [attr.aria-invalid]="passwordError() || resetError() ? 'true' : null" [attr.aria-describedby]="tempPasswordDescribedBy()"
+                <mat-form-field class="pw" subscriptSizing="dynamic">
+                  <mat-label>كلمة المرور المؤقتة</mat-label>
+                  <input id="ud-temp-pw" matInput class="ltr" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password"
+                    [value]="newPassword()" [errorStateMatcher]="matchers.tempPassword" [attr.aria-describedby]="tempPasswordDescribedBy()"
                     (input)="newPassword.set($any($event.target).value)" (blur)="passwordTouched.set(true)" />
-                  <button type="button" class="btn btn--ghost btn--sm pw__toggle" [attr.aria-pressed]="showPassword()" (click)="showPassword.set(!showPassword())">
+                  <button type="button" mat-button matSuffix [attr.aria-pressed]="showPassword()" (click)="showPassword.set(!showPassword())">
                     {{ showPassword() ? 'إخفاء' : 'إظهار' }}
                   </button>
-                </div>
-                <button type="button" class="btn btn--outline" [disabled]="resetting()" [attr.aria-busy]="resetting() ? 'true' : null" (click)="reset()">
+                </mat-form-field>
+                <button type="button" mat-stroked-button [disabled]="resetting()" [attr.aria-busy]="resetting() ? 'true' : null" (click)="reset()">
                   <app-icon name="lock" [size]="16" /> {{ resetting() ? 'جارٍ التعيين…' : 'تعيين كلمة المرور' }}
                 </button>
               </div>
@@ -196,8 +207,8 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
         }
       </div>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إغلاق</button>
-        <button type="submit" form="ud-form" class="btn btn--primary" [disabled]="!canAssign() || saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ' }}</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إغلاق</button>
+        <button type="submit" form="ud-form" mat-flat-button [disabled]="!canAssign() || saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -213,9 +224,8 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
     h3 { font-size: var(--fs-md); }
     .transfer app-admin-notice { margin-block-start: var(--s-2); }
     .link-box { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-    .pw { position: relative; flex: 1; min-width: min(100%, 220px); }
-    .pw .input { padding-inline-end: 64px; }
-    .pw__toggle { position: absolute; inset-block: 4px; inset-inline-end: 4px; height: auto; }
+    .pw { flex: 1; min-width: min(100%, 220px); }
+    mat-form-field { width: 100%; }
   `,
 })
 export class UserDialog {
@@ -311,6 +321,15 @@ export class UserDialog {
     if (memberOf) parts.push(`عضو في ${memberOf} مشروع`);
     return `هذا المستخدم ${parts.join(' و')}. التعطيل يُنهي جلساته فورًا، وتبقى الأعمال المفتوحة المكلَّف بها كما هي ويجب إعادة تكليفها. أعد تعيين مالك المشروع قبل التعطيل.`;
   });
+
+  /** Field error state follows the form or a server message. */
+  protected readonly matchers = {
+    name: { isErrorState: () => this.bad('name') },
+    email: { isErrorState: () => this.bad('email') },
+    title: { isErrorState: () => this.bad('title') },
+    managerId: { isErrorState: () => !!this.serverErrors()['managerId'] },
+    tempPassword: { isErrorState: () => !!this.passwordError() || !!this.resetError() },
+  } satisfies Record<string, ErrorStateMatcher>;
 
   protected bad(key: 'name' | 'email' | 'title'): boolean {
     const c = this.form.controls[key];

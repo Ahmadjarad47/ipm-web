@@ -1,6 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { map, startWith } from 'rxjs';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
@@ -36,7 +45,7 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
 /** Organisation settings (`settings.manage`); every change is audited (NFR-13). */
 @Component({
   selector: 'app-settings-page',
-  imports: [ReactiveFormsModule, PageHeader, AdminNotice, Icon, Skeleton, ErrorState, HelpTip],
+  imports: [MatButtonModule, MatCard, MatCardContent, MatCheckbox, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggle, ReactiveFormsModule, PageHeader, AdminNotice, Icon, Skeleton, ErrorState, HelpTip],
   host: { '(window:beforeunload)': 'onUnload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './settings-page.scss',
@@ -46,105 +55,90 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
     @if (store.loading() && !store.current()) {
       <app-skeleton variant="detail" [count]="5" />
     } @else if (!store.current()) {
-      <section class="card"><app-error-state title="تعذّر تحميل الإعدادات" (retry)="store.reload()" /></section>
+      <mat-card appearance="outlined"><app-error-state title="تعذّر تحميل الإعدادات" (retry)="store.reload()" /></mat-card>
     } @else {
       <form class="stack" [formGroup]="form" (ngSubmit)="save()" aria-label="إعدادات النظام">
-        <section class="card" aria-labelledby="g-session">
-          <div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="g-session">
+          <mat-card-content class="stack">
             <div><h2 id="g-session">الجلسات</h2><p class="muted">مدة بقاء الجلسة قبل طلب تسجيل الدخول من جديد.</p></div>
-            <div class="field narrow">
-              <label for="s-session">مدة الجلسة (ساعات)</label>
-              <input id="s-session" class="input ltr" type="number" min="1" max="24" formControlName="sessionHours" [attr.aria-invalid]="invalid('sessionHours')" />
-              <span class="hint">من 1 إلى 24 ساعة. تُطبَّق على الجلسات الجديدة.</span>
-              @if (invalid('sessionHours')) { <span class="error-text" role="alert">{{ errorOf('sessionHours', 'القيمة بين 1 و 24.') }}</span> }
-            </div>
-          </div>
-        </section>
+            <mat-form-field class="narrow">
+              <mat-label>مدة الجلسة (ساعات)</mat-label>
+              <input id="s-session" matInput class="ltr" type="number" min="1" max="24" formControlName="sessionHours" [errorStateMatcher]="m.sessionHours" />
+              <mat-hint>من 1 إلى 24 ساعة. تُطبَّق على الجلسات الجديدة.</mat-hint>
+              <mat-error>{{ errorOf('sessionHours', 'القيمة بين 1 و 24.') }}</mat-error>
+            </mat-form-field>
+          </mat-card-content>
+        </mat-card>
 
-        <section class="card" aria-labelledby="g-collab">
-          <div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="g-collab">
+          <mat-card-content class="stack">
             <div><h2 id="g-collab">التعاون</h2><p class="muted">قواعد التعليقات والنقاش.</p></div>
-            <div class="field narrow">
-              <label for="s-comment">مهلة تعديل التعليق (ساعات)</label>
-              <input id="s-comment" class="input ltr" type="number" min="0" max="168" formControlName="commentEditHours" [attr.aria-invalid]="invalid('commentEditHours')" />
-              <span class="hint">من 0 إلى 168 ساعة؛ 0 يعني منع التعديل بعد النشر.</span>
-              @if (invalid('commentEditHours')) { <span class="error-text" role="alert">{{ errorOf('commentEditHours', 'القيمة بين 0 و 168.') }}</span> }
-            </div>
-          </div>
-        </section>
+            <mat-form-field class="narrow">
+              <mat-label>مهلة تعديل التعليق (ساعات)</mat-label>
+              <input id="s-comment" matInput class="ltr" type="number" min="0" max="168" formControlName="commentEditHours" [errorStateMatcher]="m.commentEditHours" />
+              <mat-hint>من 0 إلى 168 ساعة؛ 0 يعني منع التعديل بعد النشر.</mat-hint>
+              <mat-error>{{ errorOf('commentEditHours', 'القيمة بين 0 و 168.') }}</mat-error>
+            </mat-form-field>
+          </mat-card-content>
+        </mat-card>
 
-        <section class="card" aria-labelledby="g-att">
-          <div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="g-att">
+          <mat-card-content class="stack">
             <div><h2 id="g-att">المرفقات</h2><p class="muted">الحد الأقصى للحجم والامتدادات المسموحة.</p></div>
-            <div class="field narrow">
-              <label for="s-mb">الحجم الأقصى للملف (ميغابايت)</label>
-              <input id="s-mb" class="input ltr" type="number" min="1" max="100" formControlName="attachmentMaxMb" [attr.aria-invalid]="invalid('attachmentMaxMb')" />
-              <span class="hint">من 1 إلى 100.</span>
-              @if (invalid('attachmentMaxMb')) { <span class="error-text" role="alert">{{ errorOf('attachmentMaxMb', 'القيمة بين 1 و 100.') }}</span> }
-            </div>
-            <div class="field">
-              <label for="s-ext">الامتدادات المسموحة</label>
-              <ul class="chips" aria-label="الامتدادات المسموحة">
+            <mat-form-field class="narrow">
+              <mat-label>الحجم الأقصى للملف (ميغابايت)</mat-label>
+              <input id="s-mb" matInput class="ltr" type="number" min="1" max="100" formControlName="attachmentMaxMb" [errorStateMatcher]="m.attachmentMaxMb" />
+              <mat-hint>من 1 إلى 100.</mat-hint>
+              <mat-error>{{ errorOf('attachmentMaxMb', 'القيمة بين 1 و 100.') }}</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>الامتدادات المسموحة</mat-label>
+              <mat-chip-grid #extGrid aria-label="الامتدادات المسموحة" [errorStateMatcher]="m.extensions">
                 @for (ext of extensions(); track ext) {
-                  <li class="chip">
+                  <mat-chip-row (removed)="removeExtension(ext)">
                     <span class="ltr">{{ ext }}</span>
-                    <button type="button" class="chip-x" (click)="removeExtension(ext)" [attr.aria-label]="'إزالة الامتداد ' + ext"><app-icon name="close" [size]="12" /></button>
-                  </li>
-                } @empty {
-                  <li class="muted">لا توجد امتدادات.</li>
+                    <button type="button" matChipRemove [attr.aria-label]="'إزالة الامتداد ' + ext"><app-icon name="close" [size]="12" /></button>
+                  </mat-chip-row>
                 }
-              </ul>
-              <div class="add-row">
-                <input id="s-ext" class="input ltr" [value]="extDraft()" placeholder="مثال: pdf" autocomplete="off" aria-describedby="s-ext-hint"
-                  (input)="extDraft.set($any($event.target).value)" (keydown.enter)="$event.preventDefault(); addExtension()" />
-                <button type="button" class="btn btn--outline" (click)="addExtension()"><app-icon name="plus" [size]="14" /> إضافة</button>
-              </div>
-              <span id="s-ext-hint" class="hint">أحرف إنجليزية صغيرة وأرقام بدون نقطة. الامتدادات التنفيذية محظورة دائمًا.</span>
-              @if (extError()) { <span class="error-text" role="alert">{{ extError() }}</span> }
-              @if (serverErrors()['attachmentExtensions']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
-            </div>
-          </div>
-        </section>
+              </mat-chip-grid>
+              <input id="s-ext" class="ltr" placeholder="مثال: pdf" autocomplete="off" [matChipInputFor]="extGrid" [matChipInputAddOnBlur]="false"
+                [value]="extDraft()" (input)="extDraft.set($any($event.target).value)" (matChipInputTokenEnd)="addExtension()" />
+              <button type="button" mat-stroked-button matSuffix (click)="addExtension()"><app-icon name="plus" [size]="14" /> إضافة</button>
+              <mat-hint>أحرف إنجليزية صغيرة وأرقام بدون نقطة. الامتدادات التنفيذية محظورة دائمًا.</mat-hint>
+              <mat-error>{{ extError() || serverErrors()['attachmentExtensions'] }}</mat-error>
+            </mat-form-field>
+          </mat-card-content>
+        </mat-card>
 
-        <section class="card" aria-labelledby="g-pol">
-          <div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="g-pol">
+          <mat-card-content class="stack">
             <div><h2 id="g-pol">السياسات</h2><p class="muted">قواعد الوصول والعلاقات والموافقات.</p></div>
-            <label class="opt">
-              <input type="checkbox" formControlName="allowCrossProjectRelations" />
-              <span><strong>السماح بعلاقات بين المشاريع</strong><span class="hint">يتيح ربط أعمال من مشاريع مختلفة. الافتراضي: معطّل.</span></span>
-            </label>
-            <label class="opt">
-              <input type="checkbox" formControlName="projectsPrivateByDefault" />
-              <span><strong>المشاريع الجديدة خاصة افتراضيًا</strong><span class="hint">لا يراها إلا أعضاؤها حتى يُغيَّر ذلك صراحةً.</span></span>
-            </label>
-            <label class="opt">
-              <input type="checkbox" formControlName="allowSelfApproval" />
-              <span><strong>السماح بالموافقة الذاتية</strong><span class="hint">استثناء من منع الموافقة على طلبك.</span></span>
-            </label>
+            <mat-slide-toggle formControlName="allowCrossProjectRelations"><span class="opt"><strong>السماح بعلاقات بين المشاريع</strong><span class="hint">يتيح ربط أعمال من مشاريع مختلفة. الافتراضي: معطّل.</span></span></mat-slide-toggle>
+            <mat-slide-toggle formControlName="projectsPrivateByDefault"><span class="opt"><strong>المشاريع الجديدة خاصة افتراضيًا</strong><span class="hint">لا يراها إلا أعضاؤها حتى يُغيَّر ذلك صراحةً.</span></span></mat-slide-toggle>
+            <mat-slide-toggle formControlName="allowSelfApproval"><span class="opt"><strong>السماح بالموافقة الذاتية</strong><span class="hint">استثناء من منع الموافقة على طلبك.</span></span></mat-slide-toggle>
             @if (form.controls.allowSelfApproval.value) {
               <app-admin-notice tone="warning">تحذير: تفعيل الموافقة الذاتية يُضعف الفصل بين مقدِّم الطلب ومعتمِده. هذا استثناء يُسجَّل في سجل التدقيق، ولا يُنصح به إلا للضرورة.</app-admin-notice>
             }
-          </div>
-        </section>
+          </mat-card-content>
+        </mat-card>
 
-        <section class="card" aria-labelledby="g-prog">
-          <div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="g-prog">
+          <mat-card-content class="stack">
             <div><h2 id="g-prog">احتساب التقدم</h2><p class="muted">أنواع الأعمال التي يُحتسب منها تقدم المشروع.</p></div>
             <fieldset class="types">
               <legend>الأنواع المحتسبة <app-help-tip [text]="progressHelp" /></legend>
               <div class="chk-list">
                 @for (t of types(); track t.id) {
-                  <label class="checkbox">
-                    <input type="checkbox" [checked]="includedTypeIds().includes(t.id)" (change)="toggleType(t.id, $any($event.target).checked)" />
+                  <mat-checkbox [checked]="includedTypeIds().includes(t.id)" (change)="toggleType(t.id, $event.checked)">
                     {{ t.name }}@if (!t.active) { <span class="muted"> (معطّل)</span> }
-                  </label>
+                  </mat-checkbox>
                 } @empty {
                   <span class="muted">لا توجد أنواع.</span>
                 }
               </div>
               <span class="hint">{{ includedTypeIds().length ? 'يُحتسب التقدم من الأنواع المحددة فقط.' : 'لم تُحدَّد أنواع: تُحتسب كل الأنواع (الافتراضي).' }}</span>
               @if (includedTypeIds().length) {
-                <button type="button" class="btn btn--ghost btn--sm clear" (click)="includedTypeIds.set([])">احتساب كل الأنواع</button>
+                <button type="button" mat-button class="clear" (click)="includedTypeIds.set([])">احتساب كل الأنواع</button>
               }
               @if (serverErrors()['progressIncludedTypeIds']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
             </fieldset>
@@ -153,35 +147,35 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
               <span>{{ example().formula }}</span>
               <span class="hl">{{ example().example }}</span>
             </div>
-          </div>
-        </section>
+          </mat-card-content>
+        </mat-card>
 
-        <section class="card" aria-labelledby="g-ops">
-          <div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="g-ops">
+          <mat-card-content class="stack">
             <div><h2 id="g-ops">التشغيل</h2><p class="muted">المنطقة الزمنية ومدة الاحتفاظ بسجل التدقيق.</p></div>
-            <div class="field narrow">
-              <label for="s-tz">المنطقة الزمنية <app-help-tip [text]="timeZoneHint" /></label>
-              <select id="s-tz" class="select" formControlName="timeZone">
-                @for (z of zones(); track z.id) { <option [value]="z.id">{{ z.label }}</option> }
-              </select>
-              <span class="hint">{{ timeZoneHint }}</span>
-              @if (serverErrors()['timeZone']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
-            </div>
-            <div class="field narrow">
-              <label for="s-ret">الاحتفاظ بسجل التدقيق (أيام)</label>
-              <input id="s-ret" class="input ltr" type="number" min="365" formControlName="auditRetentionDays" [attr.aria-invalid]="invalid('auditRetentionDays')" />
-              <span class="hint">365 يومًا كحد أدنى @if (retentionYears(); as y) { — يعادل نحو {{ y }} سنة }.</span>
-              @if (invalid('auditRetentionDays')) { <span class="error-text" role="alert">{{ errorOf('auditRetentionDays', 'لا تقل المدة عن 365 يومًا.') }}</span> }
-            </div>
-          </div>
-        </section>
+            <mat-form-field class="narrow">
+              <mat-label>المنطقة الزمنية</mat-label>
+              <mat-select id="s-tz" formControlName="timeZone" [errorStateMatcher]="m.timeZone">
+                @for (z of zones(); track z.id) { <mat-option [value]="z.id">{{ z.label }}</mat-option> }
+              </mat-select>
+              <mat-hint>{{ timeZoneHint }}</mat-hint>
+              <mat-error>{{ serverErrors()['timeZone'] }}</mat-error>
+            </mat-form-field>
+            <mat-form-field class="narrow">
+              <mat-label>الاحتفاظ بسجل التدقيق (أيام)</mat-label>
+              <input id="s-ret" matInput class="ltr" type="number" min="365" formControlName="auditRetentionDays" [errorStateMatcher]="m.auditRetentionDays" />
+              <mat-hint>365 يومًا كحد أدنى @if (retentionYears(); as y) { — يعادل نحو {{ y }} سنة }.</mat-hint>
+              <mat-error>{{ errorOf('auditRetentionDays', 'لا تقل المدة عن 365 يومًا.') }}</mat-error>
+            </mat-form-field>
+          </mat-card-content>
+        </mat-card>
 
         @if (dirty()) {
           <div class="savebar" role="region" aria-label="حفظ التغييرات">
             <span class="muted">لديك تغييرات غير محفوظة. ستُسجَّل في سجل التدقيق.</span>
             <span class="spacer"></span>
-            <button type="button" class="btn btn--outline" [disabled]="saving()" (click)="reset()">تراجع</button>
-            <button type="submit" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ التغييرات' }}</button>
+            <button type="button" mat-stroked-button [disabled]="saving()" (click)="reset()">تراجع</button>
+            <button type="submit" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ التغييرات' }}</button>
           </div>
         }
       </form>
@@ -265,6 +259,16 @@ export class SettingsPage implements HasUnsavedChanges {
   protected toggleType(id: string, checked: boolean): void {
     this.includedTypeIds.update((ids) => (checked ? [...ids.filter((i) => i !== id), id] : ids.filter((i) => i !== id)));
   }
+
+  /** Error state of each field: invalid after touch, or refused by the server. */
+  protected readonly m = {
+    sessionHours: { isErrorState: () => this.invalid('sessionHours') },
+    commentEditHours: { isErrorState: () => this.invalid('commentEditHours') },
+    attachmentMaxMb: { isErrorState: () => this.invalid('attachmentMaxMb') },
+    auditRetentionDays: { isErrorState: () => this.invalid('auditRetentionDays') },
+    timeZone: { isErrorState: () => !!this.serverErrors()['timeZone'] },
+    extensions: { isErrorState: () => !!this.extError() || !!this.serverErrors()['attachmentExtensions'] },
+  } satisfies Record<string, ErrorStateMatcher>;
 
   protected invalid(key: NumberKey): boolean {
     const c = this.form.controls[key];

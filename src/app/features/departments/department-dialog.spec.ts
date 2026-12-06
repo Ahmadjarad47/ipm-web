@@ -76,7 +76,7 @@ describe('DepartmentDialog', () => {
     await settle();
 
     const description = element().querySelector<HTMLTextAreaElement>('#dep-desc')!;
-    expect(description.getAttribute('aria-describedby')).toBe('dep-desc-hint dep-desc-err');
+    expect(description.getAttribute('aria-describedby')).toBe('dep-desc-err');
     expect(element().querySelector('#dep-desc-err')?.textContent).toContain('وصف غير صالح.');
     expect(element().querySelector('#dep-name-hint')?.textContent).toContain('2 من 100');
 

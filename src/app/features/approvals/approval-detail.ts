@@ -2,6 +2,11 @@ import { environment } from '@env/environment';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { PageTitle } from '@core/layout/title-strategy';
@@ -74,7 +79,7 @@ const STATE_LABELS: Record<StageState, string> = { done: 'تم', active: 'الح
 /** Approval request detail: stage stepper, frozen snapshot, proposed changes, decision panel (FR-APR-03..13). */
 @Component({
   selector: 'app-approval-detail',
-  imports: [FormsModule, RouterLink, PageHeader, ApprovalStatusBadge, EmptyState, ErrorState, Skeleton, Badge, Avatar, Icon, AppDatePipe, UserNamePipe],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatExpansionModule, MatFormFieldModule, MatInputModule, MatTableModule, PageHeader, ApprovalStatusBadge, EmptyState, ErrorState, Skeleton, Badge, Avatar, Icon, AppDatePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './approval-detail.html',
   styleUrl: './approval-detail.scss',
@@ -191,6 +196,7 @@ export class ApprovalDetail {
     }));
   });
 
+  protected readonly diffColumns = ['label', 'before', 'after'];
   protected readonly proposed = computed(() => {
     const r = this.request();
     if (!r?.proposedChanges || !Object.keys(r.proposedChanges).length) return [];

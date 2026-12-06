@@ -1,3 +1,5 @@
+import { MatButton } from '@angular/material/button';
+import { MatCard, MatCardContent } from '@angular/material/card';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/notifications/toast.service';
@@ -19,25 +21,25 @@ import { RelationTypeDialog, RelationTypeDialogData } from './relation-type-dial
 /** Relation types table (FR-REL-04): create, rename, allowed type pairs; semantics lock once links exist (FR-REL-05). */
 @Component({
   selector: 'app-relation-types-section',
-  imports: [Badge, Icon, ActiveToggle, EmptyState, HelpTip, Skeleton, ErrorState],
+  imports: [MatButton, MatCard, MatCardContent, Badge, Icon, ActiveToggle, EmptyState, HelpTip, Skeleton, ErrorState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../shared/admin-table.scss',
   template: `
-    <section class="card" aria-labelledby="rel-title">
-      <div class="card-body row">
+    <mat-card appearance="outlined" aria-labelledby="rel-title">
+      <mat-card-content class="row">
         <div>
           <h2 class="section-title" id="rel-title">أنواع الروابط <app-help-tip [text]="lockHelp" /></h2>
           <p class="muted">تعديل الأسماء والأزواج المسموحة متاح دائمًا؛ المفتاح والاتجاه ومنع الحلقات تُقفل بعد استخدام النوع في روابط فعلية. التعطيل يمنع إنشاء روابط جديدة فقط.</p>
         </div>
         <span class="spacer"></span>
-        <button type="button" class="btn btn--primary" [disabled]="!canManage()" (click)="open(null)">
+        <button type="button" mat-flat-button [disabled]="!canManage()" (click)="open(null)">
           <app-icon name="plus" [size]="16" /> نوع رابط جديد
         </button>
-      </div>
+      </mat-card-content>
       @if (lookup.error()) {
         <app-error-state title="تعذّر تحميل أنواع الروابط" (retry)="lookup.reload()" />
       } @else if (lookup.loading() && !lookup.items().length) {
-        <div class="card-body"><app-skeleton variant="table" [count]="3" /></div>
+        <mat-card-content><app-skeleton variant="table" [count]="3" /></mat-card-content>
       } @else if (!lookup.items().length) {
         <app-empty-state icon="link" title="لا توجد أنواع روابط" text="أنشئ أول نوع رابط لربط الأعمال ببعضها." actionLabel="نوع رابط جديد" (action)="open(null)" />
       } @else {
@@ -72,7 +74,7 @@ import { RelationTypeDialog, RelationTypeDialogData } from './relation-type-dial
                     <app-active-toggle [checked]="r.active" [disabled]="!canManage()" [label]="'تفعيل ' + r.name" (toggled)="setActive(r, $event)" />
                   </td>
                   <td class="actions">
-                    <button type="button" class="btn btn--ghost btn--sm" [disabled]="!canManage()" (click)="open(r)" [attr.aria-label]="'تعديل ' + r.name">
+                    <button type="button" mat-button [disabled]="!canManage()" (click)="open(r)" [attr.aria-label]="'تعديل ' + r.name">
                       <app-icon name="edit" [size]="15" /> تعديل
                     </button>
                   </td>
@@ -82,7 +84,7 @@ import { RelationTypeDialog, RelationTypeDialogData } from './relation-type-dial
           </table>
         </div>
       }
-    </section>
+    </mat-card>
   `,
 })
 export class RelationTypesSection {

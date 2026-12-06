@@ -1,4 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { ProjectLookup } from '@domain/projects/project.api';
 import { UserLookup } from '@domain/users/user.api';
 import { STATUS_CATEGORIES, STATUS_CATEGORY_LABELS, StatusCategory } from '@domain/workflow/workflow.models';
@@ -7,60 +12,62 @@ import { DEFAULT_FILTERS, PERIOD_LABELS, ReportFilters, ReportPeriod } from './r
 /** Shared filters bar for both report tabs (FR-UI-07). */
 @Component({
   selector: 'app-report-filters',
+  imports: [MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="card card-body bar no-print" aria-label="مرشحات التقرير" (submit)="$event.preventDefault()">
-      <div class="field">
-        <label for="rf-project">المشروع</label>
-        <select id="rf-project" class="select" (change)="patch({ projectId: val($event) })">
-          <option value="" [selected]="!filters().projectId">كل المشاريع المتاحة لي</option>
+      <mat-form-field>
+        <mat-label>المشروع</mat-label>
+        <mat-select id="rf-project" [value]="filters().projectId" (selectionChange)="patch({ projectId: val($event.value) })">
+          <mat-option value="">كل المشاريع المتاحة لي</mat-option>
           @for (p of projectOptions(); track p.id) {
-            <option [value]="p.id" [selected]="p.id === filters().projectId">{{ p.name }}</option>
+            <mat-option [value]="p.id">{{ p.name }}</mat-option>
           }
-        </select>
-      </div>
-      <div class="field">
-        <label for="rf-period">الفترة</label>
-        <select id="rf-period" class="select" (change)="patch({ period: asPeriod(val($event)) })">
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>الفترة</mat-label>
+        <mat-select id="rf-period" [value]="filters().period" (selectionChange)="patch({ period: asPeriod($event.value) })">
           @for (p of periods; track p.key) {
-            <option [value]="p.key" [selected]="p.key === filters().period">{{ p.label }}</option>
+            <mat-option [value]="p.key">{{ p.label }}</mat-option>
           }
-        </select>
-      </div>
+        </mat-select>
+      </mat-form-field>
       @if (filters().period === 'custom') {
-        <div class="field">
-          <label for="rf-from">من</label>
-          <input id="rf-from" type="date" class="input" dir="ltr" [value]="filters().from" [max]="filters().to || null" (change)="patch({ from: val($event) })" />
-        </div>
-        <div class="field">
-          <label for="rf-to">إلى</label>
-          <input id="rf-to" type="date" class="input" dir="ltr" [value]="filters().to" [min]="filters().from || null" (change)="patch({ to: val($event) })" />
-        </div>
+        <mat-form-field>
+          <mat-label>من — إلى</mat-label>
+          <mat-date-range-input [rangePicker]="rangePicker">
+            <input matStartDate id="rf-from" dir="ltr" placeholder="من" [value]="fromDate()" (dateChange)="patch({ from: iso($event.value) })" />
+            <input matEndDate id="rf-to" dir="ltr" placeholder="إلى" [value]="toDate()" (dateChange)="patch({ to: iso($event.value) })" />
+          </mat-date-range-input>
+          <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
+          <mat-date-range-picker #rangePicker />
+        </mat-form-field>
       }
-      <div class="field">
-        <label for="rf-cat">فئة الحالة</label>
-        <select id="rf-cat" class="select" (change)="patch({ category: asCategory(val($event)) })">
-          <option value="" [selected]="!filters().category">كل الفئات</option>
+      <mat-form-field>
+        <mat-label>فئة الحالة</mat-label>
+        <mat-select id="rf-cat" [value]="filters().category" (selectionChange)="patch({ category: asCategory($event.value) })">
+          <mat-option value="">كل الفئات</mat-option>
           @for (c of categories; track c.key) {
-            <option [value]="c.key" [selected]="c.key === filters().category">{{ c.label }}</option>
+            <mat-option [value]="c.key">{{ c.label }}</mat-option>
           }
-        </select>
-      </div>
-      <div class="field">
-        <label for="rf-user">المكلّف</label>
-        <select id="rf-user" class="select" (change)="patch({ assigneeId: val($event) })">
-          <option value="" [selected]="!filters().assigneeId">الجميع</option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>المكلّف</mat-label>
+        <mat-select id="rf-user" [value]="filters().assigneeId" (selectionChange)="patch({ assigneeId: val($event.value) })">
+          <mat-option value="">الجميع</mat-option>
           @for (u of users.items(); track u.id) {
-            <option [value]="u.id" [selected]="u.id === filters().assigneeId">{{ u.name }}</option>
+            <mat-option [value]="u.id">{{ u.name }}</mat-option>
           }
-        </select>
-      </div>
-      <button type="button" class="btn btn--ghost btn--sm" (click)="reset()">إعادة ضبط</button>
+        </mat-select>
+      </mat-form-field>
+      <button type="button" mat-button (click)="reset()">إعادة ضبط</button>
     </form>
   `,
   styles: `
     .bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-4); margin-bottom: var(--s-4); }
-    .field { min-width: 150px; }
+    mat-form-field { min-width: 170px; }
     @media print { .no-print { display: none; } }
   `,
 })
@@ -74,8 +81,15 @@ export class ReportFiltersBar {
   protected readonly periods = (Object.keys(PERIOD_LABELS) as ReportPeriod[]).map((key) => ({ key, label: PERIOD_LABELS[key] }));
   protected readonly categories = STATUS_CATEGORIES.map((key) => ({ key, label: STATUS_CATEGORY_LABELS[key] }));
 
-  protected val(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+  protected readonly fromDate = computed(() => isoToDate(this.filters().from));
+  protected readonly toDate = computed(() => isoToDate(this.filters().to));
+
+  protected val(v: string): string {
+    return v;
+  }
+
+  protected iso(date: Date | null): string {
+    return dateToIso(date) ?? '';
   }
 
   protected asPeriod(v: string): ReportPeriod {

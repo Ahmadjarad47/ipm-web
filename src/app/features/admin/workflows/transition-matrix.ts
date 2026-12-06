@@ -1,3 +1,5 @@
+import { MatButton } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Status, Transition } from '@domain/workflow/workflow.models';
 import { Icon } from '@shared/ui/icon/icon';
@@ -11,7 +13,7 @@ export interface TransitionToggle {
 /** From (rows) × To (columns) grid of allowed transitions; allowed cells expose a "rules" button. */
 @Component({
   selector: 'app-transition-matrix',
-  imports: [Icon],
+  imports: [Icon, MatButton, MatCheckbox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../shared/matrix.scss'],
   template: `
@@ -37,13 +39,11 @@ export interface TransitionToggle {
                     <span class="muted" aria-hidden="true">—</span>
                   } @else {
                     <div class="cell">
-                      <label class="hit">
-                        <input type="checkbox" [checked]="!!t" [disabled]="readonly()"
-                          [attr.aria-label]="'السماح بالانتقال من ' + from.name + ' إلى ' + to.name"
-                          (change)="toggled.emit({ fromStatusId: from.id, toStatusId: to.id, allowed: $any($event.target).checked })" />
-                      </label>
+                      <mat-checkbox class="hit" [checked]="!!t" [disabled]="readonly()"
+                        [aria-label]="'السماح بالانتقال من ' + from.name + ' إلى ' + to.name"
+                        (change)="toggled.emit({ fromStatusId: from.id, toStatusId: to.id, allowed: $event.checked })" />
                       @if (t) {
-                        <button type="button" class="rule" [class.has]="hasRules(t)" (click)="editRule.emit(t)"
+                        <button type="button" mat-stroked-button class="rule" [class.has]="hasRules(t)" (click)="editRule.emit(t)"
                           [attr.aria-label]="'قواعد الانتقال من ' + from.name + ' إلى ' + to.name + (hasRules(t) ? ' (توجد قواعد)' : '')">قواعد</button>
                       }
                     </div>
@@ -63,11 +63,13 @@ export interface TransitionToggle {
   `,
   styles: `
     .cell { display: inline-flex; align-items: center; gap: 6px; }
-    .rule { min-block-size: 28px; padding: 1px 10px; border: 1px solid var(--c-border-strong); border-radius: var(--r-pill); background: var(--c-surface); font-size: var(--fs-xs); cursor: pointer; }
-    .rule.has { border-color: var(--c-gold-500); background: var(--c-gold-100); color: var(--c-gold-600); font-weight: 700; }
+    button.rule { --mat-button-outlined-container-height: 28px; padding-inline: 10px; font-size: var(--fs-xs); }
+    button.rule.has { --mat-button-outlined-outline-color: var(--c-gold-500); --mat-button-outlined-label-text-color: var(--c-gold-600); background: var(--c-gold-100); font-weight: 700; }
+    span.rule { padding: 1px 10px; border: 1px solid var(--c-border-strong); border-radius: var(--r-pill); font-size: var(--fs-xs); }
+    span.rule.has { border-color: var(--c-gold-500); background: var(--c-gold-100); color: var(--c-gold-600); font-weight: 700; }
     .legend { margin-block-start: var(--s-3); }
     @media (pointer: coarse) {
-      .rule { min-block-size: 44px; min-inline-size: 44px; padding-inline: var(--s-3); }
+      button.rule { --mat-button-outlined-container-height: 44px; min-inline-size: 44px; padding-inline: var(--s-3); }
     }
   `,
 })

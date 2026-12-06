@@ -9,6 +9,10 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { MatButton } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { DepartmentLookup } from '@domain/departments/department.api';
 import { Department } from '@domain/departments/department.models';
 import { Icon } from '@shared/ui/icon/icon';
@@ -26,52 +30,53 @@ const PENDING_MESSAGE = 'انتظر حتى يكتمل تحميل الأقسام.
  */
 @Component({
   selector: 'app-department-field',
-  imports: [ReactiveFormsModule, Icon, Skeleton, DepartmentLoadError],
+  imports: [ReactiveFormsModule, MatButton, MatFormFieldModule, MatSelectModule, Icon, Skeleton, DepartmentLoadError],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="field">
-      <label [attr.for]="selectShown() ? fieldId() : null">
-        القسم
-        @if (required()) {
-          <span class="req" aria-hidden="true">*</span>
-        }
-      </label>
+    <div class="fld">
       @if (departments.error()) {
         <app-department-load-error />
       } @else if (pending()) {
+        <span class="lbl">القسم</span>
         <app-skeleton variant="lines" [count]="1" />
       } @else if (!options().length) {
+        <span class="lbl">القسم</span>
         <span class="row" role="status">
           <span class="muted">لا توجد أقسام نشطة. أنشئ قسمًا أو فعّل قسمًا أولًا.</span>
-          <button type="button" class="btn btn--ghost btn--sm" (click)="departments.reload()">
+          <button type="button" mat-button (click)="departments.reload()">
             <app-icon name="refresh" [size]="15" /> إعادة المحاولة
           </button>
         </span>
       } @else {
-        <select
-          [id]="fieldId()"
-          class="select"
-          [formControl]="control()"
-          [attr.aria-required]="required() ? 'true' : null"
-          [attr.aria-invalid]="message() ? 'true' : null"
-          [attr.aria-describedby]="describedBy()"
-          (change)="gone.set(false)"
-        >
-          <option value="" [disabled]="required()">اختر القسم</option>
-          @for (d of options(); track d.id) {
-            <option [value]="d.id">{{ d.name }}{{ d.active ? '' : ' (معطّل)' }}</option>
-          }
-        </select>
-        @if (currentInactive()) {
-          <span [id]="fieldId() + '-hint'" class="hint"
-            >القسم الحالي معطّل. يبقى كما هو ما لم تنقل المستخدم إلى قسم نشط.</span
+        <mat-form-field>
+          <mat-label>القسم</mat-label>
+          <mat-select
+            [id]="fieldId()"
+            [formControl]="control()"
+            [required]="required()"
+            [errorStateMatcher]="matcher"
+            [attr.aria-describedby]="describedBy()"
+            (selectionChange)="gone.set(false)"
           >
-        }
+            <mat-option value="" [disabled]="required()">اختر القسم</mat-option>
+            @for (d of options(); track d.id) {
+              <mat-option [value]="d.id">{{ d.name }}{{ d.active ? '' : ' (معطّل)' }}</mat-option>
+            }
+          </mat-select>
+          @if (currentInactive()) {
+            <mat-hint [id]="fieldId() + '-hint'">القسم الحالي معطّل. يبقى كما هو ما لم تنقل المستخدم إلى قسم نشط.</mat-hint>
+          }
+        </mat-form-field>
       }
       @if (message(); as text) {
         <span [id]="fieldId() + '-err'" class="error-text" role="alert">{{ text }}</span>
       }
     </div>
+  `,
+  styles: `
+    .fld { display: flex; flex-direction: column; gap: var(--s-1); }
+    .lbl { font-size: var(--fs-sm); font-weight: 600; }
+    mat-form-field { width: 100%; }
   `,
 })
 export class DepartmentField {
@@ -107,6 +112,8 @@ export class DepartmentField {
     // Nothing can be chosen yet, so «required» would be the wrong thing to say.
     return this.error() && this.pending() ? PENDING_MESSAGE : this.error();
   });
+  /** The field shows the error whenever the form (or a vanished choice) reports one. */
+  protected readonly matcher: ErrorStateMatcher = { isErrorState: () => !!this.message() };
   protected readonly describedBy = computed(() => {
     const ids = [
       this.currentInactive() ? `${this.fieldId()}-hint` : '',

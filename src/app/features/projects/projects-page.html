@@ -1,73 +1,85 @@
 <app-page-header title="المشاريع" subtitle="إدارة المشاريع ومتابعة تقدّمها">
-  <button *appCan="'projects.create'" type="button" class="btn btn--primary" (click)="create()">
+  <button *appCan="'projects.create'" type="button" mat-flat-button (click)="create()">
     <app-icon name="plus" [size]="16" /> مشروع جديد
   </button>
 </app-page-header>
 
 <section class="card">
   <div class="toolbar">
-    <input class="input" type="search" placeholder="بحث بالاسم أو الرمز" aria-label="بحث" [value]="search()" (input)="onSearch($event)" />
-    <button type="button" class="btn btn--outline btn--sm filters-toggle" aria-controls="pf-filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+    <mat-form-field class="search">
+      <mat-label>بحث</mat-label>
+      <input matInput type="search" placeholder="بحث بالاسم أو الرمز" [value]="search()" (input)="onSearch($event)" />
+    </mat-form-field>
+    <button type="button" mat-stroked-button class="filters-toggle" aria-controls="pf-filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
       <app-icon name="filter" [size]="16" /> تصفية
       @if (activeFilters().length) {
         <span class="count" [attr.aria-label]="activeFilters().length + ' فلاتر مفعّلة'">{{ activeFilters().length }}</span>
       }
     </button>
     <div id="pf-filters" class="filters" [class.open]="filtersOpen()">
-      <select class="select" aria-label="تصفية بالحالة" [value]="filters()['statusId'] ?? ''" (change)="onFilter('statusId', $event)">
-        <option value="">كل الحالات</option>
-        @for (s of projectStatuses(); track s.id) {
-          <option [value]="s.id" [selected]="filters()['statusId'] === s.id">{{ s.name }}</option>
-        }
-      </select>
-      <select class="select" aria-label="تصفية بالمالك" [value]="filters()['ownerId'] ?? ''" (change)="onFilter('ownerId', $event)">
-        <option value="">كل المالكين</option>
-        @for (u of activeUsers(); track u.id) {
-          <option [value]="u.id" [selected]="filters()['ownerId'] === u.id">{{ u.name }}</option>
-        }
-      </select>
-      <select class="select" aria-label="تصفية بالعضو" [value]="filters()['memberId'] ?? ''" (change)="onFilter('memberId', $event)">
-        <option value="">كل الأعضاء</option>
-        @for (u of activeUsers(); track u.id) {
-          <option [value]="u.id" [selected]="filters()['memberId'] === u.id">{{ u.name }}</option>
-        }
-      </select>
+      <mat-form-field class="pick">
+        <mat-label>الحالة</mat-label>
+        <mat-select aria-label="تصفية بالحالة" [value]="filters()['statusId'] ?? ''" (selectionChange)="onFilter('statusId', $event.value)">
+          <mat-option value="">كل الحالات</mat-option>
+          @for (s of projectStatuses(); track s.id) {
+            <mat-option [value]="s.id">{{ s.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field class="pick">
+        <mat-label>المالك</mat-label>
+        <mat-select aria-label="تصفية بالمالك" [value]="filters()['ownerId'] ?? ''" (selectionChange)="onFilter('ownerId', $event.value)">
+          <mat-option value="">كل المالكين</mat-option>
+          @for (u of activeUsers(); track u.id) {
+            <mat-option [value]="u.id">{{ u.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field class="pick">
+        <mat-label>العضو</mat-label>
+        <mat-select aria-label="تصفية بالعضو" [value]="filters()['memberId'] ?? ''" (selectionChange)="onFilter('memberId', $event.value)">
+          <mat-option value="">كل الأعضاء</mat-option>
+          @for (u of activeUsers(); track u.id) {
+            <mat-option [value]="u.id">{{ u.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
       <div class="period" role="group" aria-labelledby="pf-period-lbl">
         <span id="pf-period-lbl" class="period-lbl">الفترة</span>
-        <label class="date-field">
-          من
-          <input class="input ltr" type="date" aria-label="الفترة من" aria-describedby="pf-period-hint" [value]="filters()['endFrom'] ?? ''" (change)="onFilter('endFrom', $event)" />
-        </label>
-        <label class="date-field">
-          إلى
-          <input class="input ltr" type="date" aria-label="الفترة إلى" aria-describedby="pf-period-hint" [value]="filters()['startTo'] ?? ''" (change)="onFilter('startTo', $event)" />
-        </label>
+        <mat-form-field class="date-pick">
+          <mat-label>من</mat-label>
+          <input matInput class="ltr" dir="ltr" [matDatepicker]="fromPicker" aria-label="الفترة من" aria-describedby="pf-period-hint" [value]="endFromDate()" (dateChange)="onDateFilter('endFrom', $event.value)" />
+          <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+          <mat-datepicker #fromPicker />
+        </mat-form-field>
+        <mat-form-field class="date-pick">
+          <mat-label>إلى</mat-label>
+          <input matInput class="ltr" dir="ltr" [matDatepicker]="toPicker" aria-label="الفترة إلى" aria-describedby="pf-period-hint" [value]="startToDate()" (dateChange)="onDateFilter('startTo', $event.value)" />
+          <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+          <mat-datepicker #toPicker />
+        </mat-form-field>
         <small id="pf-period-hint" class="muted period-hint">تظهر المشاريع التي تتقاطع مدّتها مع هذه الفترة.</small>
       </div>
-      <label class="checkbox">
-        <input type="checkbox" [checked]="showArchived()" (change)="onArchived($event)" /> عرض المؤرشف
-      </label>
+      <mat-checkbox [checked]="showArchived()" (change)="onArchived($event.checked)">عرض المؤرشف</mat-checkbox>
     </div>
     <span class="spacer"></span>
-    <div class="view-toggle" role="group" aria-label="طريقة العرض">
-      <button type="button" class="btn btn--sm btn--icon" [class.btn--primary]="view() === 'table'" [class.btn--ghost]="view() !== 'table'" aria-label="عرض جدول" [attr.aria-pressed]="view() === 'table'" (click)="setView('table')">
-        <app-icon name="list" [size]="16" />
-      </button>
-      <button type="button" class="btn btn--sm btn--icon" [class.btn--primary]="view() === 'cards'" [class.btn--ghost]="view() !== 'cards'" aria-label="عرض بطاقات" [attr.aria-pressed]="view() === 'cards'" (click)="setView('cards')">
-        <app-icon name="dashboard" [size]="16" />
-      </button>
-    </div>
+    <mat-button-toggle-group class="view-toggle" aria-label="طريقة العرض" hideSingleSelectionIndicator [value]="view()" (change)="setView($event.value)">
+      <mat-button-toggle value="table" aria-label="عرض جدول" matTooltip="عرض جدول"><app-icon name="list" [size]="16" /></mat-button-toggle>
+      <mat-button-toggle value="cards" aria-label="عرض بطاقات" matTooltip="عرض بطاقات"><app-icon name="dashboard" [size]="16" /></mat-button-toggle>
+    </mat-button-toggle-group>
   </div>
 
   @if (activeFilters().length) {
     <div class="chips" role="group" aria-label="الفلاتر المفعّلة">
-      @for (f of activeFilters(); track f.key) {
-        <span class="chip">
-          {{ f.label }}
-          <button type="button" [attr.aria-label]="'إزالة فلتر ' + f.label" (click)="removeFilter(f)"><app-icon name="close" [size]="12" /></button>
-        </span>
-      }
-      <button type="button" class="btn btn--ghost btn--sm" (click)="store.clearFilters()">مسح الفلاتر</button>
+      <mat-chip-set aria-label="الفلاتر المفعّلة">
+        @for (f of activeFilters(); track f.key) {
+          <mat-chip (removed)="removeFilter(f)">
+            {{ f.label }}
+            <button type="button" matChipRemove [attr.aria-label]="'إزالة فلتر ' + f.label"><app-icon name="close" [size]="12" /></button>
+          </mat-chip>
+        }
+      </mat-chip-set>
+      <button type="button" mat-button (click)="store.clearFilters()">مسح الفلاتر</button>
     </div>
   }
 
@@ -78,11 +90,11 @@
   } @else if (store.isEmpty()) {
     @if (activeFilters().length) {
       <app-empty-state icon="folder" title="لا توجد مشاريع مطابقة" text="جرّب تعديل الفلاتر أو البحث.">
-        <button type="button" class="btn btn--outline" (click)="store.clearFilters()">مسح الفلاتر</button>
+        <button type="button" mat-stroked-button (click)="store.clearFilters()">مسح الفلاتر</button>
       </app-empty-state>
     } @else {
       <app-empty-state icon="folder" title="لا توجد مشاريع بعد" text="ابدأ بإنشاء مشروعك الأول لتتبّع العمل والتقدّم.">
-        <button *appCan="'projects.create'" type="button" class="btn btn--primary" (click)="create()">
+        <button *appCan="'projects.create'" type="button" mat-flat-button (click)="create()">
           <app-icon name="plus" [size]="16" /> أنشئ أول مشروع
         </button>
       </app-empty-state>
@@ -106,17 +118,20 @@
     />
   } @else {
     <div class="cards-bar">
-      <label for="pf-sort" class="muted">ترتيب حسب</label>
-      <select id="pf-sort" class="select" (change)="onSort($event)">
-        <option value="" [selected]="!sortKnown()">الترتيب الافتراضي</option>
-        @for (o of sortOptions; track o.value) {
-          <option [value]="o.value" [selected]="sortValue() === o.value">{{ o.label }}</option>
-        }
-      </select>
+      <mat-form-field class="pick">
+        <mat-label>ترتيب حسب</mat-label>
+        <mat-select id="pf-sort" [value]="sortKnown() ? sortValue() : ''" (selectionChange)="onSort($event.value)">
+          <mat-option value="">الترتيب الافتراضي</mat-option>
+          @for (o of sortOptions; track o.value) {
+            <mat-option [value]="o.value">{{ o.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
     </div>
     <div class="cards" [class.dim]="store.loading()" [attr.aria-busy]="store.loading()">
       @for (p of store.items(); track p.id) {
-        <article class="card pcard">
+        <mat-card appearance="outlined" class="pcard">
+         <mat-card-content class="pcard-body">
           <div class="row">
             <span class="ltr code">{{ p.code }}</span>
             <span class="spacer"></span>
@@ -133,7 +148,8 @@
             <span class="spacer"></span>
             <span class="muted">{{ p.endDate | appDate }}</span>
           </div>
-        </article>
+         </mat-card-content>
+        </mat-card>
       }
     </div>
     <app-paginator [page]="store.query().page" [pageSize]="store.query().pageSize" [total]="store.total()" (pageChange)="store.setPage($event)" />

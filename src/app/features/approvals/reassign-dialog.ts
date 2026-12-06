@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { ApprovalRequestsApi } from '@domain/approvals/approval.api';
 import { ApprovalRequest } from '@domain/approvals/approval.models';
 import { UserLookup } from '@domain/users/user.api';
@@ -16,54 +20,33 @@ let nextId = 0;
 /** FR-APR-11: substitute the active stage approver with a mandatory reason. */
 @Component({
   selector: 'app-reassign-dialog',
-  imports: [FormsModule, DialogShell],
+  imports: [FormsModule, DialogShell, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="إعادة تعيين المعتمد" [subtitle]="data.stageName">
-      <div class="field">
-        <label [attr.for]="uid + '-ra-user'">المعتمد البديل <span class="req" aria-hidden="true">*</span></label>
-        <select
-          [id]="uid + '-ra-user'"
-          class="select"
-          aria-required="true"
-          [attr.aria-invalid]="approverMissing() ? true : null"
-          [attr.aria-describedby]="approverMissing() ? uid + '-ra-user-err' : null"
-          [ngModel]="approverId()"
-          (ngModelChange)="approverId.set($event)"
-        >
-          <option value="" disabled>اختر مستخدمًا</option>
+      <mat-form-field class="full">
+        <mat-label>المعتمد البديل</mat-label>
+        <mat-select [id]="uid + '-ra-user'" required [errorStateMatcher]="approverMatcher" [ngModel]="approverId()" (ngModelChange)="approverId.set($event)">
           @for (u of candidates(); track u.id) {
-            <option [value]="u.id">{{ u.name }}</option>
+            <mat-option [value]="u.id">{{ u.name }}</mat-option>
           }
-        </select>
-        @if (approverMissing()) {
-          <span class="error" role="alert" [id]="uid + '-ra-user-err'">اختر المعتمد البديل</span>
-        }
-      </div>
-      <div class="field">
-        <label [attr.for]="uid + '-ra-reason'">السبب <span class="req" aria-hidden="true">*</span></label>
-        <textarea
-          [id]="uid + '-ra-reason'"
-          class="textarea"
-          aria-required="true"
-          [attr.aria-invalid]="reasonMissing() ? true : null"
-          [attr.aria-describedby]="reasonMissing() ? uid + '-ra-reason-err' : null"
-          [ngModel]="reason()"
-          (ngModelChange)="reason.set($event)"
-        ></textarea>
-        @if (reasonMissing()) {
-          <span class="error" role="alert" [id]="uid + '-ra-reason-err'">السبب إلزامي</span>
-        }
-      </div>
+        </mat-select>
+        <mat-error role="alert">اختر المعتمد البديل</mat-error>
+      </mat-form-field>
+      <mat-form-field class="full">
+        <mat-label>السبب</mat-label>
+        <textarea matInput [id]="uid + '-ra-reason'" rows="3" required [errorStateMatcher]="reasonMatcher" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+        <mat-error role="alert">السبب إلزامي</mat-error>
+      </mat-form-field>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="button" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="submit()">
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="button" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving()" (click)="submit()">
           {{ saving() ? 'جارٍ الحفظ…' : 'إعادة التعيين' }}
         </button>
       </ng-container>
     </app-dialog-shell>
   `,
-  styles: `:host { display: block; max-inline-size: calc(100vw - 32px); }`,
+  styles: `:host { display: block; max-inline-size: calc(100vw - 32px); } .full { display: block; width: 100%; }`,
 })
 export class ReassignDialog {
   protected readonly uid = `reassign${++nextId}`;
@@ -78,6 +61,9 @@ export class ReassignDialog {
   protected readonly saving = signal(false);
   protected readonly approverMissing = computed(() => this.touched() && !this.approverId());
   protected readonly reasonMissing = computed(() => this.touched() && !this.reason().trim());
+
+  protected readonly approverMatcher = { isErrorState: () => this.approverMissing() };
+  protected readonly reasonMatcher = { isErrorState: () => this.reasonMissing() };
 
   protected readonly candidates = computed(() => this.users.items().filter((u) => u.active && u.id !== this.data.request.requesterId));
 

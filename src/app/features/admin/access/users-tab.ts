@@ -1,5 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
+import { MatCard } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { CanDirective } from '@core/auth/can.directive';
 import { ToastService } from '@core/notifications/toast.service';
@@ -23,40 +28,49 @@ import { UserListStore } from './user-list.store';
 
 @Component({
   selector: 'app-users-tab',
-  imports: [DataTable, Avatar, Badge, Icon, CanDirective, EmptyState, ErrorState, Skeleton, DepartmentLoadError],
+  imports: [MatButton, MatCard, MatFormFieldModule, MatInput, MatSelectModule, DataTable, Avatar, Badge, Icon, CanDirective, EmptyState, ErrorState, Skeleton, DepartmentLoadError],
   providers: [UserListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card">
+    <mat-card appearance="outlined">
       <div class="toolbar">
-        <div class="search">
-          <app-icon name="search" [size]="16" />
-          <input class="input" type="search" placeholder="بحث بالاسم أو اسم المستخدم أو البريد…" aria-label="بحث في المستخدمين"
-            (input)="search$.next($any($event.target).value)" />
-        </div>
-        <select class="select" aria-label="تصفية بحالة الحساب" (change)="setFilter('active', $event)">
-          <option value="">كل الحالات</option>
-          <option value="true">نشط</option>
-          <option value="false">معطّل</option>
-        </select>
-        <select class="select" aria-label="تصفية بدور النظام" (change)="setFilter('systemRoleIds', $event)">
-          <option value="">كل الأدوار</option>
-          @for (r of systemRoles(); track r.id) {
-            <option [value]="r.id">{{ r.name }}</option>
-          }
-        </select>
-        <select class="select" aria-label="تصفية بالقسم" [disabled]="departmentsPending()" (change)="setFilter('departmentId', $event)">
-          <option value="" [selected]="!departmentFilter()">{{ departmentsPending() ? 'جارٍ تحميل الأقسام…' : 'كل الأقسام' }}</option>
-          @for (d of departmentOptions(); track d.id) {
-            <option [value]="d.id" [selected]="d.id === departmentFilter()">{{ d.label }}</option>
-          }
-        </select>
+        <mat-form-field class="search">
+          <mat-label>بحث بالاسم أو اسم المستخدم أو البريد…</mat-label>
+          <app-icon matIconPrefix name="search" [size]="16" />
+          <input matInput type="search" aria-label="بحث في المستخدمين" (input)="search$.next($any($event.target).value)" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الحالة</mat-label>
+          <mat-select aria-label="تصفية بحالة الحساب" [value]="filterValue('active')" (selectionChange)="setFilter('active', $event.value)">
+            <mat-option value="">كل الحالات</mat-option>
+            <mat-option value="true">نشط</mat-option>
+            <mat-option value="false">معطّل</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>دور النظام</mat-label>
+          <mat-select aria-label="تصفية بدور النظام" [value]="filterValue('systemRoleIds')" (selectionChange)="setFilter('systemRoleIds', $event.value)">
+            <mat-option value="">كل الأدوار</mat-option>
+            @for (r of systemRoles(); track r.id) {
+              <mat-option [value]="r.id">{{ r.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>القسم</mat-label>
+          <mat-select aria-label="تصفية بالقسم" [disabled]="departmentsPending()" [value]="departmentFilter()" (selectionChange)="setFilter('departmentId', $event.value)">
+            <mat-option value="">{{ departmentsPending() ? 'جارٍ تحميل الأقسام…' : 'كل الأقسام' }}</mat-option>
+            @for (d of departmentOptions(); track d.id) {
+              <mat-option [value]="d.id">{{ d.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
         @if (departments.error()) {
           <app-department-load-error />
         }
         <span class="spacer"></span>
         <span class="muted" aria-live="polite">{{ countLabel() }}</span>
-        <button *appCan="'roles.manage'" type="button" class="btn btn--primary" (click)="create()">
+        <button *appCan="'roles.manage'" type="button" mat-flat-button (click)="create()">
           <app-icon name="plus" [size]="16" /> مستخدم جديد
         </button>
       </div>
@@ -66,7 +80,7 @@ import { UserListStore } from './user-list.store';
         <div class="pad"><app-skeleton variant="table" [count]="6" /></div>
       } @else if (store.isEmpty()) {
         <app-empty-state icon="users" title="لا يوجد مستخدمون مطابقون" text="جرّب تعديل البحث أو الفلاتر، أو أنشئ حسابًا جديدًا.">
-          <button *appCan="'roles.manage'" type="button" class="btn btn--primary" (click)="create()">
+          <button *appCan="'roles.manage'" type="button" mat-flat-button (click)="create()">
             <app-icon name="plus" [size]="16" /> مستخدم جديد
           </button>
         </app-empty-state>
@@ -76,7 +90,7 @@ import { UserListStore } from './user-list.store';
           emptyTitle="لا يوجد مستخدمون" (sortChange)="store.setSort($event)" (pageChange)="store.setPage($event)"
           (pageSizeChange)="store.setPageSize($event)" (rowClick)="open($event)" />
       }
-    </section>
+    </mat-card>
 
     <ng-template #nameTpl let-u>
       <span class="row"><app-avatar [name]="u.name" [size]="30" /> <strong>{{ u.name }}</strong></span>
@@ -106,16 +120,16 @@ import { UserListStore } from './user-list.store';
       <app-badge [tone]="u.active ? 'success' : 'neutral'" [dot]="true">{{ u.active ? 'نشط' : 'معطّل' }}</app-badge>
       @if (u.lockedOut) {
         <app-badge tone="warning" [dot]="true">مقفل</app-badge>
-        <button *appCan="'permissions.assign'" type="button" class="btn btn--outline btn--sm" (click)="unlock(u, $event)">
+        <button *appCan="'permissions.assign'" type="button" mat-stroked-button (click)="unlock(u, $event)">
           <app-icon name="lock" [size]="14" /> فك القفل
         </button>
       }
     </ng-template>
   `,
   styles: `
-    .search { position: relative; display: flex; align-items: center; min-width: min(100%, 280px); }
-    .search app-icon { position: absolute; inset-inline-start: 10px; color: var(--c-muted); }
-    .search .input { padding-inline-start: 34px; }
+    .search { min-width: min(100%, 280px); }
+    mat-form-field { width: auto; min-width: 160px; }
+    .search { flex: 1 1 280px; }
     .pad { padding: var(--s-4); }
   `,
 })
@@ -167,8 +181,12 @@ export class UsersTab {
     this.search$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef))).subscribe((q) => this.store.setSearch(q.trim()));
   }
 
-  protected setFilter(field: 'active' | 'systemRoleIds' | 'departmentId', event: Event): void {
-    this.store.setFilter(field, (event.target as HTMLSelectElement).value || undefined);
+  protected filterValue(field: 'active' | 'systemRoleIds'): string {
+    return String(this.store.query().filters?.[field] ?? '');
+  }
+
+  protected setFilter(field: 'active' | 'systemRoleIds' | 'departmentId', value: string): void {
+    this.store.setFilter(field, value || undefined);
   }
 
   /** Create an internal account; the dialog reloads the user lookup itself. */

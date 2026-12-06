@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { ApprovalRequestsApi } from '@domain/approvals/approval.api';
 import { ApprovalRequest, ApprovalTemplate } from '@domain/approvals/approval.models';
 import { isApiError } from '@core/models/api-error.model';
@@ -19,7 +20,7 @@ export interface RequestApprovalData {
  */
 @Component({
   selector: 'app-request-approval-dialog',
-  imports: [DialogShell, ApprovalTemplatePicker, ProposedChangesEditor],
+  imports: [DialogShell, ApprovalTemplatePicker, ProposedChangesEditor, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="طلب موافقة" [subtitle]="ltr(data.ref)">
@@ -31,8 +32,8 @@ export interface RequestApprovalData {
         <p class="error-text" role="alert">{{ e }}</p>
       }
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="button" class="btn btn--primary" [disabled]="!canSubmit()" [attr.aria-busy]="busy()" (click)="submit()">{{ busy() ? 'جارٍ الإرسال…' : 'إرسال الطلب' }}</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="button" mat-flat-button [disabled]="!canSubmit()" [attr.aria-busy]="busy()" (click)="submit()">{{ busy() ? 'جارٍ الإرسال…' : 'إرسال الطلب' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,

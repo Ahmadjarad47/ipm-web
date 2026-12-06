@@ -1,16 +1,19 @@
+.fbar-card {
+  margin-block-end: var(--s-4);
+}
+
 .fbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--s-4);
-  margin-block-end: var(--s-4);
 
-  .field {
-    min-inline-size: 150px;
+  mat-form-field {
+    min-inline-size: 180px;
   }
 
   @media (max-width: 639px) {
-    .field,
+    mat-form-field,
     .reset {
       flex: 1 1 100%;
       min-inline-size: 0;
@@ -22,16 +25,20 @@
   }
 }
 
-.lbl-row {
-  display: flex;
-  align-items: center;
-  gap: var(--s-1);
+.reset {
+  align-self: center;
+}
 
-  label {
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    color: var(--c-text-2);
-  }
+// Outlined button on the dark hero.
+.hero-outline {
+  --mat-button-outlined-label-text-color: var(--c-on-primary);
+  --mat-button-outlined-outline-color: color-mix(in srgb, var(--c-on-primary) 30%, transparent);
+  --mat-button-outlined-state-layer-color: var(--c-on-primary);
+}
+
+.pbar {
+  flex: 1;
+  border-radius: var(--r-pill);
 }
 
 .busy {
@@ -219,10 +226,6 @@ ol {
   &:hover {
     background: var(--c-emerald-50);
   }
-}
-
-.prog .progress {
-  flex: 1;
 }
 
 .pct {

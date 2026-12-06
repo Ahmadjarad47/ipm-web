@@ -14,17 +14,17 @@
 .types li { display: grid; grid-template-columns: 140px 1fr 60px; align-items: center; gap: var(--s-3); }
 .lbl { display: inline-flex; align-items: center; gap: 6px; }
 .lbl i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.bar { height: 10px; border-radius: var(--r-pill); background: var(--c-emerald-50); overflow: hidden; }
-.bar span { display: block; height: 100%; border-radius: inherit; }
+.bar, .prog { min-inline-size: 0; }
 .num { font-weight: 600; text-align: end; font-variant-numeric: tabular-nums; }
 
 .table-wrap { overflow-x: auto; &:focus-visible { outline: 2px solid var(--c-emerald-600); outline-offset: -2px; } }
-.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.tbl th { text-align: start; padding: var(--s-2) var(--s-3); color: var(--c-muted); font-weight: 600; border-bottom: 1px solid var(--c-border); white-space: nowrap; }
-.tbl td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--c-border); vertical-align: middle; }
+.tbl { width: 100%; font-size: var(--fs-sm); background: transparent; }
+.tbl tr.mat-mdc-row, .tbl tr.mat-mdc-header-row { height: auto; }
+.tbl th.mat-mdc-header-cell { padding: var(--s-2) var(--s-3); color: var(--c-muted); font-weight: 600; white-space: nowrap; font-size: var(--fs-sm); }
+.tbl td.mat-mdc-cell, .tbl th.mat-mdc-cell { padding: var(--s-2) var(--s-3); font-size: var(--fs-sm); }
 .code { font-weight: 600; text-align: start; unicode-bidi: isolate; }
 .pct { display: inline-flex; align-items: center; gap: var(--s-2); min-inline-size: 140px; }
-.pct .progress { flex: 1; }
+.pct .prog { flex: 1; }
 
 .print-head { display: none; margin-bottom: var(--s-4); }
 .print-head ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-4); font-size: var(--fs-sm); }

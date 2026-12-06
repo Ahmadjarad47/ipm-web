@@ -1,115 +1,5 @@
 // Global primitives shared by every feature. Component-specific styles live with their component.
 
-// ---------- Buttons ----------
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s-2);
-  height: 40px;
-  min-height: 40px;
-  padding: 0 var(--s-4);
-  border: 1px solid transparent;
-  border-radius: 10px;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-  background: var(--c-surface);
-  color: var(--c-text);
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s;
-
-  &:hover {
-    text-decoration: none;
-  }
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
-  // Busy: inline spinner added before the content, so the button keeps its width.
-  &[aria-busy='true'] {
-    pointer-events: none;
-    cursor: progress;
-
-    &::before {
-      content: '';
-      flex: none;
-      width: 14px;
-      height: 14px;
-      border: 2px solid currentcolor;
-      border-inline-end-color: transparent;
-      border-radius: 50%;
-      animation: btn-spin 0.7s linear infinite;
-    }
-  }
-
-  &--primary {
-    background: var(--c-primary);
-    color: var(--c-on-primary);
-    box-shadow: var(--shadow-xs);
-
-    &:hover:not(:disabled) {
-      background: var(--c-primary-hover);
-      box-shadow: var(--shadow-sm);
-    }
-  }
-
-  &--gold {
-    background: var(--c-gold-500);
-    color: var(--c-on-gold);
-
-    &:hover:not(:disabled) {
-      background: var(--c-gold-300);
-      color: var(--c-on-gold);
-    }
-  }
-
-  &--outline {
-    border-color: var(--c-border-strong);
-
-    &:hover:not(:disabled) {
-      border-color: var(--c-emerald-600);
-      color: var(--c-emerald-700);
-    }
-  }
-
-  &--ghost {
-    background: transparent;
-
-    &:hover:not(:disabled) {
-      background: var(--c-emerald-50);
-      color: var(--c-emerald-700);
-    }
-  }
-
-  &--danger {
-    background: var(--c-danger-solid);
-    color: #fff;
-
-    &:hover:not(:disabled) {
-      filter: brightness(0.92);
-    }
-  }
-
-  &--sm {
-    height: 32px;
-    min-height: 32px;
-    padding: 0 var(--s-3);
-    font-size: var(--fs-sm);
-  }
-
-  &--icon {
-    width: 40px;
-    padding: 0;
-  }
-}
-
 // ---------- Forms ----------
 .field {
   display: flex;
@@ -186,51 +76,6 @@
   }
 }
 
-.input,
-.select,
-.textarea {
-  width: 100%;
-  min-height: 40px;
-  padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--c-border-strong);
-  border-radius: 10px;
-  background: var(--c-surface);
-  transition:
-    border-color 0.2s var(--ease),
-    box-shadow 0.2s var(--ease);
-
-  &:focus {
-    border-color: var(--c-emerald-600);
-    box-shadow: 0 0 0 3px var(--c-emerald-100);
-    outline: 2px solid transparent; // visible in forced-colors mode
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    background: var(--c-surface-2);
-    cursor: not-allowed;
-  }
-
-  // Read-only stays fully legible and selectable; only the surface hints it is not editable.
-  &[readonly] {
-    background: var(--c-surface-2);
-  }
-
-  &.ng-invalid.ng-touched {
-    border-color: var(--c-danger);
-  }
-
-  // 16px stops iOS Safari from zooming the page on focus.
-  @media (max-width: 767px) {
-    font-size: 16px;
-  }
-}
-
-.textarea {
-  min-height: 96px;
-  resize: vertical;
-}
-
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -242,19 +87,6 @@
 
   @media (max-width: 640px) {
     grid-template-columns: 1fr;
-  }
-}
-
-.checkbox {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  cursor: pointer;
-
-  input {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--c-emerald-700);
   }
 }
 
@@ -355,18 +187,6 @@
     gap: var(--s-2);
     flex-wrap: wrap;
     margin-top: var(--s-4);
-  }
-}
-
-// Ghost button that sits on the hero
-.btn--on-dark {
-  border-color: rgb(255 255 255 / 28%);
-  background: rgb(255 255 255 / 8%);
-  color: #fff;
-
-  &:hover:not(:disabled) {
-    background: rgb(255 255 255 / 16%);
-    color: #fff;
   }
 }
 

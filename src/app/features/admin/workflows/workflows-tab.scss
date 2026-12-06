@@ -11,59 +11,26 @@
   align-items: center;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--c-border-strong);
-  border-radius: var(--r-pill);
-  background: var(--c-surface);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
 .dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
   background: var(--sw);
-}
-
-.x {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--c-neutral-bg);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--c-danger-bg);
-    color: var(--c-danger);
-  }
-}
-
-@media (pointer: coarse) {
-  .x {
-    // 44px touch target around the 20px visual.
-    position: relative;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: -12px;
-    }
-  }
+  flex-shrink: 0;
+  margin-inline-end: 6px;
 }
 
 .add {
   width: auto;
-  min-height: 30px;
-  padding-block: 2px;
+  min-width: 180px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.add {
+  width: auto;
 }
 
 .tlist {

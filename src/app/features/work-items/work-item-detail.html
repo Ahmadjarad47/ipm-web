@@ -1,21 +1,21 @@
 @if (item(); as it) {
   <app-page-header [title]="it.title" [crumbs]="crumbs()">
     @if (canEdit()) {
-      <button type="button" class="btn btn--outline" (click)="edit()"><app-icon name="edit" /> تعديل</button>
+      <button type="button" mat-stroked-button (click)="edit()"><app-icon name="edit" /> تعديل</button>
     }
     @if (canRequestApproval()) {
-      <button type="button" class="btn btn--outline" (click)="requestApproval()"><app-icon name="approval" /> طلب موافقة</button>
+      <button type="button" mat-stroked-button (click)="requestApproval()"><app-icon name="approval" /> طلب موافقة</button>
     }
     @if (canChangeType()) {
-      <button type="button" class="btn btn--outline" (click)="changeType()"><app-icon name="refresh" /> تغيير النوع</button>
+      <button type="button" mat-stroked-button (click)="changeType()"><app-icon name="refresh" /> تغيير النوع</button>
     }
   </app-page-header>
 
   <div class="row meta">
     <app-type-chip [typeId]="it.typeId" />
     <span class="ltr ref">{{ it.ref }}</span>
-    <button type="button" class="btn btn--ghost" (click)="copy(it.ref, 'المرجع')"><app-icon name="copy" [size]="14" /> نسخ المرجع</button>
-    <button type="button" class="btn btn--ghost" (click)="copyLink(it)"><app-icon name="link" [size]="14" /> نسخ الرابط</button>
+    <button type="button" mat-button (click)="copy(it.ref, 'المرجع')"><app-icon name="copy" [size]="14" /> نسخ المرجع</button>
+    <button type="button" mat-button (click)="copyLink(it)"><app-icon name="link" [size]="14" /> نسخ الرابط</button>
     @if (it.archived) {
       <app-badge tone="neutral">مؤرشف</app-badge>
     }
@@ -23,7 +23,7 @@
 
   <div class="row actions" role="group" aria-label="إجراءات الحالة">
     @if (transitions().length) {
-      <app-action-menu [label]="'تغيير الحالة: ' + statusName()" triggerClass="btn btn--primary split" [entries]="statusMenu()" [disabled]="busy()" (picked)="pickTransition($event)">
+      <app-action-menu [label]="'تغيير الحالة: ' + statusName()" trigger="flat" [entries]="statusMenu()" [disabled]="busy()" (picked)="pickTransition($event)">
         <app-status-badge [statusId]="it.statusId" />
         <app-icon name="chevronDown" [size]="14" />
       </app-action-menu>
@@ -31,7 +31,7 @@
       <app-status-badge [statusId]="it.statusId" />
     }
     @if (canClose()) {
-      <button type="button" class="btn btn--outline" [disabled]="busy()" (click)="close()">
+      <button type="button" mat-stroked-button [disabled]="busy()" (click)="close()">
         إغلاق العمل
         @if (closeNeedsApproval()) {
           <span class="gate">يتطلب موافقة</span>
@@ -39,7 +39,7 @@
       </button>
     }
     @if (canReopen()) {
-      <button type="button" class="btn btn--outline" [disabled]="busy()" (click)="reopen()">إعادة فتح</button>
+      <button type="button" mat-stroked-button [disabled]="busy()" (click)="reopen()">إعادة فتح</button>
     }
   </div>
   @if (statusError(); as message) {
@@ -54,16 +54,16 @@
 
   <div class="layout">
     <div class="main stack">
-      <section class="card">
-        <div class="card-body">
+      <mat-card appearance="outlined">
+        <mat-card-content>
           <h2 class="section-title">الوصف</h2>
           <p class="desc">{{ it.description || 'لا يوجد وصف.' }}</p>
-        </div>
-      </section>
+        </mat-card-content>
+      </mat-card>
 
-      <section class="card">
+      <mat-card appearance="outlined">
         <app-tabs [tabs]="tabs()" [(active)]="tab" />
-        <div class="card-body">
+        <mat-card-content>
           @switch (tab()) {
             @case ('hierarchy') {
               <app-hierarchy-panel [item]="it" (changedParent)="refresh()" />
@@ -90,13 +90,13 @@
               <app-activity-log [subjectId]="it.id" />
             }
           }
-        </div>
-      </section>
+        </mat-card-content>
+      </mat-card>
     </div>
 
     <aside class="side stack">
-      <section class="card">
-        <div class="card-body">
+      <mat-card appearance="outlined">
+        <mat-card-content>
           <h2 class="section-title">التفاصيل</h2>
           <dl class="kv">
             <dt>المشروع</dt>
@@ -106,16 +106,19 @@
             <dd>
               @if (editing() === 'priority') {
                 <div class="assignees" (keydown)="onInlineKey($event, 'priority')">
-                  <select #priorityInput class="select inline" data-inline-focus aria-label="الأولوية" [disabled]="savingInline()">
-                    @for (o of priorities; track o.value) {
-                      <option [value]="o.value" [selected]="o.value === it.priority">{{ o.label }}</option>
-                    }
-                  </select>
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>الأولوية</mat-label>
+                    <mat-select data-inline-focus [value]="draftPriority()" (selectionChange)="draftPriority.set($event.value)" [disabled]="savingInline()">
+                      @for (o of priorities; track o.value) {
+                        <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
                   <div class="inline-actions">
-                    <button type="button" class="btn btn--primary btn--sm" [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="savePriority(priorityInput)">
+                    <button type="button" mat-flat-button [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="savePriority()">
                       {{ savingInline() ? 'جارٍ الحفظ…' : 'حفظ' }}
                     </button>
-                    <button type="button" class="btn btn--outline btn--sm" [disabled]="savingInline()" (click)="cancelEdit()">إلغاء</button>
+                    <button type="button" mat-stroked-button [disabled]="savingInline()" (click)="cancelEdit()">إلغاء</button>
                   </div>
                 </div>
               } @else if (canEditFields()) {
@@ -144,10 +147,10 @@
                     <span id="detail-assignees-err" class="error-text" role="alert">{{ message }}</span>
                   }
                   <div class="inline-actions">
-                    <button type="button" class="btn btn--primary btn--sm" [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="saveAssignees()">
+                    <button type="button" mat-flat-button [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="saveAssignees()">
                       {{ savingInline() ? 'جارٍ الحفظ…' : 'حفظ' }}
                     </button>
-                    <button type="button" class="btn btn--outline btn--sm" [disabled]="savingInline()" (click)="cancelEdit()">إلغاء</button>
+                    <button type="button" mat-stroked-button [disabled]="savingInline()" (click)="cancelEdit()">إلغاء</button>
                   </div>
                 </div>
               } @else if (canAssign()) {
@@ -171,20 +174,26 @@
             <dd>
               @if (editing() === 'dueDate') {
                 <div class="assignees" (keydown)="onInlineKey($event, 'dueDate')">
-                  <input
-                    #dueInput
-                    type="date"
-                    class="input inline"
-                    data-inline-focus
-                    aria-label="تاريخ الاستحقاق"
-                    [value]="dateInputValue(it.dueDate)"
-                    [disabled]="savingInline()"
-                  />
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>تاريخ الاستحقاق</mat-label>
+                    <input
+                      matInput
+                      #dueInput
+                      data-inline-focus
+                      [matDatepicker]="duePicker"
+                      [value]="draftDue()"
+                      [disabled]="savingInline()"
+                      (dateInput)="draftDue.set($event.value)"
+                      (dateChange)="draftDue.set($event.value)"
+                    />
+                    <mat-datepicker-toggle matIconSuffix [for]="duePicker" />
+                    <mat-datepicker #duePicker />
+                  </mat-form-field>
                   <div class="inline-actions">
-                    <button type="button" class="btn btn--primary btn--sm" [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="saveDueDate(dueInput)">
+                    <button type="button" mat-flat-button [disabled]="savingInline()" [attr.aria-busy]="savingInline()" (click)="saveDueDate(dueInput)">
                       {{ savingInline() ? 'جارٍ الحفظ…' : 'حفظ' }}
                     </button>
-                    <button type="button" class="btn btn--outline btn--sm" [disabled]="savingInline()" (click)="cancelEdit()">إلغاء</button>
+                    <button type="button" mat-stroked-button [disabled]="savingInline()" (click)="cancelEdit()">إلغاء</button>
                   </div>
                 </div>
               } @else if (canEditFields()) {
@@ -225,12 +234,12 @@
               <dd>{{ f.text }}</dd>
             }
           </dl>
-        </div>
-      </section>
+        </mat-card-content>
+      </mat-card>
 
       @if (approvalRows().length || approvals.error() || (approvals.isLoading() && !approvals.hasValue())) {
-        <section class="card">
-          <div class="card-body stack">
+        <mat-card appearance="outlined">
+          <mat-card-content class="stack">
             <h2 class="section-title"><app-icon name="approval" [size]="16" /> طلبات الموافقة</h2>
             @if (approvals.isLoading() && !approvals.hasValue()) {
               <app-skeleton variant="lines" [count]="2" />
@@ -238,7 +247,7 @@
               <div class="alert alert--danger" role="alert">
                 <app-icon class="alert__icon" name="alert" [size]="16" />
                 <div class="alert__text">تعذّر تحميل طلبات الموافقة.</div>
-                <button type="button" class="btn btn--outline btn--sm" (click)="approvals.reload()">إعادة المحاولة</button>
+                <button type="button" mat-stroked-button (click)="approvals.reload()">إعادة المحاولة</button>
               </div>
             } @else {
               <ul class="apr">
@@ -255,8 +264,8 @@
                 }
               </ul>
             }
-          </div>
-        </section>
+          </mat-card-content>
+        </mat-card>
       }
 
       @if (canViewGit()) {
@@ -266,7 +275,7 @@
   </div>
 } @else if (notFound()) {
   <app-empty-state icon="search" title="العمل غير موجود" text="قد يكون محذوفًا أو لا تملك صلاحية عرضه.">
-    <a class="btn btn--outline" routerLink="/work-items">العودة إلى الأعمال</a>
+    <a mat-stroked-button routerLink="/work-items">العودة إلى الأعمال</a>
   </app-empty-state>
 } @else if (failed()) {
   <app-error-state text="تعذّر تحميل العمل." (retry)="resource.reload()" />

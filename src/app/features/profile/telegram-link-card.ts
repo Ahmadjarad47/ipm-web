@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 import { ToastService } from '@core/notifications/toast.service';
 import { TelegramLinkStore } from '@domain/telegram/telegram.api';
 import { AppDatePipe } from '@shared/pipes/pipes';
@@ -11,10 +13,11 @@ const POLL_MAX_MS = 120_000;
 
 @Component({
   selector: 'app-telegram-link-card',
-  imports: [AppDatePipe, ErrorState, Skeleton],
+  imports: [AppDatePipe, ErrorState, Skeleton, MatButtonModule, MatCardModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card card-body" aria-labelledby="tg-h">
+    <mat-card appearance="outlined" role="region" aria-labelledby="tg-h">
+      <mat-card-content>
       <h2 id="tg-h" class="section-title">إشعارات تلغرام</h2>
       @if (status(); as s) {
         @if (!s.enabled) {
@@ -25,10 +28,10 @@ const POLL_MAX_MS = 120_000;
             <dt>حساب تلغرام</dt><dd><span class="ltr" dir="ltr">{{ s.telegramUsername ? '@' + s.telegramUsername : '—' }}</span></dd>
             <dt>تاريخ الربط</dt><dd>{{ s.linkedAt | appDate: true }}</dd>
           </dl>
-          <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" [attr.aria-busy]="busy() ? 'true' : null" (click)="unlink()">إلغاء الربط</button>
+          <button type="button" mat-flat-button class="mat-danger" [disabled]="busy()" [attr.aria-busy]="busy() ? 'true' : null" (click)="unlink()">إلغاء الربط</button>
         } @else {
           <p class="muted hint">اربط حسابك بتلغرام لتصلك رسالة فورية عند إسناد مهمة جديدة إليك.</p>
-          <button type="button" class="btn btn--primary" [disabled]="busy()" [attr.aria-busy]="busy() ? 'true' : null" (click)="link()">اربط تلغرام</button>
+          <button type="button" mat-flat-button [disabled]="busy()" [attr.aria-busy]="busy() ? 'true' : null" (click)="link()">اربط تلغرام</button>
           @if (deepLink(); as href) {
             <p class="muted hint">
               اضغط Start في تلغرام لإكمال الربط.
@@ -41,13 +44,14 @@ const POLL_MAX_MS = 120_000;
       } @else {
         <app-error-state title="تعذّر قراءة حالة الربط" text="تحقّق من اتصالك ثم أعد المحاولة." (retry)="store.reload()" />
       }
-    </section>
+      </mat-card-content>
+    </mat-card>
   `,
   styles: `
     .hint { font-size: var(--fs-sm); margin-block: var(--s-2) var(--s-3); }
     .kv { margin: 0 0 var(--s-3); }
     .kv dd { overflow-wrap: anywhere; }
-    .btn { min-block-size: 44px; }
+    button { min-block-size: 44px; }
     a { color: var(--c-primary); min-block-size: 44px; display: inline-flex; align-items: center; }
   `,
 })

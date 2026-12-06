@@ -4,6 +4,8 @@ import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { ApprovalTemplatesApi } from '@domain/approvals/approval.api';
 import { APPROVAL_EVENT_LABELS, ApprovalTemplate } from '@domain/approvals/approval.models';
+import { MatButton } from '@angular/material/button';
+import { MatCard } from '@angular/material/card';
 import { Badge } from '@shared/ui/badge/badge';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
@@ -17,19 +19,19 @@ import { TemplateFormData, TemplateFormDialog } from './template-form-dialog';
 
 @Component({
   selector: 'app-approval-templates-page',
-  imports: [PageHeader, Icon, Badge, EmptyState, ErrorState, Skeleton, ActiveToggle, AdminNotice],
+  imports: [MatButton, MatCard, PageHeader, Icon, Badge, EmptyState, ErrorState, Skeleton, ActiveToggle, AdminNotice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../shared/admin-table.scss',
   template: `
     <app-page-header title="قوالب الموافقات" subtitle="حدّد مراحل الموافقة لكل حدث ومن يعتمدها.">
-      <button type="button" class="btn btn--primary" [disabled]="!canManage()" (click)="open(null)">
+      <button type="button" mat-flat-button [disabled]="!canManage()" (click)="open(null)">
         <app-icon name="plus" [size]="16" /> قالب جديد
       </button>
     </app-page-header>
 
     <div class="stack">
       <app-admin-notice>تغيير القالب يسري على الطلبات الجديدة فقط ولا يؤثر على الطلبات الجارية.</app-admin-notice>
-      <section class="card" aria-label="قوالب الموافقات">
+      <mat-card appearance="outlined" aria-label="قوالب الموافقات">
         @if (templates.isLoading()) {
           <app-skeleton variant="table" [count]="4" />
         } @else if (templates.error()) {
@@ -57,7 +59,7 @@ import { TemplateFormData, TemplateFormDialog } from './template-form-dialog';
                     <td class="num">{{ t.stages.length }}</td>
                     <td class="num"><app-active-toggle [checked]="t.active" [disabled]="!canManage()" [label]="'تفعيل ' + t.name" (toggled)="setActive(t, $event)" /></td>
                     <td class="actions">
-                      <button type="button" class="btn btn--ghost btn--sm" [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name"><app-icon name="edit" [size]="15" /> تعديل</button>
+                      <button type="button" mat-button [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name"><app-icon name="edit" [size]="15" /> تعديل</button>
                     </td>
                   </tr>
                 }
@@ -65,7 +67,7 @@ import { TemplateFormData, TemplateFormDialog } from './template-form-dialog';
             </table>
           </div>
         }
-      </section>
+      </mat-card>
     </div>
   `,
 })

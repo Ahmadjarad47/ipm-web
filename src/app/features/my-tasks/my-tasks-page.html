@@ -7,14 +7,17 @@
   <app-kpi-card label="هذا الأسبوع" icon="calendar" tone="info" [value]="summary().dueThisWeek" [loading]="!summaryKnown()" />
 </div>
 
-<div class="card">
+<mat-card appearance="outlined">
   <div class="card-body tabs-row">
     <app-tabs [tabs]="tabs()" [active]="tab()" (activeChange)="setTab($event)" idPrefix="mt-tab-" panelPrefix="mt-panel-" />
   </div>
 
   @if (!nothingAssigned()) {
     <form class="card-body fbar" aria-label="مرشحات مهامي" (submit)="$event.preventDefault()">
-      <input class="input search" type="search" placeholder="بحث بالمرجع أو العنوان" aria-label="بحث" [value]="search()" (input)="onSearch($event)" />
+      <mat-form-field class="search" subscriptSizing="dynamic">
+        <mat-label>بحث بالمرجع أو العنوان</mat-label>
+        <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+      </mat-form-field>
       <div class="chips" role="group" aria-label="الأولوية">
         @for (p of priorityOptions; track p.key) {
           <button type="button" class="chip" [class.on]="priorities().includes(p.key)" [attr.aria-pressed]="priorities().includes(p.key)" (click)="togglePriority(p.key)">{{ p.label }}</button>
@@ -31,7 +34,7 @@
         </div>
       }
       @if (filtersActive()) {
-        <button type="button" class="btn btn--ghost btn--sm" (click)="resetFilters()">مسح المرشحات</button>
+        <button type="button" mat-button (click)="resetFilters()">مسح المرشحات</button>
       }
     </form>
   }
@@ -46,7 +49,7 @@
         <app-empty-state icon="checkCircle" title="لا توجد مهام مسندة إليك" text="ستظهر هنا الأعمال التي تُسند إليك في أي مشروع." />
       } @else if (filtersActive()) {
         <app-empty-state icon="search" title="لا توجد نتائج مطابقة" text="جرّب تغيير المرشحات أو البحث.">
-          <button type="button" class="btn btn--ghost" (click)="resetFilters()">مسح المرشحات</button>
+          <button type="button" mat-button (click)="resetFilters()">مسح المرشحات</button>
         </app-empty-state>
       } @else if (tab() === 'open') {
         <app-empty-state icon="checkCircle" title="لا توجد مهام مفتوحة" text="أنجزت كل ما أُسند إليك." />
@@ -108,4 +111,4 @@
       <app-paginator [page]="page()" [pageSize]="pageSize()" [total]="total()" (pageChange)="page.set($event)" (pageSizeChange)="setPageSize($event)" />
     }
   </div>
-</div>
+</mat-card>

@@ -7,6 +7,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { debounceTime, Subject } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -30,6 +34,10 @@ import { DepartmentListStore, DEPARTMENTS_TABLE_ID } from './department-list.sto
   selector: 'app-departments-page',
   imports: [
     RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
     CanDirective,
     PageHeader,
     DataTable,
@@ -46,7 +54,7 @@ import { DepartmentListStore, DEPARTMENTS_TABLE_ID } from './department-list.sto
       <button
         *appCan="'departments.manage'"
         type="button"
-        class="btn btn--primary"
+        mat-flat-button
         (click)="create()"
       >
         <app-icon name="plus" [size]="16" /> قسم جديد
@@ -55,19 +63,28 @@ import { DepartmentListStore, DEPARTMENTS_TABLE_ID } from './department-list.sto
 
     <section class="card">
       <div class="toolbar">
-        <input
-          class="input"
-          type="search"
-          placeholder="بحث باسم القسم…"
-          aria-label="بحث في الأقسام"
-          [value]="store.query().search ?? ''"
-          (input)="onSearch($event)"
-        />
-        <select class="select" aria-label="تصفية بحالة القسم" (change)="onActive($event)">
-          <option value="" [selected]="!activeFilter()">كل الحالات</option>
-          <option value="true" [selected]="activeFilter() === 'true'">نشط</option>
-          <option value="false" [selected]="activeFilter() === 'false'">معطّل</option>
-        </select>
+        <mat-form-field class="search" subscriptSizing="dynamic">
+          <mat-label>بحث باسم القسم…</mat-label>
+          <input
+            matInput
+            type="search"
+            aria-label="بحث في الأقسام"
+            [value]="store.query().search ?? ''"
+            (input)="onSearch($event)"
+          />
+        </mat-form-field>
+        <mat-form-field class="status" subscriptSizing="dynamic">
+          <mat-label>الحالة</mat-label>
+          <mat-select
+            aria-label="تصفية بحالة القسم"
+            [value]="activeFilter()"
+            (selectionChange)="onActive($event.value)"
+          >
+            <mat-option value="">كل الحالات</mat-option>
+            <mat-option value="true">نشط</mat-option>
+            <mat-option value="false">معطّل</mat-option>
+          </mat-select>
+        </mat-form-field>
         <span class="spacer"></span>
         <span class="muted" aria-live="polite">{{ countLabel() }}</span>
       </div>
@@ -94,7 +111,7 @@ import { DepartmentListStore, DEPARTMENTS_TABLE_ID } from './department-list.sto
             <button
               *appCan="'departments.manage'"
               type="button"
-              class="btn btn--primary"
+              mat-flat-button
               (click)="create()"
             >
               <app-icon name="plus" [size]="16" /> قسم جديد
@@ -138,7 +155,7 @@ import { DepartmentListStore, DEPARTMENTS_TABLE_ID } from './department-list.sto
       <span class="row actions">
         <button
           type="button"
-          class="btn btn--ghost btn--sm"
+          mat-button
           [attr.aria-label]="'تعديل القسم ' + d.name"
           (click)="edit(d)"
         >
@@ -148,7 +165,7 @@ import { DepartmentListStore, DEPARTMENTS_TABLE_ID } from './department-list.sto
         @if (!d.isDefault || !d.active) {
           <button
             type="button"
-            class="btn btn--ghost btn--sm"
+            mat-button
             [disabled]="actions.busy()"
             [attr.aria-label]="(d.active ? 'تعطيل القسم ' : 'تفعيل القسم ') + d.name"
             (click)="toggle(d)"
@@ -162,6 +179,13 @@ import { DepartmentListStore, DEPARTMENTS_TABLE_ID } from './department-list.sto
   styles: `
     .pad {
       padding: var(--s-4);
+    }
+    .search {
+      flex: 1 1 220px;
+      max-inline-size: 320px;
+    }
+    .status {
+      inline-size: 180px;
     }
     .actions {
       flex-wrap: nowrap;
@@ -242,8 +266,8 @@ export class DepartmentsPage {
     this.search$.next((event.target as HTMLInputElement).value);
   }
 
-  protected onActive(event: Event): void {
-    this.store.setFilter('active', (event.target as HTMLSelectElement).value || undefined);
+  protected onActive(value: string): void {
+    this.store.setFilter('active', value || undefined);
   }
 
   protected open(department: Department): void {

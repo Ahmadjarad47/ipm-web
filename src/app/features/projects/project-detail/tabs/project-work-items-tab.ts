@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, TemplateRef, viewChild } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { rxResource } from '@core/state/safe-resource';
 import { Router, RouterLink } from '@angular/router';
 import { CanDirective } from '@core/auth/can.directive';
@@ -26,16 +27,16 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-project-work-items-tab',
-  imports: [CanDirective, DataTable, Icon, EmptyState, ErrorState, Skeleton, RouterLink, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe],
+  imports: [MatButtonModule, CanDirective, DataTable, Icon, EmptyState, ErrorState, Skeleton, RouterLink, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="row bar">
-      <button type="button" class="btn btn--outline btn--sm" [attr.aria-pressed]="tree()" (click)="toggleTree()">
+      <button type="button" mat-stroked-button [attr.aria-pressed]="tree()" (click)="toggleTree()">
         <app-icon name="tree" [size]="16" /> عرض شجري
       </button>
       <span class="spacer"></span>
       @if (!project().archived) {
-        <button *appCan="'tasks.create'; project: project().id" type="button" class="btn btn--primary btn--sm" (click)="create()">
+        <button *appCan="'tasks.create'; project: project().id" type="button" mat-flat-button (click)="create()">
           <app-icon name="plus" [size]="16" /> إنشاء عمل
         </button>
       }

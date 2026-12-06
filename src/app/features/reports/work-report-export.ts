@@ -1,4 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProjectLookup } from '@domain/projects/project.api';
 import { WorkReportApi } from '@domain/reports/report.api';
@@ -14,54 +20,50 @@ import { RANGE_LABELS, rangeProblem, ReportRange, reportFileName, resolveRange }
  */
 @Component({
   selector: 'app-work-report-export',
+  imports: [MatButtonModule, MatCheckbox, MatDatepickerModule, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="card card-body stack" aria-label="تنزيل تقرير العمل" (submit)="$event.preventDefault(); download()">
       <p class="muted">ملف Excel فيه ملخص لكل مشروع وقائمة بالأعمال التي أُنشئت أو تغيّرت حالتها أو تحدّثت خلال الفترة.</p>
 
       <div class="grid">
-        <div class="field">
-          <label for="wr-range">الفترة</label>
-          <select id="wr-range" class="select" (change)="range.set(asRange(val($event))); datesTouched.set(false)">
+        <mat-form-field>
+          <mat-label>الفترة</mat-label>
+          <mat-select id="wr-range" [value]="range()" (selectionChange)="range.set(asRange($event.value)); datesTouched.set(false)">
             @for (r of ranges; track r.key) {
-              <option [value]="r.key" [selected]="r.key === range()">{{ r.label }}</option>
+              <mat-option [value]="r.key">{{ r.label }}</mat-option>
             }
-          </select>
-        </div>
+          </mat-select>
+        </mat-form-field>
         @if (range() === 'custom') {
-          <div class="field">
-            <label for="wr-from">من</label>
-            <input id="wr-from" type="date" class="input" dir="ltr" [value]="from()" [max]="to() || null" (change)="from.set(val($event)); datesTouched.set(true)" />
-          </div>
-          <div class="field">
-            <label for="wr-to">إلى</label>
-            <input id="wr-to" type="date" class="input" dir="ltr" [value]="to()" [min]="from() || null" (change)="to.set(val($event)); datesTouched.set(true)" />
-          </div>
+          <mat-form-field>
+            <mat-label>من — إلى</mat-label>
+            <mat-date-range-input [rangePicker]="rangePicker">
+              <input matStartDate id="wr-from" dir="ltr" placeholder="من" [value]="fromDate()" (dateChange)="from.set(iso($event.value)); datesTouched.set(true)" />
+              <input matEndDate id="wr-to" dir="ltr" placeholder="إلى" [value]="toDate()" (dateChange)="to.set(iso($event.value)); datesTouched.set(true)" />
+            </mat-date-range-input>
+            <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
+            <mat-date-range-picker #rangePicker />
+          </mat-form-field>
         }
-        <div class="field">
-          <label for="wr-person">الشخص</label>
-          <select id="wr-person" class="select" (change)="person.set(val($event))">
-            <option value="" [selected]="!person()">كل المكلَّفين</option>
+        <mat-form-field>
+          <mat-label>الشخص</mat-label>
+          <mat-select id="wr-person" [value]="person()" (selectionChange)="person.set($event.value)">
+            <mat-option value="">كل المكلَّفين</mat-option>
             @for (u of users.items(); track u.id) {
-              <option [value]="u.id" [selected]="u.id === person()">{{ u.name }}</option>
+              <mat-option [value]="u.id">{{ u.name }}</mat-option>
             }
-          </select>
-        </div>
+          </mat-select>
+        </mat-form-field>
       </div>
 
       <fieldset class="projects">
         <legend>المشاريع</legend>
-        <label class="opt">
-          <input type="checkbox" [checked]="allProjects()" (change)="toggleAll()" />
-          <span>كل المشاريع المتاحة لي</span>
-        </label>
+        <mat-checkbox [checked]="allProjects()" (change)="toggleAll()">كل المشاريع المتاحة لي</mat-checkbox>
         @if (!allProjects()) {
           <div class="list" role="group" aria-label="اختر المشاريع">
             @for (p of projectOptions(); track p.id) {
-              <label class="opt">
-                <input type="checkbox" [checked]="chosen().has(p.id)" (change)="toggle(p.id)" />
-                <span>{{ p.name }} <span class="muted ltr">{{ p.code }}</span></span>
-              </label>
+              <mat-checkbox [checked]="chosen().has(p.id)" (change)="toggle(p.id)">{{ p.name }} <span class="muted ltr">{{ p.code }}</span></mat-checkbox>
             }
           </div>
         }
@@ -76,18 +78,17 @@ import { RANGE_LABELS, rangeProblem, ReportRange, reportFileName, resolveRange }
       }
 
       <div class="actions">
-        <button type="submit" class="btn btn--primary" [disabled]="!!problem() || busy()">{{ busy() ? 'جارٍ إعداد الملف…' : 'تنزيل التقرير (Excel)' }}</button>
+        <button type="submit" mat-flat-button [disabled]="!!problem() || busy()">{{ busy() ? 'جارٍ إعداد الملف…' : 'تنزيل التقرير (Excel)' }}</button>
       </div>
     </form>
   `,
   styles: `
     .stack { display: grid; gap: var(--s-4); }
     .grid { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: flex-end; }
-    .field { min-width: 180px; }
+    mat-form-field { min-width: 180px; }
     .projects { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); display: grid; gap: var(--s-2); }
     .projects legend { font-weight: 600; padding-inline: var(--s-2); }
     .list { display: grid; gap: var(--s-1); max-height: 260px; overflow: auto; padding-block-start: var(--s-2); border-block-start: 1px solid var(--c-border); }
-    .opt { display: flex; align-items: center; gap: var(--s-2); cursor: pointer; }
     .err { color: var(--c-danger); margin: 0; }
     .actions { display: flex; gap: var(--s-3); }
   `,
@@ -125,8 +126,11 @@ export class WorkReportExport {
     return `من ${formatIsoDate(from)} إلى ${formatIsoDate(to)} · ${scope}${who}`;
   });
 
-  protected val(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+  protected readonly fromDate = computed(() => isoToDate(this.from()));
+  protected readonly toDate = computed(() => isoToDate(this.to()));
+
+  protected iso(date: Date | null): string {
+    return dateToIso(date) ?? '';
   }
 
   protected asRange(v: string): ReportRange {

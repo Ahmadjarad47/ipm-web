@@ -100,22 +100,12 @@
   }
 }
 
-.pw {
-  display: flex;
-  gap: var(--s-2);
-
-  .input {
-    flex: 1;
-  }
-}
-
-.pw-toggle {
-  min-width: 64px;
-  border-color: var(--c-border-strong);
-}
-
 .submit {
   height: 44px;
+}
+
+mat-form-field {
+  width: 100%;
 }
 
 .alert {
@@ -143,20 +133,5 @@
 
   .form {
     padding: var(--s-6) var(--s-4);
-  }
-
-  .pw {
-    flex-wrap: wrap;
-
-    .input {
-      flex-basis: 100%;
-    }
-  }
-}
-
-@media (pointer: coarse), (max-width: 768px) {
-  .pw-toggle {
-    min-height: 44px;
-    min-width: 44px;
   }
 }

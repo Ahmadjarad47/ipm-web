@@ -226,3 +226,65 @@ html {
   min-width: 240px;
   border-radius: var(--r-lg);
 }
+
+// ---------- Shared app rules for Material controls ----------
+
+// Busy buttons (`[attr.aria-busy]="saving()"`): inline spinner before the label, width kept.
+.mat-mdc-button-base[aria-busy='true'] {
+  pointer-events: none;
+  cursor: progress;
+
+  .mdc-button__label::before {
+    content: '';
+    display: inline-block;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-inline-end: var(--s-2);
+    vertical-align: -2px;
+    border: 2px solid currentcolor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: btn-spin 0.7s linear infinite;
+  }
+}
+
+// Form fields fill their grid cell / field wrapper.
+.form-grid mat-form-field,
+.field mat-form-field,
+.stack > mat-form-field {
+  width: 100%;
+}
+
+// 16px inputs stop iOS Safari zooming on focus.
+@media (max-width: 767px) {
+  .mat-mdc-form-field .mat-mdc-input-element,
+  .mat-mdc-select {
+    font-size: 16px;
+  }
+}
+
+// Touch screens: 44px minimum targets for buttons and icon buttons.
+@media (pointer: coarse) {
+  .mat-mdc-button-base:not(.mat-mdc-icon-button) {
+    min-height: 44px;
+  }
+
+  .mat-mdc-icon-button.mat-mdc-button-base {
+    --mat-icon-button-state-layer-size: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+}
+
+// Menus that hold forms (filters, saved views) need more than Material's 280px.
+.mat-mdc-menu-panel.filters-menu {
+  max-width: calc(100vw - 16px);
+  inline-size: min(720px, calc(100vw - 16px));
+}
+
+.mat-mdc-menu-panel.views-menu {
+  min-width: 320px;
+  max-width: calc(100vw - 16px);
+}

@@ -1,9 +1,7 @@
 .approvals { overflow: hidden; }
 .toolbar { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
-.search-box { position: relative; display: flex; align-items: center; flex: 1 1 240px; max-inline-size: 360px; }
-.search-box .input { inline-size: 100%; padding-inline-end: 40px; }
-.search-box .input::-webkit-search-cancel-button { appearance: none; }
-.search-box .clear { position: absolute; inset-inline-end: 2px; min-inline-size: 32px; min-block-size: 32px; padding: 0; }
+.search-box { flex: 1 1 240px; max-inline-size: 360px; }
+.search-box input::-webkit-search-cancel-button { appearance: none; }
 .title { color: var(--c-text); }
 .mini { display: inline-flex; align-items: center; gap: var(--s-2); }
 .dots { display: inline-flex; gap: 4px; }
@@ -15,7 +13,6 @@
 .sla { display: block; font-size: var(--fs-xs); color: var(--c-muted); }
 .sla.soon { color: var(--c-warning); font-weight: 600; }
 .sla.overdue { color: var(--c-danger); font-weight: 600; }
-.chk { inline-size: 18px; block-size: 18px; accent-color: var(--c-primary); }
 .bulkbar {
   position: sticky;
   inset-block-end: var(--s-4);
@@ -38,9 +35,6 @@
     inset-block-end: var(--s-2);
     padding-inline: var(--s-3);
   }
-  .bulkbar > .btn { flex: 1 1 auto; }
+  .bulkbar > button { flex: 1 1 auto; }
 }
 
-@media (pointer: coarse), (max-width: 768px) {
-  .chk { inline-size: 24px; block-size: 24px; }
-}

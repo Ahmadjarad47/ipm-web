@@ -1,6 +1,6 @@
 @if (notFound()) {
   <app-empty-state icon="folder" title="غير موجود" text="المشروع المطلوب غير موجود أو لا تملك صلاحية عرضه.">
-    <a class="btn btn--outline" routerLink="/projects">العودة إلى المشاريع</a>
+    <a mat-stroked-button routerLink="/projects">العودة إلى المشاريع</a>
   </app-empty-state>
 } @else if (resource.error() && !project()) {
   <app-error-state title="تعذّر تحميل المشروع" text="حدث خطأ أثناء التحميل، حاول مجددًا." (retry)="resource.reload()" />
@@ -12,10 +12,10 @@
       <app-badge tone="neutral">مؤرشف</app-badge>
     }
     @if (decidableRequest()) {
-      <button type="button" class="btn btn--primary" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="approvePending()">
+      <button type="button" mat-flat-button [disabled]="busy()" [attr.aria-busy]="busy()" (click)="approvePending()">
         <app-icon name="check" [size]="16" /> موافقة
       </button>
-      <button type="button" class="btn btn--danger" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="rejectPending()">
+      <button type="button" mat-flat-button class="mat-danger" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="rejectPending()">
         <app-icon name="close" [size]="16" /> رفض
       </button>
     }
@@ -29,7 +29,7 @@
       <app-icon class="alert__icon" name="alert" [size]="18" />
       <div class="alert__text">
         تعذّر تحديث بيانات المشروع؛ ما تراه قد لا يكون الأحدث.
-        <button type="button" class="btn btn--ghost btn--sm" (click)="resource.reload()">إعادة المحاولة</button>
+        <button type="button" mat-button (click)="resource.reload()">إعادة المحاولة</button>
       </div>
     </div>
   }
@@ -50,7 +50,8 @@
     <app-kpi-card label="أعمال متأخرة" [value]="p.overdueCount" icon="alert" [tone]="p.overdueCount ? 'danger' : 'emerald'" [hint]="'من أصل ' + p.workItemCount + ' عمل'" />
   </div>
 
-  <section class="card card-body rule" aria-labelledby="rule-title">
+  <mat-card appearance="outlined" class="rule" aria-labelledby="rule-title">
+   <mat-card-content>
     <div class="rule-head">
       <strong id="rule-title">كيف يُحتسب التقدّم؟</strong>
       <app-help-tip [text]="progressHelp" />
@@ -59,9 +60,10 @@
     </div>
     <app-project-progress [progress]="p.progress" />
     <p class="rule-text">{{ p.progress.rule }}</p>
-  </section>
+   </mat-card-content>
+  </mat-card>
 
-  <section class="card tabs-card">
+  <mat-card appearance="outlined" class="tabs-card">
     <app-tabs [tabs]="tabs()" [active]="active()" panelPrefix="pd-panel-" (activeChange)="setTab($event)" />
     <div class="panel" role="tabpanel" [id]="'pd-panel-' + active()" [attr.aria-labelledby]="'tab-' + active()">
       @switch (active()) {
@@ -95,7 +97,7 @@
         }
       }
     </div>
-  </section>
+  </mat-card>
 } @else {
   <div class="loading">
     <app-skeleton variant="detail" [count]="2" />

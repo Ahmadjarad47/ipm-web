@@ -1,5 +1,8 @@
 import { HttpEventType } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTooltip } from '@angular/material/tooltip';
 import { rxResource } from '@core/state/safe-resource';
 import { filter, switchMap } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -29,7 +32,7 @@ interface UploadState {
  */
 @Component({
   selector: 'app-attachments-panel',
-  imports: [Icon, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
+  imports: [MatButtonModule, MatProgressBarModule, MatTooltip, Icon, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (canUpload()) {
@@ -49,9 +52,9 @@ interface UploadState {
             <span class="name ltr">{{ u.name }}</span>
             @if (u.error) {
               <span class="err">{{ u.error }}</span>
-              <button type="button" class="btn btn--ghost btn--icon btn--sm" (click)="dismiss(u.key)" aria-label="إخفاء"><app-icon name="close" [size]="14" /></button>
+              <button type="button" mat-icon-button (click)="dismiss(u.key)" aria-label="إخفاء" matTooltip="إخفاء"><app-icon name="close" [size]="14" /></button>
             } @else {
-              <span class="bar" role="progressbar" [attr.aria-label]="'جارٍ رفع ' + u.name" [attr.aria-valuenow]="u.progress" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="u.progress"></span></span>
+              <mat-progress-bar class="bar" mode="determinate" [value]="u.progress" [attr.aria-label]="'جارٍ رفع ' + u.name" />
             }
           </li>
         }
@@ -71,11 +74,11 @@ interface UploadState {
               <span class="ltr fname" [title]="f.fileName">{{ f.fileName }}</span>
               <small class="muted">{{ size(f) }} · {{ f.uploadedBy | userName }} · {{ f.createdAt | relativeTime }}</small>
             </div>
-            <button type="button" class="btn btn--ghost btn--icon btn--sm" (click)="download(f)" [disabled]="busyId() === f.id" [attr.aria-label]="'تنزيل ' + f.fileName">
+            <button type="button" mat-icon-button (click)="download(f)" [disabled]="busyId() === f.id" [attr.aria-label]="'تنزيل ' + f.fileName" matTooltip="تنزيل">
               <app-icon name="download" [size]="16" />
             </button>
             @if (canDelete(f)) {
-              <button type="button" class="btn btn--ghost btn--icon btn--sm" (click)="remove(f)" [attr.aria-label]="'حذف ' + f.fileName">
+              <button type="button" mat-icon-button (click)="remove(f)" [attr.aria-label]="'حذف ' + f.fileName" matTooltip="حذف">
                 <app-icon name="trash" [size]="16" />
               </button>
             }
@@ -99,8 +102,7 @@ interface UploadState {
     .uploads li.failed { background: var(--c-danger-bg); }
     .uploads .name { flex: 0 1 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .uploads .err { flex: 1; color: var(--c-danger); }
-    .bar { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--c-surface); overflow: hidden; }
-    .bar span { display: block; height: 100%; background: var(--c-emerald-600); transition: width .2s; }
+    .bar { flex: 1; min-inline-size: 0; }
     .files li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
     .ext { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--r-sm); background: var(--c-gold-100); color: var(--c-gold-600); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; direction: ltr; }
     .ext[data-ext='pdf'] { background: var(--c-danger-bg); color: var(--c-danger); }

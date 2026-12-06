@@ -6,6 +6,8 @@ import { ProjectTemplate, ProjectTemplateLookup, ProjectTemplatesApi } from '@do
 import { RoleLookup } from '@domain/users/user.api';
 import { StatusLookup } from '@domain/workflow/workflow.api';
 import { TypeChip } from '@shared/domain-ui/domain-ui';
+import { MatButton } from '@angular/material/button';
+import { MatCard, MatCardContent } from '@angular/material/card';
 import { Badge } from '@shared/ui/badge/badge';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
@@ -20,11 +22,11 @@ import { TemplateDialog, TemplateDialogData } from './template-dialog';
 /** Project templates (FR-PRJ-10): presets used once at project creation. Deactivate, never delete. */
 @Component({
   selector: 'app-project-templates-page',
-  imports: [PageHeader, Icon, Badge, EmptyState, ErrorState, Skeleton, ActiveToggle, AdminNotice, TypeChip],
+  imports: [MatButton, MatCard, MatCardContent, PageHeader, Icon, Badge, EmptyState, ErrorState, Skeleton, ActiveToggle, AdminNotice, TypeChip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--s-4); }
-    .card.off { opacity: 0.7; }
+    mat-card.off { opacity: 0.7; }
     .head { display: flex; align-items: flex-start; gap: var(--s-3); }
     .head h2 { font-size: var(--fs-lg); margin: 0; }
     .head > div { flex: 1; min-inline-size: 0; }
@@ -34,7 +36,7 @@ import { TemplateDialog, TemplateDialogData } from './template-dialog';
   `,
   template: `
     <app-page-header title="قوالب المشاريع" subtitle="إعدادات مسبقة تُطبَّق مرة واحدة عند إنشاء مشروع جديد.">
-      <button type="button" class="btn btn--primary" [disabled]="!canManage()" (click)="open(null)">
+      <button type="button" mat-flat-button [disabled]="!canManage()" (click)="open(null)">
         <app-icon name="plus" [size]="16" /> قالب جديد
       </button>
     </app-page-header>
@@ -44,16 +46,16 @@ import { TemplateDialog, TemplateDialogData } from './template-dialog';
       @if (templates.isLoading() && !templates.hasValue()) {
         <app-skeleton variant="card" [count]="3" />
       } @else if (templates.error()) {
-        <section class="card"><app-error-state title="تعذّر تحميل قوالب المشاريع" (retry)="templates.reload()" /></section>
+        <mat-card appearance="outlined"><app-error-state title="تعذّر تحميل قوالب المشاريع" (retry)="templates.reload()" /></mat-card>
       } @else if (!items().length) {
-        <section class="card">
+        <mat-card appearance="outlined">
           <app-empty-state icon="folder" title="لا توجد قوالب" text="أنشئ قالبًا لتسريع إنشاء المشاريع." actionLabel="قالب جديد" (action)="open(null)" />
-        </section>
+        </mat-card>
       } @else {
         <div class="grid">
           @for (t of items(); track t.id) {
-            <article class="card" [class.off]="!t.active" [attr.aria-label]="t.name">
-              <div class="card-body stack">
+            <mat-card appearance="outlined" [class.off]="!t.active" [attr.aria-label]="t.name">
+              <mat-card-content class="stack">
                 <div class="head">
                   <div>
                     <h2>{{ t.name }}</h2>
@@ -81,10 +83,10 @@ import { TemplateDialog, TemplateDialogData } from './template-dialog';
                 </dl>
                 <div class="row">
                   <span class="spacer"></span>
-                  <button type="button" class="btn btn--ghost btn--sm" [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name"><app-icon name="edit" [size]="15" /> تعديل</button>
+                  <button type="button" mat-button [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name"><app-icon name="edit" [size]="15" /> تعديل</button>
                 </div>
-              </div>
-            </article>
+              </mat-card-content>
+            </mat-card>
           }
         </div>
       }

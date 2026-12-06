@@ -2,6 +2,13 @@ import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angu
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
 import { NonNullableFormBuilder } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltip } from '@angular/material/tooltip';
 import { map, startWith, switchMap } from 'rxjs';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
 import { DynamicFields, syncDynamicControls } from '@shared/ui/dynamic-field/dynamic-fields';
@@ -25,7 +32,7 @@ import {
 /** Repeatable editor for the extra fields of a work item type with display config and a live preview. */
 @Component({
   selector: 'app-fields-editor',
-  imports: [ReactiveFormsModule, Icon, DynamicFields, HelpTip],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCheckbox, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltip, Icon, DynamicFields, HelpTip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './fields-editor.scss',
   template: `
@@ -33,7 +40,7 @@ import {
       <div class="row">
         <strong id="fe-title">الحقول الإضافية</strong>
         <span class="spacer"></span>
-        <button type="button" class="btn btn--outline btn--sm" (click)="add()"><app-icon name="plus" [size]="14" /> حقل جديد</button>
+        <button type="button" mat-stroked-button (click)="add()"><app-icon name="plus" [size]="14" /> حقل جديد</button>
       </div>
       @if (!array().length) {
         <p class="muted">لا توجد حقول إضافية لهذا النوع.</p>
@@ -48,72 +55,60 @@ import {
         <div class="frow" [formGroup]="row" [class.over]="overIndex === i" (dragover)="onDragOver($event, i)" (drop)="onDrop($event, i)"
           (dragend)="onDragEnd()" [attr.draggable]="armed === i ? 'true' : null" (dragstart)="onDragStart($event, i)">
           <div class="frow-head">
-            <button type="button" class="btn btn--ghost btn--sm btn--icon grip" [id]="'fdrag-' + i"
-              [attr.aria-label]="'ترتيب الحقل ' + (i + 1) + ': استخدم مفتاحي السهم للأعلى وللأسفل'"
+            <button type="button" mat-icon-button class="grip" [id]="'fdrag-' + i"
+              [attr.aria-label]="'ترتيب الحقل ' + (i + 1) + ': استخدم مفتاحي السهم للأعلى وللأسفل'" matTooltip="اسحب لإعادة الترتيب"
               (mousedown)="armed = i" (mouseup)="armed = null" (keydown.arrowup)="key($event, i, -1)" (keydown.arrowdown)="key($event, i, 1)"><app-icon name="menu" [size]="16" /></button>
             <span class="num">{{ i + 1 }}</span>
             <span class="spacer"></span>
-            <button type="button" class="btn btn--ghost btn--sm btn--icon up" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'تحريك الحقل ' + (i + 1) + ' للأعلى'"><app-icon name="chevronDown" [size]="16" /></button>
-            <button type="button" class="btn btn--ghost btn--sm btn--icon" [disabled]="i === array().length - 1" (click)="move(i, 1)" [attr.aria-label]="'تحريك الحقل ' + (i + 1) + ' للأسفل'"><app-icon name="chevronDown" [size]="16" /></button>
-            <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="remove(i)" [attr.aria-label]="'حذف الحقل ' + (i + 1)"><app-icon name="trash" [size]="15" /></button>
+            <button type="button" mat-icon-button class="up" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'تحريك الحقل ' + (i + 1) + ' للأعلى'" matTooltip="تحريك للأعلى"><app-icon name="chevronDown" [size]="16" /></button>
+            <button type="button" mat-icon-button [disabled]="i === array().length - 1" (click)="move(i, 1)" [attr.aria-label]="'تحريك الحقل ' + (i + 1) + ' للأسفل'" matTooltip="تحريك للأسفل"><app-icon name="chevronDown" [size]="16" /></button>
+            <button type="button" mat-icon-button (click)="remove(i)" [attr.aria-label]="'حذف الحقل ' + (i + 1)" matTooltip="حذف الحقل"><app-icon name="trash" [size]="15" /></button>
           </div>
           <div class="form-grid">
-            <div class="field">
-              <label [for]="'fk-' + i">المفتاح <span class="req" aria-hidden="true">*</span></label>
-              <input class="input ltr" [id]="'fk-' + i" formControlName="key" placeholder="story_points" aria-required="true"
-                [attr.aria-invalid]="keyError(i) ? 'true' : null" [attr.aria-describedby]="keyError(i) ? 'fk-err-' + i : null" />
-              @if (keyError(i); as msg) {
-                <span class="error-text" [id]="'fk-err-' + i" role="alert">{{ msg }}</span>
-              }
-            </div>
-            <div class="field">
-              <label [for]="'fl-' + i">العنوان <span class="req" aria-hidden="true">*</span></label>
-              <input class="input" [id]="'fl-' + i" formControlName="label" aria-required="true"
-                [attr.aria-invalid]="labelError(i) ? 'true' : null" [attr.aria-describedby]="labelError(i) ? 'fl-err-' + i : null" />
-              @if (labelError(i); as msg) {
-                <span class="error-text" [id]="'fl-err-' + i" role="alert">{{ msg }}</span>
-              }
-            </div>
-            <div class="field">
-              <label [for]="'ft-' + i">النوع</label>
-              <select class="select" [id]="'ft-' + i" formControlName="type">
+            <mat-form-field>
+              <mat-label>المفتاح</mat-label>
+              <input matInput class="ltr" [id]="'fk-' + i" formControlName="key" placeholder="story_points" required [errorStateMatcher]="keyMatcher(i)" />
+              <mat-error>{{ keyError(i) }}</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>العنوان</mat-label>
+              <input matInput [id]="'fl-' + i" formControlName="label" required [errorStateMatcher]="labelMatcher(i)" />
+              <mat-error>{{ labelError(i) }}</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>النوع</mat-label>
+              <mat-select [id]="'ft-' + i" formControlName="type" [errorStateMatcher]="srvMatcher(i, 'type')">
                 @for (t of fieldTypes; track t) {
-                  <option [value]="t">{{ typeLabels[t] }}</option>
+                  <mat-option [value]="t">{{ typeLabels[t] }}</mat-option>
                 }
-              </select>
-              @if (srv(i, 'type'); as msg) {
-                <span class="error-text" role="alert">{{ msg }}</span>
-              }
-            </div>
-            <div class="field">
-              <label [for]="'fh-' + i">تلميح</label>
-              <input class="input" [id]="'fh-' + i" formControlName="hint" />
-            </div>
+              </mat-select>
+              <mat-error>{{ srv(i, 'type') }}</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>تلميح</mat-label>
+              <input matInput [id]="'fh-' + i" formControlName="hint" />
+            </mat-form-field>
             @if (row.controls.type.value === 'number') {
-              <div class="field">
-                <label [for]="'fmin-' + i">الحد الأدنى</label>
-                <input class="input" type="number" [id]="'fmin-' + i" formControlName="min" [attr.aria-invalid]="row.errors?.['minMax'] || srv(i, 'min') ? 'true' : null" />
-                @if (srv(i, 'min'); as msg) {
-                  <span class="error-text" role="alert">{{ msg }}</span>
-                }
-              </div>
-              <div class="field">
-                <label [for]="'fmax-' + i">الحد الأعلى</label>
-                <input class="input" type="number" [id]="'fmax-' + i" formControlName="max" [attr.aria-invalid]="row.errors?.['minMax'] || srv(i, 'max') ? 'true' : null" />
-                @if (srv(i, 'max'); as msg) {
-                  <span class="error-text" role="alert">{{ msg }}</span>
-                }
-              </div>
+              <mat-form-field>
+                <mat-label>الحد الأدنى</mat-label>
+                <input matInput type="number" [id]="'fmin-' + i" formControlName="min" [errorStateMatcher]="rangeMatcher(i, 'min')" />
+                <mat-error>{{ srv(i, 'min') }}</mat-error>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>الحد الأعلى</mat-label>
+                <input matInput type="number" [id]="'fmax-' + i" formControlName="max" [errorStateMatcher]="rangeMatcher(i, 'max')" />
+                <mat-error>{{ srv(i, 'max') }}</mat-error>
+              </mat-form-field>
               @if (row.errors?.['minMax']) {
                 <p class="error-text span-2" role="alert">الحد الأدنى يجب ألا يتجاوز الحد الأعلى.</p>
               }
             }
             <div class="span-2 flags">
               @if (row.controls.type.value !== 'boolean') {
-                <label class="checkbox"><input type="checkbox" formControlName="required" /> حقل إلزامي</label>
+                <mat-checkbox formControlName="required">حقل إلزامي</mat-checkbox>
               }
-              <label class="checkbox"><input type="checkbox" formControlName="showInList" /> إظهار في القائمة</label>
-              <label class="checkbox"><input type="checkbox" formControlName="showOnCard" /> إظهار على البطاقة</label>
+              <mat-checkbox formControlName="showInList">إظهار في القائمة</mat-checkbox>
+              <mat-checkbox formControlName="showOnCard">إظهار على البطاقة</mat-checkbox>
               <app-help-tip [text]="displayHelp" />
             </div>
           </div>
@@ -123,13 +118,19 @@ import {
               <div class="row">
                 <strong>الخيارات</strong>
                 <span class="spacer"></span>
-                <button type="button" class="btn btn--outline btn--sm" (click)="addOption(row)">+ خيار</button>
+                <button type="button" mat-stroked-button (click)="addOption(row)">+ خيار</button>
               </div>
               @for (opt of row.controls.options.controls; track opt; let j = $index) {
                 <div class="opt" [formGroupName]="j">
-                  <input class="input ltr" formControlName="value" placeholder="القيمة" aria-label="قيمة الخيار" />
-                  <input class="input" formControlName="label" placeholder="العنوان" aria-label="عنوان الخيار" />
-                  <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="row.controls.options.removeAt(j)" [attr.aria-label]="'حذف الخيار ' + (j + 1)"><app-icon name="close" [size]="14" /></button>
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>القيمة</mat-label>
+                    <input matInput class="ltr" formControlName="value" aria-label="قيمة الخيار" />
+                  </mat-form-field>
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>العنوان</mat-label>
+                    <input matInput formControlName="label" aria-label="عنوان الخيار" />
+                  </mat-form-field>
+                  <button type="button" mat-icon-button (click)="row.controls.options.removeAt(j)" [attr.aria-label]="'حذف الخيار ' + (j + 1)" matTooltip="حذف الخيار"><app-icon name="close" [size]="14" /></button>
                 </div>
               }
               @if (row.errors?.['noOptions']) {
@@ -183,6 +184,31 @@ export class FieldsEditor {
 
   constructor() {
     effect(() => syncDynamicControls(this.previewGroup, this.definitions()));
+  }
+
+  private readonly matchers = new Map<string, ErrorStateMatcher>();
+
+  private matcher(id: string, fn: () => boolean): ErrorStateMatcher {
+    let m = this.matchers.get(id);
+    if (!m) this.matchers.set(id, (m = { isErrorState: fn }));
+    return m;
+  }
+
+  /** Error state follows the message shown (own validation, duplicate keys or the server). */
+  protected keyMatcher(i: number): ErrorStateMatcher {
+    return this.matcher('k' + i, () => !!this.keyError(i));
+  }
+
+  protected labelMatcher(i: number): ErrorStateMatcher {
+    return this.matcher('l' + i, () => !!this.labelError(i));
+  }
+
+  protected srvMatcher(i: number, prop: string): ErrorStateMatcher {
+    return this.matcher(prop + i, () => !!this.srv(i, prop));
+  }
+
+  protected rangeMatcher(i: number, prop: string): ErrorStateMatcher {
+    return this.matcher('r' + prop + i, () => !!this.array().at(i)?.errors?.['minMax'] || !!this.srv(i, prop));
   }
 
   protected srv(index: number, prop: string): string | undefined {

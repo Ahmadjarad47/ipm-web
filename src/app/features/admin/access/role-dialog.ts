@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '@core/auth/auth.service';
 import { isApiError } from '@core/models/api-error.model';
 import { ALL_PERMISSIONS, PermissionScope } from '@core/auth/permissions';
@@ -27,43 +31,38 @@ function statesOf(role: Role | null): PermissionStates {
 
 @Component({
   selector: 'app-role-dialog',
-  imports: [ReactiveFormsModule, DialogShell, AdminNotice, PermissionMatrix],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, DialogShell, AdminNotice, PermissionMatrix],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `mat-form-field { width: 100%; }`,
   template: `
     <app-dialog-shell [title]="editing ? 'تعديل دور: ' + editing.name : 'دور جديد'">
       <form id="role-form" [formGroup]="form" (ngSubmit)="save()" class="stack">
         <div class="form-grid">
-          <div class="field">
-            <label for="ro-key">المفتاح <span class="req" aria-hidden="true">*</span></label>
-            <input id="ro-key" class="input ltr" formControlName="key" autocomplete="off" aria-required="true"
-              [attr.aria-invalid]="keyError() ? 'true' : null" [attr.aria-describedby]="keyError() ? 'ro-key-hint ro-key-err' : 'ro-key-hint'" />
-            <span id="ro-key-hint" class="hint">{{ editing ? 'ثابت ولا يتغير.' : 'يُحدَّد عند الإنشاء ولا يتغير لاحقًا: حروف إنجليزية صغيرة وأرقام و . _ - ، تبدأ بحرف.' }}</span>
-            @if (keyError(); as msg) {
-              <span id="ro-key-err" class="error-text" role="alert">{{ msg }}</span>
-            }
-          </div>
-          <div class="field">
-            <label for="ro-scope">النطاق</label>
-            <select id="ro-scope" class="select" formControlName="scope">
-              <option value="system">نظام</option>
-              <option value="project">مشروع</option>
-            </select>
+          <mat-form-field>
+            <mat-label>المفتاح</mat-label>
+            <input id="ro-key" matInput class="ltr" formControlName="key" autocomplete="off" required />
+            <mat-hint>{{ editing ? 'ثابت ولا يتغير.' : 'يُحدَّد عند الإنشاء ولا يتغير لاحقًا: حروف إنجليزية صغيرة وأرقام و . _ - ، تبدأ بحرف.' }}</mat-hint>
+            <mat-error>{{ keyError() }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>النطاق</mat-label>
+            <mat-select id="ro-scope" formControlName="scope">
+              <mat-option value="system">نظام</mat-option>
+              <mat-option value="project">مشروع</mat-option>
+            </mat-select>
             @if (editing) {
-              <span class="hint">لا يتغير بعد الإنشاء.</span>
+              <mat-hint>لا يتغير بعد الإنشاء.</mat-hint>
             }
-          </div>
-          <div class="field">
-            <label for="ro-name">الاسم <span class="req" aria-hidden="true">*</span></label>
-            <input id="ro-name" class="input" formControlName="name" aria-required="true"
-              [attr.aria-invalid]="nameInvalid() ? 'true' : null" [attr.aria-describedby]="nameInvalid() ? 'ro-name-err' : null" />
-            @if (nameInvalid()) {
-              <span id="ro-name-err" class="error-text" role="alert">الاسم مطلوب.</span>
-            }
-          </div>
-          <div class="field">
-            <label for="ro-desc">الوصف</label>
-            <input id="ro-desc" class="input" formControlName="description" />
-          </div>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>الاسم</mat-label>
+            <input id="ro-name" matInput formControlName="name" required />
+            <mat-error>الاسم مطلوب.</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>الوصف</mat-label>
+            <input id="ro-desc" matInput formControlName="description" />
+          </mat-form-field>
         </div>
 
         <app-admin-notice>المنع الصريح يتغلّب دائمًا على أي منح. أدوار المشروع تسري فقط داخل المشاريع التي أُسندت فيها.</app-admin-notice>
@@ -75,8 +74,8 @@ function statesOf(role: Role | null): PermissionStates {
         }
       </form>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="role-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء الدور' }}</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="submit" form="role-form" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء الدور' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -111,11 +110,6 @@ export class RoleDialog {
     const c = this.form.controls.key;
     if (!c.touched || !c.invalid) return null;
     return c.hasError('required') ? 'المفتاح مطلوب.' : 'المفتاح غير صالح: حروف إنجليزية صغيرة وأرقام و . _ - ، يبدأ بحرف (من 2 إلى 41 خانة).';
-  }
-
-  protected nameInvalid(): boolean {
-    const c = this.form.controls.name;
-    return c.touched && c.invalid;
   }
 
   protected save(): void {

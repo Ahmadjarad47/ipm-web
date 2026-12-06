@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 import { map, startWith } from 'rxjs';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
@@ -75,7 +83,7 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
 
 @Component({
   selector: 'app-template-form-dialog',
-  imports: [ReactiveFormsModule, DialogShell, Icon, AdminNotice, StageStepper, RuleEditor, TemplateTester, HelpTip],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCheckbox, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggle, MatTooltip, DialogShell, Icon, AdminNotice, StageStepper, RuleEditor, TemplateTester, HelpTip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './template-form-dialog.scss',
   template: `
@@ -84,28 +92,23 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
         <app-admin-notice>التغييرات تنطبق على الطلبات الجديدة فقط؛ الطلبات الجارية تحتفظ بمراحلها وقت التقديم.</app-admin-notice>
         <form id="tpl-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
           <div class="form-grid">
-            <div class="field">
-              <label for="a-name">اسم القالب <span class="req" aria-hidden="true">*</span></label>
-              <input id="a-name" class="input" formControlName="name" aria-required="true"
-                [attr.aria-invalid]="nameInvalid() || serverErrors()['name'] ? 'true' : null" [attr.aria-describedby]="nameInvalid() || serverErrors()['name'] ? 'a-name-err' : null" />
-              @if (nameInvalid()) {
-                <span id="a-name-err" class="error-text" role="alert">اسم القالب مطلوب.</span>
-              } @else if (serverErrors()['name']; as e) {
-                <span id="a-name-err" class="error-text" role="alert">{{ e }}</span>
-              }
-            </div>
-            <div class="field">
-              <label for="a-event">الحدث <span class="req" aria-hidden="true">*</span></label>
-              <select id="a-event" class="select" formControlName="event" aria-required="true">
+            <mat-form-field>
+              <mat-label>اسم القالب</mat-label>
+              <input id="a-name" matInput formControlName="name" required [errorStateMatcher]="nameMatcher" />
+              <mat-error>{{ nameInvalid() ? 'اسم القالب مطلوب.' : serverErrors()['name'] }}</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>الحدث</mat-label>
+              <mat-select id="a-event" formControlName="event" required>
                 @for (e of events; track e.key) {
-                  <option [value]="e.key">{{ e.label }}</option>
+                  <mat-option [value]="e.key">{{ e.label }}</mat-option>
                 }
-              </select>
+              </mat-select>
               @if (serverErrors()['event']; as e) {
-                <span class="error-text" role="alert">{{ e }}</span>
+                <mat-hint class="error-text" role="alert">{{ e }}</mat-hint>
               }
-            </div>
-            <label class="checkbox span-2"><input type="checkbox" formControlName="active" /> قالب نشط</label>
+            </mat-form-field>
+            <mat-slide-toggle class="span-2" formControlName="active">قالب نشط</mat-slide-toggle>
           </div>
 
           <section class="stack" aria-labelledby="rule-title">
@@ -126,10 +129,9 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
                 <small class="muted">{{ g.title }}</small>
                 <div class="chk-list">
                   @for (f of g.fields; track f.key) {
-                    <label class="checkbox">
-                      <input type="checkbox" [checked]="protectedFields().includes(f.key)" (change)="toggleProtected(f.key, $any($event.target).checked)" />
+                    <mat-checkbox [checked]="protectedFields().includes(f.key)" (change)="toggleProtected(f.key, $event.checked)">
                       {{ f.label }} <span class="ltr muted">{{ f.key }}</span>
-                    </label>
+                    </mat-checkbox>
                   }
                 </div>
               </div>
@@ -147,7 +149,7 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
               <strong id="stg-title">مراحل الموافقة بالترتيب</strong>
               <app-help-tip [text]="help.approverKinds" />
               <span class="spacer"></span>
-              <button type="button" class="btn btn--outline btn--sm" (click)="addStage()"><app-icon name="plus" [size]="14" /> مرحلة</button>
+              <button type="button" mat-stroked-button (click)="addStage()"><app-icon name="plus" [size]="14" /> مرحلة</button>
             </div>
             @if (form.controls.stages.errors?.['minStages'] && form.controls.stages.touched) {
               <p class="error-text" role="alert">يجب وجود مرحلة واحدة على الأقل.</p>
@@ -159,51 +161,54 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
               <div class="stage" [formGroup]="stage">
                 <div class="stage__row">
                   <span class="n">{{ i + 1 }}</span>
-                  <input class="input" formControlName="name" placeholder="اسم المرحلة" aria-required="true" [attr.aria-label]="'اسم المرحلة ' + (i + 1)"
-                    [attr.aria-invalid]="stageNameInvalid(stage) ? 'true' : null" [attr.aria-describedby]="stageNameInvalid(stage) ? 'stg-' + i + '-name-err' : null" />
-                  <select class="select" formControlName="approverKind" [attr.aria-label]="'نوع المعتمِد ' + (i + 1)" (change)="onKindChange(stage)">
-                    <option value="user">مستخدم</option>
-                    <option value="role">دور</option>
-                    <option value="position">منصب</option>
-                  </select>
-                  <select class="select" formControlName="approverId" aria-required="true" [attr.aria-label]="'المعتمِد ' + (i + 1)"
-                    [attr.aria-invalid]="approverInvalid(stage) ? 'true' : null" [attr.aria-describedby]="approverInvalid(stage) ? 'stg-' + i + '-appr-err' : null">
-                    <option value="">— اختر —</option>
-                    @switch (stage.controls.approverKind.value) {
-                      @case ('user') {
-                        @for (u of activeUsers(); track u.id) {
-                          <option [value]="u.id">{{ u.name }}</option>
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>اسم المرحلة</mat-label>
+                    <input matInput formControlName="name" required [attr.aria-label]="'اسم المرحلة ' + (i + 1)" />
+                    <mat-error>اسم المرحلة مطلوب.</mat-error>
+                  </mat-form-field>
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>نوع المعتمِد</mat-label>
+                    <mat-select formControlName="approverKind" [aria-label]="'نوع المعتمِد ' + (i + 1)" (selectionChange)="onKindChange(stage)">
+                      <mat-option value="user">مستخدم</mat-option>
+                      <mat-option value="role">دور</mat-option>
+                      <mat-option value="position">منصب</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>المعتمِد</mat-label>
+                    <mat-select formControlName="approverId" required [aria-label]="'المعتمِد ' + (i + 1)">
+                      <mat-option value="">— اختر —</mat-option>
+                      @switch (stage.controls.approverKind.value) {
+                        @case ('user') {
+                          @for (u of activeUsers(); track u.id) {
+                            <mat-option [value]="u.id">{{ u.name }}</mat-option>
+                          }
+                        }
+                        @case ('role') {
+                          @for (r of roles.items(); track r.id) {
+                            <mat-option [value]="r.id">{{ r.name }}</mat-option>
+                          }
+                        }
+                        @default {
+                          @for (p of positions; track p) {
+                            <mat-option [value]="p">{{ positionLabels[p] }}</mat-option>
+                          }
                         }
                       }
-                      @case ('role') {
-                        @for (r of roles.items(); track r.id) {
-                          <option [value]="r.id">{{ r.name }}</option>
-                        }
-                      }
-                      @default {
-                        @for (p of positions; track p) {
-                          <option [value]="p">{{ positionLabels[p] }}</option>
-                        }
-                      }
-                    }
-                  </select>
-                  <input class="input ltr due" type="number" min="1" max="720" step="1" formControlName="dueHours" placeholder="المهلة (ساعات)" [attr.aria-label]="'مهلة المرحلة ' + (i + 1) + ' بالساعات'"
-                    [attr.aria-invalid]="stage.controls.dueHours.invalid ? 'true' : null" [attr.aria-describedby]="stage.controls.dueHours.invalid ? 'stg-' + i + '-due-err' : null" />
+                    </mat-select>
+                    <mat-error>اختر المعتمِد.</mat-error>
+                  </mat-form-field>
+                  <mat-form-field class="due" subscriptSizing="dynamic">
+                    <mat-label>المهلة (ساعات)</mat-label>
+                    <input matInput class="ltr" type="number" min="1" max="720" step="1" formControlName="dueHours" [attr.aria-label]="'مهلة المرحلة ' + (i + 1) + ' بالساعات'" />
+                    <mat-error>المهلة بين 1 و720 ساعة.</mat-error>
+                  </mat-form-field>
                   <div class="ops">
-                    <button type="button" class="btn btn--ghost btn--sm btn--icon up" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'تحريك المرحلة ' + (i + 1) + ' للأعلى'"><app-icon name="chevronDown" [size]="16" /></button>
-                    <button type="button" class="btn btn--ghost btn--sm btn--icon" [disabled]="i === form.controls.stages.length - 1" (click)="move(i, 1)" [attr.aria-label]="'تحريك المرحلة ' + (i + 1) + ' للأسفل'"><app-icon name="chevronDown" [size]="16" /></button>
-                    <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="removeStage(i)" [attr.aria-label]="'حذف المرحلة ' + (i + 1)"><app-icon name="trash" [size]="15" /></button>
+                    <button type="button" mat-icon-button class="up" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'تحريك المرحلة ' + (i + 1) + ' للأعلى'" matTooltip="تحريك للأعلى"><app-icon name="chevronDown" [size]="16" /></button>
+                    <button type="button" mat-icon-button [disabled]="i === form.controls.stages.length - 1" (click)="move(i, 1)" [attr.aria-label]="'تحريك المرحلة ' + (i + 1) + ' للأسفل'" matTooltip="تحريك للأسفل"><app-icon name="chevronDown" [size]="16" /></button>
+                    <button type="button" mat-icon-button (click)="removeStage(i)" [attr.aria-label]="'حذف المرحلة ' + (i + 1)" matTooltip="حذف المرحلة"><app-icon name="trash" [size]="15" /></button>
                   </div>
                 </div>
-                @if (stageNameInvalid(stage)) {
-                  <span [id]="'stg-' + i + '-name-err'" class="error-text" role="alert">اسم المرحلة مطلوب.</span>
-                }
-                @if (approverInvalid(stage)) {
-                  <span [id]="'stg-' + i + '-appr-err'" class="error-text" role="alert">اختر المعتمِد.</span>
-                }
-                @if (stage.controls.dueHours.invalid) {
-                  <span [id]="'stg-' + i + '-due-err'" class="error-text" role="alert">المهلة بين 1 و720 ساعة.</span>
-                }
               </div>
             }
             @if (steps().length) {
@@ -215,7 +220,7 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
           </section>
 
           <div class="selfapp">
-            <label class="checkbox"><input type="checkbox" formControlName="allowSelfApproval" /> السماح لمقدّم الطلب بالموافقة على طلبه (استثناء)</label>
+            <mat-checkbox formControlName="allowSelfApproval">السماح لمقدّم الطلب بالموافقة على طلبه (استثناء)</mat-checkbox>
             <p class="danger-note" role="note">
               <app-icon name="alert" [size]="16" />
               تحذير: يتجاوز هذا الخيار مبدأ فصل المهام. لا يسري إلا إذا كان الإعداد العام «السماح بالموافقة الذاتية» مفعّلًا أيضًا في إعدادات النظام، ويُسجَّل كل قرار ذاتي في التدقيق.
@@ -236,8 +241,8 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
         </details>
       </div>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="tpl-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء القالب' }}</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="submit" form="tpl-form" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء القالب' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -330,18 +335,10 @@ export class TemplateFormDialog {
     });
   }
 
+  protected readonly nameMatcher: ErrorStateMatcher = { isErrorState: () => this.nameInvalid() || !!this.serverErrors()['name'] };
+
   protected nameInvalid(): boolean {
     const c = this.form.controls.name;
-    return c.touched && c.invalid;
-  }
-
-  protected stageNameInvalid(stage: StageForm): boolean {
-    const c = stage.controls.name;
-    return c.touched && c.invalid;
-  }
-
-  protected approverInvalid(stage: StageForm): boolean {
-    const c = stage.controls.approverId;
     return c.touched && c.invalid;
   }
 

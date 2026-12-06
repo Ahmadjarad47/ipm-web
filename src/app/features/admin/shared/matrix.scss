@@ -66,24 +66,12 @@
   }
 }
 
+// mat-checkbox already provides a 40px touch target; keep the cell at the 44px hit area.
 .hit {
   display: inline-grid;
   place-items: center;
   inline-size: 44px;
   block-size: 44px;
-  cursor: pointer;
-
-  input {
-    inline-size: 20px;
-    block-size: 20px;
-    margin: 0;
-    accent-color: var(--c-emerald-700);
-    cursor: inherit;
-  }
-
-  input:disabled {
-    cursor: not-allowed;
-  }
 }
 
 .legend {

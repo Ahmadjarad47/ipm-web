@@ -1,5 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 import { map, startWith } from 'rxjs';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { isApiError } from '@core/models/api-error.model';
@@ -29,12 +37,13 @@ export interface TemplateDialogData {
 /** Create / edit a project template. */
 @Component({
   selector: 'app-project-template-dialog',
-  imports: [ReactiveFormsModule, DialogShell, AdminNotice, HelpTip, Icon],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCheckbox, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggle, MatTooltip, DialogShell, AdminNotice, HelpTip, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     fieldset { margin: 0; padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
     legend { padding-inline: var(--s-2); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
     .mrow { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--s-2); align-items: center; inline-size: 100%; }
+    mat-form-field { width: 100%; }
     .mrow .error-text { grid-column: 1 / -1; }
     .members { inline-size: 100%; flex-direction: column; flex-wrap: nowrap; }
     .prev { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
@@ -49,64 +58,54 @@ export interface TemplateDialogData {
       <form id="pt-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
         <app-admin-notice>تعديل القالب لا يغيّر المشاريع المنشأة منه سابقًا.</app-admin-notice>
         <div class="form-grid">
-          <div class="field">
-            <label for="pt-name">الاسم <span class="req" aria-hidden="true">*</span></label>
-            <input id="pt-name" class="input" formControlName="name" aria-required="true" [attr.aria-invalid]="(form.controls.name.invalid && form.controls.name.touched) || srv().top['name'] ? 'true' : null" />
-            @if (form.controls.name.invalid && form.controls.name.touched) { <span class="error-text" role="alert">الاسم مطلوب.</span> }
-            @if (srv().top['name']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
-          </div>
-          <div class="field">
-            <label for="pt-days">المدة الافتراضية (أيام) <span class="req" aria-hidden="true">*</span></label>
-            <input id="pt-days" class="input ltr" type="number" min="1" formControlName="durationDays" aria-required="true"
-              [attr.aria-invalid]="(form.controls.durationDays.invalid && form.controls.durationDays.touched) || srv().top['durationDays'] ? 'true' : null" />
-            @if (form.controls.durationDays.invalid && form.controls.durationDays.touched) { <span class="error-text" role="alert">أدخل عددًا صحيحًا موجبًا.</span> }
-            @if (srv().top['durationDays']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
-          </div>
-          <div class="field span-2">
-            <label for="pt-desc">الوصف</label>
-            <textarea id="pt-desc" class="textarea" rows="2" formControlName="description"></textarea>
-          </div>
+          <mat-form-field>
+            <mat-label>الاسم</mat-label>
+            <input id="pt-name" matInput formControlName="name" required [errorStateMatcher]="m.name" />
+            <mat-error>{{ srv().top['name'] || 'الاسم مطلوب.' }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>المدة الافتراضية (أيام)</mat-label>
+            <input id="pt-days" matInput class="ltr" type="number" min="1" formControlName="durationDays" required [errorStateMatcher]="m.durationDays" />
+            <mat-error>{{ srv().top['durationDays'] || 'أدخل عددًا صحيحًا موجبًا.' }}</mat-error>
+          </mat-form-field>
+          <mat-form-field class="span-2">
+            <mat-label>الوصف</mat-label>
+            <textarea id="pt-desc" matInput rows="2" formControlName="description"></textarea>
+          </mat-form-field>
         </div>
 
         <fieldset>
           <legend>أنواع الأعمال المسموحة <span class="req" aria-hidden="true">*</span></legend>
           @for (t of types(); track t.id) {
-            <label class="checkbox">
-              <input type="checkbox" [checked]="allowed().includes(t.id)" (change)="toggleType(t.id, $any($event.target).checked)" /> {{ t.name }}
-            </label>
+            <mat-checkbox [checked]="allowed().includes(t.id)" (change)="toggleType(t.id, $event.checked)">{{ t.name }}</mat-checkbox>
           }
         </fieldset>
         @if (touched() && !allowed().length) { <p class="error-text" role="alert">اختر نوعًا واحدًا على الأقل.</p> }
         @if (srv().top['allowedTypeIds']; as msg) { <p class="error-text" role="alert">{{ msg }}</p> }
 
         <div class="form-grid">
-          <div class="field">
-            <label for="pt-def">النوع الافتراضي <span class="req" aria-hidden="true">*</span></label>
-            <select id="pt-def" class="select" formControlName="defaultTypeId" aria-required="true">
-              <option value="">— اختر —</option>
-              @for (t of allowedTypes(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
-            </select>
-            @if (touched() && allowed().length && !defaultValid()) { <span class="error-text" role="alert">النوع الافتراضي يجب أن يكون ضمن الأنواع المسموحة.</span> }
-            @if (srv().top['defaultTypeId']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
-          </div>
-          <div class="field">
-            <label for="pt-status">الحالة الابتدائية <span class="req" aria-hidden="true">*</span></label>
-            <select id="pt-status" class="select" formControlName="initialStatusId" aria-required="true"
-              [attr.aria-invalid]="(form.controls.initialStatusId.invalid && form.controls.initialStatusId.touched) || srv().top['initialStatusId'] ? 'true' : null">
-              <option value="">— اختر —</option>
-              @for (s of projectStatuses(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
-            </select>
-            @if (form.controls.initialStatusId.invalid && form.controls.initialStatusId.touched) { <span class="error-text" role="alert">اختر الحالة الابتدائية.</span> }
-            @if (srv().top['initialStatusId']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
-          </div>
+          <mat-form-field>
+            <mat-label>النوع الافتراضي</mat-label>
+            <mat-select id="pt-def" formControlName="defaultTypeId" required [errorStateMatcher]="m.defaultTypeId">
+              <mat-option value="">— اختر —</mat-option>
+              @for (t of allowedTypes(); track t.id) { <mat-option [value]="t.id">{{ t.name }}</mat-option> }
+            </mat-select>
+            <mat-error>{{ srv().top['defaultTypeId'] || 'النوع الافتراضي يجب أن يكون ضمن الأنواع المسموحة.' }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>الحالة الابتدائية</mat-label>
+            <mat-select id="pt-status" formControlName="initialStatusId" required [errorStateMatcher]="m.initialStatusId">
+              <mat-option value="">— اختر —</mat-option>
+              @for (s of projectStatuses(); track s.id) { <mat-option [value]="s.id">{{ s.name }}</mat-option> }
+            </mat-select>
+            <mat-error>{{ srv().top['initialStatusId'] || 'اختر الحالة الابتدائية.' }}</mat-error>
+          </mat-form-field>
         </div>
 
         <fieldset>
           <legend>أدوار المشروع المقترحة</legend>
           @for (r of projectRoles(); track r.id) {
-            <label class="checkbox">
-              <input type="checkbox" [checked]="roleIds().includes(r.id)" (change)="toggleRole(r.id, $any($event.target).checked)" /> {{ r.name }}
-            </label>
+            <mat-checkbox [checked]="roleIds().includes(r.id)" (change)="toggleRole(r.id, $event.checked)">{{ r.name }}</mat-checkbox>
           } @empty {
             <span class="muted">لا توجد أدوار مشروع.</span>
           }
@@ -116,21 +115,27 @@ export interface TemplateDialogData {
           <legend>الأعضاء المقترحون <app-help-tip [text]="membersHelp" /></legend>
           @for (row of members.controls; track row; let i = $index) {
             <div class="mrow" [formGroup]="row">
-              <select class="select" formControlName="userId" [attr.aria-label]="'المستخدم في الصف ' + (i + 1)">
-                <option value="">— بدون مستخدم (دور فقط) —</option>
-                @for (u of userOptions(); track u.id) { <option [value]="u.id">{{ u.name }}@if (!u.active) { (غير نشط) }</option> }
-              </select>
-              <select class="select" formControlName="roleId" [attr.aria-label]="'الدور في الصف ' + (i + 1)" [attr.aria-invalid]="rowError(i) ? 'true' : null">
-                <option value="">— اختر دور المشروع —</option>
-                @for (r of projectRoles(); track r.id) { <option [value]="r.id">{{ r.name }}</option> }
-              </select>
-              <button type="button" class="btn btn--ghost btn--sm btn--icon" (click)="removeMember(i)" [attr.aria-label]="'حذف العضو المقترح ' + (i + 1)"><app-icon name="trash" [size]="15" /></button>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>المستخدم</mat-label>
+                <mat-select formControlName="userId" [aria-label]="'المستخدم في الصف ' + (i + 1)">
+                  <mat-option value="">— بدون مستخدم (دور فقط) —</mat-option>
+                  @for (u of userOptions(); track u.id) { <mat-option [value]="u.id">{{ u.name }}@if (!u.active) { (غير نشط) }</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>الدور</mat-label>
+                <mat-select formControlName="roleId" [aria-label]="'الدور في الصف ' + (i + 1)" [errorStateMatcher]="rowMatcher(i)">
+                  <mat-option value="">— اختر دور المشروع —</mat-option>
+                  @for (r of projectRoles(); track r.id) { <mat-option [value]="r.id">{{ r.name }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <button type="button" mat-icon-button (click)="removeMember(i)" [attr.aria-label]="'حذف العضو المقترح ' + (i + 1)" matTooltip="حذف العضو"><app-icon name="trash" [size]="15" /></button>
               @if (rowError(i); as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
             </div>
           } @empty {
             <span class="muted">لا يوجد أعضاء مقترحون.</span>
           }
-          <div><button type="button" class="btn btn--outline btn--sm" (click)="addMember()"><app-icon name="plus" [size]="14" /> عضو مقترح</button></div>
+          <div><button type="button" mat-stroked-button (click)="addMember()"><app-icon name="plus" [size]="14" /> عضو مقترح</button></div>
 
           @if (preview().length) {
             <div class="scroll-x"><table class="prev">
@@ -151,13 +156,13 @@ export interface TemplateDialogData {
           @for (m of srv().members; track m) { <span class="error-text" role="alert">{{ m }}</span> }
         </fieldset>
 
-        <label class="checkbox"><input type="checkbox" formControlName="active" /> قالب نشط</label>
+        <mat-slide-toggle formControlName="active">قالب نشط</mat-slide-toggle>
 
         @for (d of srv().general; track d) { <p class="error-text" role="alert">{{ d }}</p> }
       </form>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="pt-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء القالب' }}</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="submit" form="pt-form" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء القالب' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -232,6 +237,22 @@ export class TemplateDialog {
 
   private readonly defaultId = toSignal(this.form.controls.defaultTypeId.valueChanges, { initialValue: this.form.controls.defaultTypeId.value });
   protected readonly defaultValid = computed(() => this.allowed().includes(this.defaultId()));
+
+  private readonly shown = (c: { invalid: boolean; touched: boolean }, key: string): boolean => (c.invalid && c.touched) || !!this.srv().top[key];
+  /** Error state per field: invalid after touch, or refused by the server. */
+  protected readonly m = {
+    name: { isErrorState: () => this.shown(this.form.controls.name, 'name') },
+    durationDays: { isErrorState: () => this.shown(this.form.controls.durationDays, 'durationDays') },
+    defaultTypeId: { isErrorState: () => (this.form.controls.defaultTypeId.invalid && this.form.controls.defaultTypeId.touched) || (this.touched() && this.allowed().length > 0 && !this.defaultValid()) || !!this.srv().top['defaultTypeId'] },
+    initialStatusId: { isErrorState: () => this.shown(this.form.controls.initialStatusId, 'initialStatusId') },
+  } satisfies Record<string, ErrorStateMatcher>;
+  private readonly rowMatchers = new Map<number, ErrorStateMatcher>();
+
+  protected rowMatcher(i: number): ErrorStateMatcher {
+    let r = this.rowMatchers.get(i);
+    if (!r) this.rowMatchers.set(i, (r = { isErrorState: () => !!this.rowError(i) }));
+    return r;
+  }
 
   private memberForm(userId: string, roleId: string): MemberForm {
     return this.fb.group({ userId: this.fb.control(userId), roleId: this.fb.control(roleId) });

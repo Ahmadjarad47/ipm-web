@@ -9,6 +9,7 @@ import { PermissionKey } from '@core/auth/permissions';
 import { User } from '@domain/users/user.models';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
+import { chooseOption, selectValue } from '../shared/select-test';
 import { UserDialog } from './user-dialog';
 
 const DEPARTMENTS = [
@@ -85,10 +86,7 @@ describe('UserDialog departments', () => {
   }
 
   function choose(id: string): void {
-    const select = el.querySelector<HTMLSelectElement>('#ud-department')!;
-    select.value = id;
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    chooseOption(fixture, id, '#ud-department');
   }
 
   /** Submits and answers the read the update starts with; returns the profile PUT. */
@@ -112,7 +110,7 @@ describe('UserDialog departments', () => {
     expect(el.textContent).not.toContain('الأعمال المفتوحة تبقى مسجّلة على القسم السابق.');
 
     choose('it');
-    expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain(
+    expect(el.querySelector('.transfer')?.textContent).toContain(
       'الأعمال المفتوحة تبقى مسجّلة على القسم السابق.',
     );
     expect((await save()).request.body.departmentId).toBe('it');
@@ -128,9 +126,8 @@ describe('UserDialog departments', () => {
     const user = { ...USER, departmentId: '' };
     await open(user);
 
-    const select = el.querySelector<HTMLSelectElement>('#ud-department')!;
-    expect(select.value).toBe('');
-    expect(select.hasAttribute('aria-required')).toBe(false);
+    expect(selectValue(fixture, '#ud-department')).toBe('');
+    expect(el.querySelector('#ud-department')?.getAttribute('aria-required')).not.toBe('true');
     expect((await save(user)).request.body).not.toHaveProperty('departmentId');
   });
 
@@ -160,7 +157,7 @@ describe('UserDialog departments', () => {
     expect(el.textContent).toContain('detail Department.Inactive');
     one('GET', '/departments/lookup').flush([DEPARTMENTS[0]]);
     await settle();
-    expect(el.querySelector<HTMLSelectElement>('#ud-department')!.value).toBe('');
+    expect(selectValue(fixture, '#ud-department')).toBe('');
     expect(el.textContent).toContain('لم يعد متاحًا');
   });
 

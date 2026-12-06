@@ -13,17 +13,9 @@
 .filter-bar { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); border-bottom: 1px solid var(--c-border); }
 .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--s-3) var(--s-4); align-items: end; }
 .filter-grid--more { padding-block-start: var(--s-3); border-block-start: 1px dashed var(--c-border); }
-.filter-grid .input, .filter-grid .select { width: 100%; min-width: 0; }
+.filter-grid mat-form-field { width: 100%; min-width: 0; }
 .fld-more { display: flex; align-items: flex-end; }
-.fld-check { min-block-size: 40px; }
+.fld-check { min-block-size: 40px; align-self: center; }
 .count { display: inline-grid; place-items: center; min-inline-size: 20px; block-size: 20px; padding-inline: 6px; border-radius: var(--r-pill); background: var(--c-primary); color: var(--c-on-primary); font-size: var(--fs-xs); font-weight: 700; }
-.rot { transform: rotate(180deg); }
-
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-4); border-bottom: 1px solid var(--c-border); }
-.chip { display: inline-flex; align-items: center; gap: 4px; padding-block: 2px; padding-inline: var(--s-3) 4px; border-radius: var(--r-pill); background: var(--c-emerald-50); font-size: var(--fs-xs); }
-.chip-x { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
-.chip-x:hover { background: var(--c-emerald-100); }
-.chip-x:focus-visible { outline: 2px solid var(--c-emerald-600); outline-offset: 1px; }
-@media (pointer: coarse) {
-  .chip-x { min-width: 44px; min-height: 44px; }
-}
+.rot { transform: rotate(180deg); }

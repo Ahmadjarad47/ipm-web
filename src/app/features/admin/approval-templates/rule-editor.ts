@@ -1,4 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, signal } from '@angular/core';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ApprovalAction, ApprovalEvent, ApprovalRule, RuleCondition } from '@domain/approvals/approval.models';
 import { ProjectLookup } from '@domain/projects/project.api';
 import { WorkItemTypeLookup } from '@domain/work-items/work-item.api';
@@ -32,7 +38,7 @@ interface ConditionRow {
 /** Visual editor for `ApprovalRule` (FR-APR-01/13). Two-way bound through `rule`. */
 @Component({
   selector: 'app-rule-editor',
-  imports: [Icon],
+  imports: [Icon, MatCheckbox, MatButton, MatIconButton, MatFormFieldModule, MatInput, MatSelectModule, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: grid; gap: var(--s-4); }
@@ -42,7 +48,9 @@ interface ConditionRow {
     .cond { display: grid; grid-template-columns: 1fr 0.7fr 1fr auto; gap: var(--s-2); align-items: center; margin-block-end: var(--s-2); }
     @media (max-width: 700px) { .cond { grid-template-columns: 1fr 1fr; } }
     .na { color: var(--c-muted); font-size: var(--fs-xs); }
-    .prio { max-inline-size: 140px; }
+    .prio { max-inline-size: 180px; }
+    .hint { font-size: var(--fs-xs); color: var(--c-muted); }
+    mat-form-field { width: 100%; }
   `,
   template: `
     <fieldset [disabled]="!isWork()">
@@ -52,10 +60,7 @@ interface ConditionRow {
       }
       <div class="chips">
         @for (t of types.items(); track t.id) {
-          <label class="checkbox">
-            <input type="checkbox" [checked]="has(rule().workItemTypeIds, t.id)" (change)="toggle('workItemTypeIds', t.id, $any($event.target).checked)" />
-            {{ t.name }}
-          </label>
+          <mat-checkbox [checked]="has(rule().workItemTypeIds, t.id)" [disabled]="!isWork()" (change)="toggle('workItemTypeIds', t.id, $event.checked)">{{ t.name }}</mat-checkbox>
         }
       </div>
       <span class="hint">بلا اختيار = كل الأنواع.</span>
@@ -65,10 +70,7 @@ interface ConditionRow {
       <legend>المشاريع</legend>
       <div class="chips">
         @for (p of projects.items(); track p.id) {
-          <label class="checkbox">
-            <input type="checkbox" [checked]="has(rule().projectIds, p.id)" (change)="toggle('projectIds', p.id, $any($event.target).checked)" />
-            <span class="ltr">{{ p.code }}</span> {{ p.name }}
-          </label>
+          <mat-checkbox [checked]="has(rule().projectIds, p.id)" (change)="toggle('projectIds', p.id, $event.checked)"><span class="ltr">{{ p.code }}</span> {{ p.name }}</mat-checkbox>
         }
       </div>
       <span class="hint">بلا اختيار = كل المشاريع.</span>
@@ -78,10 +80,7 @@ interface ConditionRow {
       <legend>الأولويات</legend>
       <div class="chips">
         @for (p of priorities; track p) {
-          <label class="checkbox">
-            <input type="checkbox" [checked]="has(rule().priorities, p)" (change)="toggle('priorities', p, $any($event.target).checked)" />
-            {{ priorityLabels[p] }}
-          </label>
+          <mat-checkbox [checked]="has(rule().priorities, p)" [disabled]="!isWork()" (change)="toggle('priorities', p, $event.checked)">{{ priorityLabels[p] }}</mat-checkbox>
         }
       </div>
     </fieldset>
@@ -90,10 +89,7 @@ interface ConditionRow {
       <legend>الإجراءات التي تشملها القاعدة</legend>
       <div class="chips">
         @for (a of actions; track a) {
-          <label class="checkbox">
-            <input type="checkbox" [checked]="has(rule().actions, a)" (change)="toggle('actions', a, $any($event.target).checked)" />
-            {{ actionLabels[a] }}
-          </label>
+          <mat-checkbox [checked]="has(rule().actions, a)" (change)="toggle('actions', a, $event.checked)">{{ actionLabels[a] }}</mat-checkbox>
         }
       </div>
       <span class="hint">بلا اختيار = أي إجراء.</span>
@@ -103,28 +99,37 @@ interface ConditionRow {
       <legend>شروط إضافية</legend>
       @for (c of rows(); track $index; let i = $index) {
         <div class="cond">
-          <select class="select" [attr.aria-label]="'حقل الشرط ' + (i + 1)" (change)="patchRow(i, { field: $any($event.target).value })">
-            @for (f of fields; track f.key) {
-              <option [value]="f.key" [selected]="f.key === c.field">{{ f.label }}</option>
-            }
-          </select>
-          <select class="select" [attr.aria-label]="'عامل الشرط ' + (i + 1)" (change)="patchRow(i, { op: $any($event.target).value })">
-            @for (o of ops; track o) {
-              <option [value]="o" [selected]="o === c.op">{{ opLabels[o] }}</option>
-            }
-          </select>
-          <input class="input ltr" [value]="c.value" [attr.aria-label]="'قيمة الشرط ' + (i + 1)" [placeholder]="c.op === 'in' ? 'قيمة1, قيمة2' : 'القيمة'" (input)="patchRow(i, { value: $any($event.target).value })" />
-          <button type="button" class="btn btn--ghost btn--sm btn--icon" [attr.aria-label]="'حذف الشرط ' + (i + 1)" (click)="removeRow(i)"><app-icon name="trash" [size]="15" /></button>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>الحقل</mat-label>
+            <mat-select [aria-label]="'حقل الشرط ' + (i + 1)" [value]="c.field" (selectionChange)="patchRow(i, { field: $event.value })">
+              @for (f of fields; track f.key) {
+                <mat-option [value]="f.key">{{ f.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>العامل</mat-label>
+            <mat-select [aria-label]="'عامل الشرط ' + (i + 1)" [value]="c.op" (selectionChange)="patchRow(i, { op: $event.value })">
+              @for (o of ops; track o) {
+                <mat-option [value]="o">{{ opLabels[o] }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>القيمة</mat-label>
+            <input matInput class="ltr" [value]="c.value" [attr.aria-label]="'قيمة الشرط ' + (i + 1)" [placeholder]="c.op === 'in' ? 'قيمة1, قيمة2' : ''" (input)="patchRow(i, { value: $any($event.target).value })" />
+          </mat-form-field>
+          <button type="button" mat-icon-button [attr.aria-label]="'حذف الشرط ' + (i + 1)" [matTooltip]="'حذف الشرط ' + (i + 1)" (click)="removeRow(i)"><app-icon name="trash" [size]="15" /></button>
         </div>
       }
-      <button type="button" class="btn btn--outline btn--sm" (click)="addRow()"><app-icon name="plus" [size]="14" /> شرط</button>
+      <button type="button" mat-stroked-button (click)="addRow()"><app-icon name="plus" [size]="14" /> شرط</button>
     </fieldset>
 
-    <div class="field prio">
-      <label for="rule-priority">أولوية القاعدة</label>
-      <input id="rule-priority" type="number" class="input ltr" min="0" step="1" [value]="rule().priority ?? ''" (input)="setPriority($any($event.target).value)" />
-      <span class="hint">عند تطابق أكثر من قالب يفوز الأعلى رقمًا، ثم الأكثر تحديدًا.</span>
-    </div>
+    <mat-form-field class="prio">
+      <mat-label>أولوية القاعدة</mat-label>
+      <input id="rule-priority" matInput type="number" class="ltr" min="0" step="1" [value]="rule().priority ?? ''" (input)="setPriority($any($event.target).value)" />
+      <mat-hint>عند تطابق أكثر من قالب يفوز الأعلى رقمًا، ثم الأكثر تحديدًا.</mat-hint>
+    </mat-form-field>
   `,
 })
 export class RuleEditor {

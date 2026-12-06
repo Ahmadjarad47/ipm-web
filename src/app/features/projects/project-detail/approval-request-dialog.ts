@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { ApprovalRequestsApi } from '@domain/approvals/approval.api';
 import { ApprovalTemplate } from '@domain/approvals/approval.models';
 import { isApiError } from '@core/models/api-error.model';
@@ -15,7 +16,7 @@ export interface ApprovalRequestData {
 /** Submits a project approval request with the template the server resolves for the project (FR-APR-01/13). */
 @Component({
   selector: 'app-approval-request-dialog',
-  imports: [DialogShell, ApprovalTemplatePicker, ProposedChangesEditor],
+  imports: [MatButtonModule, DialogShell, ApprovalTemplatePicker, ProposedChangesEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="طلب موافقة" [subtitle]="data.projectName">
@@ -27,8 +28,8 @@ export interface ApprovalRequestData {
         <p class="err" role="alert">{{ e }}</p>
       }
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="button" class="btn btn--primary" [disabled]="!canSubmit()" (click)="submit()">إرسال الطلب</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="button" mat-flat-button [disabled]="!canSubmit()" (click)="submit()">إرسال الطلب</button>
       </ng-container>
     </app-dialog-shell>
   `,

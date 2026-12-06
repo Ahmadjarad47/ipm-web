@@ -1,5 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatTooltip } from '@angular/material/tooltip';
 import { rxResource } from '@core/state/safe-resource';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/notifications/toast.service';
@@ -25,24 +28,24 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
 /** "التطوير" panel (FR-GIT-02/03/11): suggested branch, linked branches/PRs/commits, manual link and unlink. */
 @Component({
   selector: 'app-dev-panel',
-  imports: [NgTemplateOutlet, Icon, Badge, RelativeTimePipe, ErrorState, Skeleton],
+  imports: [NgTemplateOutlet, Icon, Badge, RelativeTimePipe, ErrorState, Skeleton, MatButtonModule, MatCardModule, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card" aria-labelledby="dev-title">
-      <div class="card-body stack">
+    <mat-card appearance="outlined" role="region" aria-labelledby="dev-title">
+      <mat-card-content class="stack">
         <h2 class="section-title" id="dev-title"><app-icon name="git" [size]="16" /> التطوير</h2>
 
         <div class="branch">
           <span class="muted lbl">الفرع المقترح</span>
           <div class="copy">
             <code class="ltr">{{ branch() }}</code>
-            <button type="button" class="btn btn--ghost btn--icon" aria-label="نسخ اسم الفرع" title="نسخ اسم الفرع" (click)="copy(branch())">
+            <button type="button" mat-icon-button aria-label="نسخ اسم الفرع" matTooltip="نسخ اسم الفرع" (click)="copy(branch())">
               <app-icon name="copy" [size]="14" />
             </button>
           </div>
           <div class="copy">
             <code class="ltr">git checkout -b {{ branch() }}</code>
-            <button type="button" class="btn btn--ghost btn--icon" aria-label="نسخ الأمر" title="نسخ الأمر" (click)="copy('git checkout -b ' + branch())">
+            <button type="button" mat-icon-button aria-label="نسخ الأمر" matTooltip="نسخ الأمر" (click)="copy('git checkout -b ' + branch())">
               <app-icon name="copy" [size]="14" />
             </button>
           </div>
@@ -111,17 +114,17 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
         }
 
         @if (canEdit()) {
-          <button type="button" class="btn btn--outline" (click)="openLink()"><app-icon name="link" [size]="14" /> ربط إيداع يدويًا</button>
+          <button type="button" mat-stroked-button (click)="openLink()"><app-icon name="link" [size]="14" /> ربط إيداع يدويًا</button>
         }
         <p class="muted note">دمج طلب الدمج (PR) في Git لا يُغلق العمل ولا يعتمده؛ الإغلاق يتم عبر سير العمل.</p>
-      </div>
-    </section>
+      </mat-card-content>
+    </mat-card>
 
     <ng-template #manual let-e>
       @if (isManual(e)) {
         <app-badge tone="gold">ربط يدوي</app-badge>
         @if (canEdit()) {
-          <button type="button" class="btn btn--ghost unlink" (click)="unlink(e)">فك الربط</button>
+          <button type="button" mat-button class="unlink" (click)="unlink(e)">فك الربط</button>
         }
       }
     </ng-template>
@@ -140,10 +143,8 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
     .line { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); }
     .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .meta { font-size: var(--fs-xs); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); }
-    .unlink { height: 22px; padding: 0 var(--s-2); font-size: var(--fs-xs); }
     .line { flex-wrap: wrap; }
     @media (pointer: coarse), (max-width: 768px) {
-      .unlink, .btn--icon { min-height: 44px; min-width: 44px; }
       .sha { display: inline-flex; align-items: center; min-height: 44px; }
       .line a { display: inline-flex; align-items: center; min-height: 44px; }
     }

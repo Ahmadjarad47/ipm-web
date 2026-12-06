@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, Subject } from 'rxjs';
 import { rxResource } from '@core/state/safe-resource';
@@ -27,7 +31,7 @@ const EMPTY_SUMMARY: MyTasksSummary = { open: 0, overdue: 0, dueToday: 0, dueThi
 @Component({
   selector: 'app-my-tasks-page',
   imports: [
-    RouterLink, PageHeader, KpiCard, Tabs, EmptyState, ErrorState, Skeleton, Paginator, Icon,
+    RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, PageHeader, KpiCard, Tabs, EmptyState, ErrorState, Skeleton, Paginator, Icon,
     StatusBadge, TypeChip, PriorityBadge, AppDatePipe, RelativeTimePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

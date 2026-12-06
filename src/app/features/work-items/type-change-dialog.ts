@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { debounceTime, tap } from 'rxjs';
 import { rxResource } from '@core/state/safe-resource';
 import { ToastService } from '@core/notifications/toast.service';
@@ -22,19 +25,19 @@ let nextId = 0;
 /** FR-TYP-08 / AT-21: dry-run the conversion, list every conflict, enable it only when there are none. */
 @Component({
   selector: 'app-type-change-dialog',
-  imports: [DialogShell, DynamicFields],
+  imports: [DialogShell, DynamicFields, MatButtonModule, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="تغيير النوع" [subtitle]="ltr(item.ref)">
-      <div class="field">
-        <label [attr.for]="uid + '-tc-type'">النوع الجديد</label>
-        <select [id]="uid + '-tc-type'" class="select" (change)="pick($event)">
-          <option value="">— اختر نوعًا —</option>
+      <mat-form-field class="full">
+        <mat-label>النوع الجديد</mat-label>
+        <mat-select [id]="uid + '-tc-type'" [value]="targetId()" (selectionChange)="targetId.set($event.value)">
+          <mat-option value="">— اختر نوعًا —</mat-option>
           @for (t of targets(); track t.id) {
-            <option [value]="t.id">{{ t.name }}</option>
+            <mat-option [value]="t.id">{{ t.name }}</mat-option>
           }
-        </select>
-      </div>
+        </mat-select>
+      </mat-form-field>
       @if (inputs().length) {
         <section class="needed" aria-labelledby="{{ uid }}-needed">
           <p class="needed__title" [id]="uid + '-needed'">يتطلب النوع الجديد حقولًا غير معبّأة — أدخلها للمتابعة:</p>
@@ -62,8 +65,8 @@ let nextId = 0;
         </div>
       }
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="button" class="btn btn--primary" [disabled]="!canConvert()" [attr.aria-busy]="saving()" (click)="convert()">
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="button" mat-flat-button [disabled]="!canConvert()" [attr.aria-busy]="saving()" (click)="convert()">
           {{ saving() ? 'جارٍ التغيير…' : 'تغيير النوع' }}
         </button>
       </ng-container>
@@ -77,6 +80,7 @@ let nextId = 0;
     .ok { color: var(--c-success); font-weight: 600; }
     :host { display: block; max-inline-size: calc(100vw - 32px); }
     li { overflow-wrap: anywhere; }
+    .full { width: 100%; }
   `,
 })
 export class TypeChangeDialog {
@@ -132,10 +136,6 @@ export class TypeChangeDialog {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.pushValues());
-  }
-
-  protected pick(event: Event): void {
-    this.targetId.set((event.target as HTMLSelectElement).value);
   }
 
   /** Hands the typed values to the check (only when they really changed, to avoid a request per keystroke). */

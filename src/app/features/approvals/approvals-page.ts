@@ -1,6 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, TemplateRef, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { rxResource } from '@core/state/safe-resource';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, forkJoin, map, Subject } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -36,7 +41,7 @@ const EMPTY: Record<ApprovalBox, { title: string; text: string; icon: string }> 
 
 @Component({
   selector: 'app-approvals-page',
-  imports: [RouterLink, PageHeader, Tabs, DataTable, ApprovalStatusBadge, RelativeTimePipe, UserNamePipe, Badge, EmptyState, ErrorState, Skeleton, Icon],
+  imports: [RouterLink, PageHeader, Tabs, DataTable, ApprovalStatusBadge, RelativeTimePipe, UserNamePipe, Badge, EmptyState, ErrorState, Skeleton, Icon, MatButtonModule, MatCheckbox, MatFormFieldModule, MatInputModule, MatTooltip],
   providers: [ApprovalListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './approvals-page.html',

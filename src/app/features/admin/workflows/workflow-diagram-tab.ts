@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { PERMISSION_LABELS } from '@core/auth/permission-labels';
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
 import { STATUS_CATEGORY_LABELS, Transition } from '@domain/workflow/workflow.models';
@@ -50,7 +53,7 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
 /** «المخطط»: read-only SVG state diagram of the selected workflow, no external libraries. */
 @Component({
   selector: 'app-workflow-diagram-tab',
-  imports: [AdminNotice, EmptyState, ErrorState, Skeleton],
+  imports: [MatCard, MatCardContent, MatFormFieldModule, MatSelectModule, AdminNotice, EmptyState, ErrorState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .scroll { overflow: auto; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
@@ -67,7 +70,7 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
     .tag { font-size: 12px; font-weight: 700; fill: var(--c-gold-600); }
     .bd { fill: var(--c-gold-100); stroke: var(--c-gold-500); }
     .bt { font-size: 12px; font-weight: 700; fill: var(--c-gold-600); }
-    .pick { max-inline-size: 360px; }
+    .pick { inline-size: 100%; max-inline-size: 360px; }
     .edges { color: var(--c-text-2); }
     .sw.initial-sw { background: transparent; border: 3px solid var(--c-gold-500); }
     .sw.edge-sw { background: var(--c-text-2); }
@@ -86,20 +89,20 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
       <app-empty-state icon="flow" title="لا توجد مسارات عمل" text="أنشئ مسارًا من تبويب «سير العمل» ليظهر مخططه هنا." />
     } @else if (workflow(); as wf) {
       <div class="stack">
-        <div class="card"><div class="card-body">
-          <div class="field pick">
-            <label for="dg-pick">سير العمل</label>
-            <select id="dg-pick" class="select" (change)="pick($event)">
+        <mat-card appearance="outlined"><mat-card-content>
+          <mat-form-field class="pick">
+            <mat-label>سير العمل</mat-label>
+            <mat-select id="dg-pick" [value]="wf.id" (selectionChange)="pick($event.value)">
               @for (w of workflows.items(); track w.id) {
-                <option [value]="w.id" [selected]="w.id === wf.id">{{ w.name }}</option>
+                <mat-option [value]="w.id">{{ w.name }}</mat-option>
               }
-            </select>
-          </div>
-        </div></div>
+            </mat-select>
+          </mat-form-field>
+        </mat-card-content></mat-card>
 
         <app-admin-notice>المخطط للقراءة فقط ويتبع الحالة المحفوظة للمسار. التعديل من تبويب «سير العمل». يبدأ المسار من اليمين، والسهم يشير إلى الحالة التالية.</app-admin-notice>
 
-        <section class="card" aria-labelledby="dg-title"><div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="dg-title"><mat-card-content class="stack">
           <h2 class="section-title" id="dg-title">مخطط: {{ wf.name }}</h2>
           <div class="scroll" tabindex="0" role="region" aria-label="مخطط الحالات والانتقالات (قابل للتمرير)">
             <svg [attr.viewBox]="'0 0 ' + layout().width + ' ' + layout().height" [attr.width]="layout().width" [attr.height]="layout().height"
@@ -146,9 +149,9 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
             <li><span class="rb">موافقة</span> يتطلب موافقة</li>
             <li><span class="rb">اعتماديات</span> تمنعه اعتماديات مفتوحة</li>
           </ul>
-        </div></section>
+        </mat-card-content></mat-card>
 
-        <section class="card" aria-labelledby="dg-list"><div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="dg-list"><mat-card-content class="stack">
           <h3 class="section-title" id="dg-list">الانتقالات كنص ({{ edges().length }})</h3>
           <ul class="tl">
             @for (e of edges(); track e.key) {
@@ -160,7 +163,7 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
               <li class="muted">لا توجد انتقالات في هذا المسار.</li>
             }
           </ul>
-        </div></section>
+        </mat-card-content></mat-card>
       </div>
     }
   `,
@@ -233,7 +236,7 @@ export class WorkflowDiagramTab {
     return a !== null && (e.fromId === a || e.toId === a);
   }
 
-  protected pick(event: Event): void {
-    this.selectedId.set((event.target as HTMLSelectElement).value);
+  protected pick(id: string): void {
+    this.selectedId.set(id);
   }
 }

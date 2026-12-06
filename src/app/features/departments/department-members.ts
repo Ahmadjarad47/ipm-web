@@ -9,6 +9,7 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { DEFAULT_PAGE_SIZE } from '@core/models/entity.model';
 import { rxResource } from '@core/state/safe-resource';
 import { DepartmentsApi } from '@domain/departments/department.api';
@@ -29,15 +30,14 @@ const TABLE_ID = 'department-members';
 /** The department's members, optionally with everyone who has left it. */
 @Component({
   selector: 'app-department-members',
-  imports: [DataTable, Avatar, Badge, AppDatePipe, EmptyState, ErrorState, Skeleton],
+  imports: [MatCheckbox, DataTable, Avatar, Badge, AppDatePipe, EmptyState, ErrorState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card" aria-label="موظفو القسم">
       <div class="toolbar">
-        <label class="checkbox">
-          <input type="checkbox" [checked]="includeFormer()" (change)="onFormer($event)" />
+        <mat-checkbox [checked]="includeFormer()" (change)="includeFormer.set($event.checked)">
           يشمل الموظفين السابقين
-        </label>
+        </mat-checkbox>
       </div>
       @if (members.error()) {
         <app-error-state
@@ -146,10 +146,6 @@ export class DepartmentMembers {
 
   constructor() {
     redirectWhenForbidden(this.failure);
-  }
-
-  protected onFormer(event: Event): void {
-    this.includeFormer.set((event.target as HTMLInputElement).checked);
   }
 
   protected setPageSize(size: number): void {

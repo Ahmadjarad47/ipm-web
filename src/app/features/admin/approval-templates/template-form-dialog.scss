@@ -48,8 +48,7 @@ legend {
       grid-row: 1;
     }
 
-    > .input,
-    > .select {
+    > mat-form-field {
       grid-column: 1 / -1;
     }
 
@@ -138,4 +137,12 @@ legend {
   padding: var(--s-3);
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.hint {
+  font-size: var(--fs-xs);
 }

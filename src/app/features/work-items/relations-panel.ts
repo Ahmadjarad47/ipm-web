@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -40,7 +46,7 @@ let nextId = 0;
 /** Relations of one item (FR-REL-03..06, 14): labels depend on direction, add and delete. */
 @Component({
   selector: 'app-relations-panel',
-  imports: [RouterLink, StatusBadge, TypeChip, Icon, Badge, ErrorState, Skeleton],
+  imports: [RouterLink, StatusBadge, TypeChip, Icon, Badge, ErrorState, Skeleton, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -62,7 +68,7 @@ let nextId = 0;
             <app-status-badge [statusId]="other.statusId" />
           } @else if (v.failed) {
             <span class="error-text">تعذّر التحميل</span>
-            <button type="button" class="btn btn--ghost btn--sm" (click)="rows.reload()">إعادة المحاولة</button>
+            <button type="button" mat-button (click)="rows.reload()">إعادة المحاولة</button>
             <span class="spacer"></span>
           } @else {
             <span class="muted">عنصر غير متاح</span>
@@ -71,8 +77,9 @@ let nextId = 0;
           @if (canDelete()) {
             <button
               type="button"
-              class="btn btn--ghost btn--icon"
+              mat-icon-button
               [attr.aria-label]="'حذف الرابط مع ' + (v.other ? ltr(v.other.ref) : 'عنصر غير متاح')"
+              [matTooltip]="'حذف الرابط مع ' + (v.other ? ltr(v.other.ref) : 'عنصر غير متاح')"
               [disabled]="removingId() === v.relation.id"
               [attr.aria-busy]="removingId() === v.relation.id"
               (click)="remove(v)"
@@ -91,43 +98,46 @@ let nextId = 0;
         <hr />
         <h3 class="add-title">إضافة رابط</h3>
         <div class="add">
-          <div class="field">
-            <label [attr.for]="uid + '-rl-type'">نوع الرابط</label>
-            <select [id]="uid + '-rl-type'" class="select" (change)="relationTypeId.set(pick($event))">
-              <option value="">— اختر —</option>
+          <mat-form-field>
+            <mat-label>نوع الرابط</mat-label>
+            <mat-select [id]="uid + '-rl-type'" [value]="relationTypeId()" (selectionChange)="relationTypeId.set($event.value)">
+              <mat-option value="">— اختر —</mat-option>
               @for (t of activeTypes(); track t.id) {
-                <option [value]="t.id">{{ t.directed ? t.name + ' / ' + t.inverseName : t.name }}</option>
+                <mat-option [value]="t.id">{{ t.directed ? t.name + ' / ' + t.inverseName : t.name }}</mat-option>
               }
-            </select>
-          </div>
+            </mat-select>
+          </mat-form-field>
           @if (selectedType()?.directed) {
-            <div class="field">
-              <label [attr.for]="uid + '-rl-dir'">الاتجاه</label>
-              <select [id]="uid + '-rl-dir'" class="select" (change)="outgoing.set(pick($event) === 'out')">
-                <option value="out">هذا العمل {{ selectedType()?.name }}…</option>
-                <option value="in">هذا العمل {{ selectedType()?.inverseName }}…</option>
-              </select>
-            </div>
+            <mat-form-field>
+              <mat-label>الاتجاه</mat-label>
+              <mat-select [id]="uid + '-rl-dir'" [value]="outgoing() ? 'out' : 'in'" (selectionChange)="outgoing.set($event.value === 'out')">
+                <mat-option value="out">هذا العمل {{ selectedType()?.name }}…</mat-option>
+                <mat-option value="in">هذا العمل {{ selectedType()?.inverseName }}…</mat-option>
+              </mat-select>
+            </mat-form-field>
           }
-          <div class="field">
-            <label [attr.for]="uid + '-rl-search'">بحث عن العمل الآخر</label>
-            <input [id]="uid + '-rl-search'" class="input" type="search" placeholder="المرجع أو العنوان" (input)="search.set(pick($event))" />
-          </div>
-          <div class="field">
-            <label [attr.for]="uid + '-rl-target'">العمل</label>
-            <select [id]="uid + '-rl-target'" class="select" [attr.aria-describedby]="pairsHint() ? uid + '-rl-hint' : null" (change)="targetId.set(pick($event))">
-              <option value="" [selected]="!targetId()">— اختر عملًا —</option>
+          <mat-form-field>
+            <mat-label>العمل الآخر (ابحث بالمرجع أو العنوان)</mat-label>
+            <input
+              matInput
+              [id]="uid + '-rl-target'"
+              [matAutocomplete]="targetAuto"
+              autocomplete="off"
+              [attr.aria-describedby]="pairsHint() ? uid + '-rl-hint' : null"
+              (input)="onQuery($event)"
+            />
+            <mat-autocomplete #targetAuto="matAutocomplete" [displayWith]="display" (optionSelected)="targetId.set($event.option.value)">
               @for (c of candidates(); track c.id) {
-                <option [value]="c.id" [selected]="c.id === targetId()" [disabled]="!pairAllowed(c)">
+                <mat-option [value]="c.id" [disabled]="!pairAllowed(c)">
                   {{ ltr(c.ref) }} — {{ c.title }}{{ pairAllowed(c) ? '' : ' (نوع غير مسموح)' }}
-                </option>
+                </mat-option>
               }
               @if (results.isLoading()) {
-                <option disabled value="__loading">جارٍ تحميل الأعمال…</option>
+                <mat-option disabled value="__loading">جارٍ تحميل الأعمال…</mat-option>
               }
-            </select>
-          </div>
-          <button type="button" class="btn btn--primary" [disabled]="!relationTypeId() || !targetId() || busy()" [attr.aria-busy]="busy()" (click)="add()">
+            </mat-autocomplete>
+          </mat-form-field>
+          <button type="button" mat-flat-button [disabled]="!relationTypeId() || !targetId() || busy()" [attr.aria-busy]="busy()" (click)="add()">
             {{ busy() ? 'جارٍ الإضافة…' : 'إضافة' }}
           </button>
         </div>
@@ -151,10 +161,10 @@ let nextId = 0;
   `,
   styles: `
     .rel .label { min-inline-size: 110px; color: var(--c-emerald-800); }
-    .add { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--s-3); align-items: end; }
+    .add { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--s-3); align-items: start; }
     .rel { flex-wrap: wrap; }
     .rel a { overflow-wrap: anywhere; min-inline-size: 0; }
-    .add select { min-inline-size: 0; max-inline-size: 100%; }
+    .add mat-form-field { min-inline-size: 0; max-inline-size: 100%; }
     @media (max-width: 768px) { .rel .spacer { display: none; } }
     @media (pointer: coarse), (max-width: 768px) { .rel a { display: inline-flex; align-items: center; min-block-size: 44px; } }
     hr { border: 0; border-top: 1px solid var(--c-border); inline-size: 100%; }
@@ -250,9 +260,17 @@ export class RelationsPanel {
     });
   }
 
-  protected pick(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+  /** Typing narrows the candidates and drops any earlier pick, which no longer matches the text. */
+  protected onQuery(event: Event): void {
+    this.search.set((event.target as HTMLInputElement).value);
+    this.targetId.set('');
   }
+
+  /** The text shown in the box once a work is picked. */
+  protected readonly display = (id: string | null): string => {
+    const c = this.candidates().find((w) => w.id === id);
+    return c ? `${ltr(c.ref)} — ${c.title}` : '';
+  };
 
   /** Whether the (source, target) type pair is allowed for the selected relation type and direction. */
   protected pairAllowed(candidate: WorkItem): boolean {

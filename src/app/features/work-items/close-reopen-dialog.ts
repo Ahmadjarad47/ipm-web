@@ -1,5 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { ltr } from './work-item-utils';
@@ -25,52 +30,47 @@ let nextId = 0;
 /** Close (optional comment) or reopen (mandatory reason) a work item; closes with the entered values. */
 @Component({
   selector: 'app-close-reopen-dialog',
-  imports: [ReactiveFormsModule, DialogShell],
+  imports: [ReactiveFormsModule, DialogShell, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell [title]="data.mode === 'close' ? 'إغلاق العمل' : 'إعادة فتح العمل'" [subtitle]="ltr(data.ref)">
       <form [id]="uid + '-cr-form'" class="stack" [formGroup]="form" (ngSubmit)="submit()">
         @if (showChoice()) {
-          <div class="field">
-            <label [attr.for]="uid + '-cr-status'">الحالة المطلوبة <span class="req" aria-hidden="true">*</span></label>
-            <select [id]="uid + '-cr-status'" class="select" formControlName="toStatusId" aria-required="true" [attr.aria-invalid]="choiceInvalid()">
-              <option value="">— اختر —</option>
+          <mat-form-field class="full">
+            <mat-label>الحالة المطلوبة</mat-label>
+            <mat-select [id]="uid + '-cr-status'" formControlName="toStatusId" required [errorStateMatcher]="choiceMatcher">
+              <mat-option value="">— اختر —</mat-option>
               @for (c of data.choices; track c.id) {
-                <option [value]="c.id">{{ c.name }}</option>
+                <mat-option [value]="c.id">{{ c.name }}</mat-option>
               }
-            </select>
+            </mat-select>
             @if (choiceInvalid()) {
-              <span class="error" role="alert">اختر الحالة المطلوبة.</span>
+              <mat-error>اختر الحالة المطلوبة.</mat-error>
             }
-          </div>
+          </mat-form-field>
         }
-        <div class="field">
-          <label [attr.for]="uid + '-cr-comment'">
-            {{ data.mode === 'close' ? 'تعليق (اختياري)' : 'سبب إعادة الفتح' }}
-            @if (data.mode === 'reopen') {
-              <span class="req" aria-hidden="true">*</span>
-            }
-          </label>
+        <mat-form-field class="full">
+          <mat-label>{{ data.mode === 'close' ? 'تعليق (اختياري)' : 'سبب إعادة الفتح' }}</mat-label>
           <textarea
+            matInput
             [id]="uid + '-cr-comment'"
-            class="textarea"
             rows="3"
             formControlName="comment"
-            [attr.aria-required]="data.mode === 'reopen' ? true : null"
-            [attr.aria-invalid]="reasonInvalid()"
+            [required]="data.mode === 'reopen'"
+            [errorStateMatcher]="reasonMatcher"
           ></textarea>
           @if (reasonInvalid()) {
-            <span class="error" role="alert">سبب إعادة الفتح مطلوب.</span>
+            <mat-error>سبب إعادة الفتح مطلوب.</mat-error>
           }
-        </div>
+        </mat-form-field>
       </form>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" [attr.form]="uid + '-cr-form'" class="btn btn--primary">{{ data.mode === 'close' ? 'إغلاق العمل' : 'إعادة فتح' }}</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="submit" [attr.form]="uid + '-cr-form'" mat-flat-button>{{ data.mode === 'close' ? 'إغلاق العمل' : 'إعادة فتح' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
-  styles: `:host { display: block; max-inline-size: calc(100vw - 32px); }`,
+  styles: `:host { display: block; max-inline-size: calc(100vw - 32px); } .full { width: 100%; }`,
 })
 export class CloseReopenDialog {
   protected readonly uid = `close${++nextId}`;
@@ -87,6 +87,10 @@ export class CloseReopenDialog {
   protected readonly showChoice = computed(() => this.data.mustChoose || this.data.choices.length > 1);
   protected readonly choiceInvalid = (): boolean => this.submitted() && this.showChoice() && !this.form.controls.toStatusId.value;
   protected readonly reasonInvalid = (): boolean => this.submitted() && this.form.controls.comment.invalid;
+
+  /** Errors show only after a submit attempt, as before. */
+  protected readonly choiceMatcher: ErrorStateMatcher = { isErrorState: () => this.choiceInvalid() };
+  protected readonly reasonMatcher: ErrorStateMatcher = { isErrorState: () => this.reasonInvalid() };
 
   protected submit(): void {
     this.submitted.set(true);

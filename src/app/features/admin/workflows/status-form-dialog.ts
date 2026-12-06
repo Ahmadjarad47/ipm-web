@@ -1,5 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { CreateDto } from '@core/models/entity.model';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
@@ -25,69 +30,71 @@ export const SCOPE_LABELS: Record<StatusScope, string> = { project: 'حالات 
 
 @Component({
   selector: 'app-status-form-dialog',
-  imports: [ReactiveFormsModule, DialogShell, ColorField, HelpTip],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, DialogShell, ColorField, HelpTip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell [title]="editing ? 'تعديل حالة' : 'حالة جديدة'" subtitle="الحالات لا تُحذف نهائيًا؛ عطّلها بدلًا من ذلك.">
       <form id="status-form" [formGroup]="form" (ngSubmit)="save()" class="form-grid" novalidate>
-        <div class="field">
-          <label for="s-key">المفتاح الداخلي <span class="req" aria-hidden="true">*</span></label>
-          <input id="s-key" class="input ltr" formControlName="key" autocomplete="off" aria-required="true"
-            [attr.aria-invalid]="keyError() ? 'true' : null" [attr.aria-describedby]="keyError() ? 's-key-hint s-key-err' : 's-key-hint'" />
-          <span id="s-key-hint" class="hint">{{ editing ? 'ثابت ولا يتغير.' : 'لا يمكن تغيير المفتاح أبدًا بعد الإنشاء. حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2–31 حرفًا).' }}</span>
-          @if (keyError(); as msg) { <span id="s-key-err" class="error-text" role="alert">{{ msg }}</span> }
-        </div>
-        <div class="field">
-          <label for="s-name">الاسم <span class="req" aria-hidden="true">*</span></label>
-          <input id="s-name" class="input" formControlName="name" aria-required="true"
-            [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 's-name-err' : null" />
-          @if (nameError(); as msg) { <span id="s-name-err" class="error-text" role="alert">{{ msg }}</span> }
-        </div>
-        <div class="field span-2">
-          <label for="s-desc">الوصف</label>
-          <textarea id="s-desc" class="textarea" formControlName="description"></textarea>
-        </div>
-        <div class="field">
-          <label for="s-cat">فئة الحالة (ثابتة) <span class="req" aria-hidden="true">*</span> <app-help-tip [text]="categoryHelp" /></label>
-          <select id="s-cat" class="select" formControlName="category" aria-required="true">
+        <mat-form-field>
+          <mat-label>المفتاح الداخلي</mat-label>
+          <input id="s-key" matInput class="ltr" formControlName="key" autocomplete="off" required [errorStateMatcher]="m.key" />
+          <mat-hint>{{ editing ? 'ثابت ولا يتغير.' : 'لا يمكن تغيير المفتاح أبدًا بعد الإنشاء. حروف إنجليزية صغيرة وأرقام و_، تبدأ بحرف (2–31 حرفًا).' }}</mat-hint>
+          <mat-error>{{ keyError() }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الاسم</mat-label>
+          <input id="s-name" matInput formControlName="name" required [errorStateMatcher]="m.name" />
+          <mat-error>{{ nameError() }}</mat-error>
+        </mat-form-field>
+        <mat-form-field class="span-2">
+          <mat-label>الوصف</mat-label>
+          <textarea id="s-desc" matInput rows="3" formControlName="description"></textarea>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>فئة الحالة (ثابتة)</mat-label>
+          <mat-select id="s-cat" formControlName="category" required [errorStateMatcher]="m.category">
             @for (c of categories; track c) {
-              <option [value]="c">{{ categoryLabels[c] }}</option>
+              <mat-option [value]="c">{{ categoryLabels[c] }}</mat-option>
             }
-          </select>
-          <span class="hint">تعتمد عليه التقارير وإحصاءات الإنجاز.</span>
-          @if (srv()['category']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
-        </div>
-        <div class="field">
-          <label for="s-scope">النطاق <app-help-tip [text]="scopeHelp" /></label>
-          <select id="s-scope" class="select" formControlName="scope">
-            <option value="project">{{ scopeLabels.project }}</option>
-            <option value="work-item">{{ scopeLabels['work-item'] }}</option>
-          </select>
+          </mat-select>
+          <app-help-tip matSuffix [text]="categoryHelp" />
+          <mat-hint>تعتمد عليه التقارير وإحصاءات الإنجاز.</mat-hint>
+          <mat-error>{{ srv()['category'] }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>النطاق</mat-label>
+          <mat-select id="s-scope" formControlName="scope" [errorStateMatcher]="m.scope">
+            <mat-option value="project">{{ scopeLabels.project }}</mat-option>
+            <mat-option value="work-item">{{ scopeLabels['work-item'] }}</mat-option>
+          </mat-select>
+          <app-help-tip matSuffix [text]="scopeHelp" />
           @if (editing) {
-            <span class="hint">لا يتغير بعد الإنشاء.</span>
+            <mat-hint>لا يتغير بعد الإنشاء.</mat-hint>
           }
-          @if (srv()['scope']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
-        </div>
-        <div class="field">
+          <mat-error>{{ srv()['scope'] }}</mat-error>
+        </mat-form-field>
+        <div class="fld">
           <span class="lbl">اللون</span>
           <app-color-field formControlName="color" />
           @if (srv()['color']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
         </div>
-        <div class="field">
-          <label for="s-order">الترتيب</label>
-          <input id="s-order" class="input" type="number" min="0" formControlName="order" />
-        </div>
+        <mat-form-field>
+          <mat-label>الترتيب</mat-label>
+          <input id="s-order" matInput type="number" min="0" formControlName="order" />
+        </mat-form-field>
         @for (d of rest(); track d[0]) {
           <p class="error-text span-2" role="alert">{{ d[1] }}</p>
         }
       </form>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="status-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء الحالة' }}</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="submit" form="status-form" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء الحالة' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
   styles: `
+    mat-form-field { width: 100%; }
+    .fld { display: flex; flex-direction: column; gap: var(--s-1); }
     .lbl { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
   `,
 })
@@ -122,6 +129,13 @@ export class StatusFormDialog {
     scope: this.fb.control<StatusScope>({ value: this.editing?.scope ?? this.data.scope, disabled: !!this.editing }),
     order: this.fb.control(this.editing?.order ?? this.lookup.items().length + 1),
   });
+
+  protected readonly m = {
+    key: { isErrorState: () => !!this.keyError() },
+    name: { isErrorState: () => !!this.nameError() },
+    category: { isErrorState: () => !!this.srv()['category'] },
+    scope: { isErrorState: () => !!this.srv()['scope'] },
+  } satisfies Record<string, ErrorStateMatcher>;
 
   protected keyError(): string | null {
     const server = this.srv()['key'];

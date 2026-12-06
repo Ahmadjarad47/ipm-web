@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { rxResource } from '@core/state/safe-resource';
 import { Filters, FilterValue } from '@core/models/entity.model';
 import { GitEventsApi } from '@domain/activity/activity.api';
@@ -18,7 +19,7 @@ export interface GitLinkDialogData {
 /** Manual link (FR-GIT-03): pick a recent project Git event not yet linked to the item. Closes with the chosen event. */
 @Component({
   selector: 'app-git-link-dialog',
-  imports: [DialogShell, RelativeTimePipe, ErrorState, Skeleton],
+  imports: [DialogShell, RelativeTimePipe, ErrorState, Skeleton, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="ربط إيداع يدويًا" [subtitle]="'اختر نشاطًا لربطه بـ ' + ltr(data.ref)">
@@ -42,7 +43,7 @@ export interface GitLinkDialogData {
         </ul>
       }
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
       </ng-container>
     </app-dialog-shell>
   `,

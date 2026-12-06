@@ -2,6 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '@core/auth/auth.service';
@@ -69,6 +70,7 @@ describe('Writes carry the departments of new assignees', () => {
         provideHttpClient(withInterceptors([correlationIdInterceptor, errorInterceptor])),
         provideHttpClientTesting(),
         provideRouter([]),
+        provideNativeDateAdapter(),
         { provide: DIALOG_DATA, useValue: data },
         { provide: DialogRef, useValue: { close } },
         { provide: ProjectLookup, useValue: { items: () => [PROJECT], get: () => PROJECT } },
@@ -215,7 +217,7 @@ describe('Writes carry the departments of new assignees', () => {
     request('GET', '/departments/lookup').flush(DEPARTMENTS);
     await settle(fixture);
 
-    el.querySelector('app-assignee-picker select')!.dispatchEvent(
+    el.querySelector('app-assignee-picker mat-select')!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
     );
     http.expectNone((r) => r.url.endsWith('/work-items/w1'));

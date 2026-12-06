@@ -1,4 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatRadioButton } from '@angular/material/radio';
+import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '@core/auth/auth.service';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
@@ -18,7 +23,7 @@ let nextId = 0;
 /** Which work item types this project offers, and the default for new items. */
 @Component({
   selector: 'app-project-settings-tab',
-  imports: [TypeChip, Badge, HelpTip],
+  imports: [MatButtonModule, MatCheckbox, MatFormFieldModule, MatRadioButton, MatSelectModule, TypeChip, Badge, HelpTip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 class="section-title">أنواع الأعمال</h2>
@@ -34,14 +39,8 @@ let nextId = 0;
           @if (!t.active) {
             <app-badge tone="neutral">معطّل</app-badge>
           }
-          <label class="checkbox">
-            <input type="checkbox" [attr.aria-label]="'متاح في هذا المشروع: ' + t.name" [checked]="allowed().includes(t.id)" [disabled]="locked() || (!t.active && !originallyAllowed().includes(t.id))" (change)="toggle(t.id)" />
-            متاح في هذا المشروع
-          </label>
-          <label class="checkbox">
-            <input type="radio" [attr.aria-label]="'النوع الافتراضي: ' + t.name" [name]="uid + '-default-type'" [checked]="defaultId() === t.id" [disabled]="locked() || !allowed().includes(t.id) || !t.active" (change)="defaultId.set(t.id)" />
-            افتراضي
-          </label>
+          <mat-checkbox [aria-label]="'متاح في هذا المشروع: ' + t.name" [checked]="allowed().includes(t.id)" [disabled]="locked() || (!t.active && !originallyAllowed().includes(t.id))" (change)="toggle(t.id)">متاح في هذا المشروع</mat-checkbox>
+          <mat-radio-button [aria-label]="'النوع الافتراضي: ' + t.name" [name]="uid + '-default-type'" [value]="t.id" [checked]="defaultId() === t.id" [disabled]="locked() || !allowed().includes(t.id) || !t.active" (change)="defaultId.set(t.id)">افتراضي</mat-radio-button>
         </li>
       }
     </ul>
@@ -51,7 +50,7 @@ let nextId = 0;
     }
     @if (!project().archived) {
       <div class="actions">
-        <button type="button" class="btn btn--primary" [disabled]="!canSave()" [attr.aria-busy]="saving()" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ أنواع الأعمال' }}</button>
+        <button type="button" mat-flat-button [disabled]="!canSave()" [attr.aria-busy]="saving()" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ أنواع الأعمال' }}</button>
       </div>
     } @else {
       <p class="muted note">المشروع مؤرشف، الإعدادات للقراءة فقط.</p>
@@ -67,15 +66,17 @@ let nextId = 0;
         <li>
           <app-type-chip [typeId]="t.id" />
           <span class="spacer"></span>
-          <label class="wf-label" [for]="'wf-' + t.id">سير العمل:</label>
-          <select [id]="'wf-' + t.id" class="select wf" [disabled]="!canOverride() || savingOverrides()" (change)="setOverride(t.id, $event)">
-            <option value="" [selected]="!overrides()[t.id]">الافتراضي ({{ workflowName(t.workflowId) }})</option>
-            @for (w of itemWorkflows(); track w.id) {
-              @if (w.id !== t.workflowId) {
-                <option [value]="w.id" [selected]="overrides()[t.id] === w.id">{{ w.name }}</option>
+          <mat-form-field class="wf">
+            <mat-label>سير العمل</mat-label>
+            <mat-select [id]="'wf-' + t.id" [value]="overrides()[t.id] ?? ''" [disabled]="!canOverride() || savingOverrides()" (selectionChange)="setOverride(t.id, $event.value)">
+              <mat-option value="">الافتراضي ({{ workflowName(t.workflowId) }})</mat-option>
+              @for (w of itemWorkflows(); track w.id) {
+                @if (w.id !== t.workflowId) {
+                  <mat-option [value]="w.id">{{ w.name }}</mat-option>
+                }
               }
-            }
-          </select>
+            </mat-select>
+          </mat-form-field>
         </li>
       } @empty {
         <li class="muted">لا توجد أنواع متاحة في هذا المشروع.</li>
@@ -99,7 +100,7 @@ let nextId = 0;
     }
     @if (canOverride()) {
       <div class="actions">
-        <button type="button" class="btn btn--primary" [disabled]="!overridesDirty() || savingOverrides()" [attr.aria-busy]="savingOverrides()" (click)="saveOverrides()">{{ savingOverrides() ? 'جارٍ الحفظ…' : 'حفظ سير العمل' }}</button>
+        <button type="button" mat-flat-button [disabled]="!overridesDirty() || savingOverrides()" [attr.aria-busy]="savingOverrides()" (click)="saveOverrides()">{{ savingOverrides() ? 'جارٍ الحفظ…' : 'حفظ سير العمل' }}</button>
       </div>
     }
   `,
@@ -111,8 +112,7 @@ let nextId = 0;
     .actions { margin-block-start: var(--s-4); }
     .error { color: var(--c-danger); }
     .overrides-title { margin-block-start: var(--s-6); }
-    .wf { width: auto; min-width: min(100%, 220px); }
-    .wf-label { font-size: var(--fs-sm); color: var(--c-muted); }
+    .wf { width: 260px; max-width: 100%; }
     .alert { margin-block-start: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--c-danger-bg); color: var(--c-danger); }
     .alert p { margin: var(--s-1) 0; font-size: var(--fs-sm); }
     .alert ul { margin: 0; padding-inline-start: var(--s-5); }
@@ -120,10 +120,6 @@ let nextId = 0;
     @media (max-width: 768px) {
       .spacer { display: none; }
       .wf { flex: 1 1 100%; }
-    }
-    @media (pointer: coarse), (max-width: 768px) {
-      .types .checkbox { min-block-size: 44px; }
-      .types .checkbox input { inline-size: 20px; block-size: 20px; }
     }
   `,
 })
@@ -175,8 +171,7 @@ export class ProjectSettingsTab {
     return this.workflows.get(id)?.name ?? '—';
   }
 
-  protected setOverride(typeId: string, event: Event): void {
-    const workflowId = (event.target as HTMLSelectElement).value;
+  protected setOverride(typeId: string, workflowId: string): void {
     const rows = this.allowedTypes().map((t) => ({ typeId: t.id, workflowId: t.id === typeId ? workflowId : (this.overrides()[t.id] ?? '') }));
     // Keep overrides of types no longer offered so saving never silently drops them.
     const hidden = Object.entries(this.overrides()).filter(([id]) => !this.allowedTypes().some((t) => t.id === id)).map(([id, wf]) => ({ typeId: id, workflowId: wf }));

@@ -1,3 +1,5 @@
+import { MatButton } from '@angular/material/button';
+import { MatCard } from '@angular/material/card';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { AuthService } from '@core/auth/auth.service';
@@ -26,14 +28,14 @@ type TypesTab = 'types' | 'hierarchy' | 'relations';
 
 @Component({
   selector: 'app-types-page',
-  imports: [PageHeader, Icon, TypeChip, EmptyState, ErrorState, Skeleton, Tabs, ActiveToggle, AdminNotice, RelationTypesSection, HierarchyTab],
+  imports: [MatButton, MatCard, PageHeader, Icon, TypeChip, EmptyState, ErrorState, Skeleton, Tabs, ActiveToggle, AdminNotice, RelationTypesSection, HierarchyTab],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'onUnload($event)' },
   styleUrl: '../shared/admin-table.scss',
   template: `
     <app-page-header title="أنواع الأعمال" subtitle="عرّف أنواع الأعمال وحقولها الإضافية وسير عملها دون تعديل الكود.">
       @if (tab() === 'types') {
-        <button type="button" class="btn btn--primary" [disabled]="!canManage()" (click)="open(null)">
+        <button type="button" mat-flat-button [disabled]="!canManage()" (click)="open(null)">
           <app-icon name="plus" [size]="16" /> نوع جديد
         </button>
       }
@@ -46,7 +48,7 @@ type TypesTab = 'types' | 'hierarchy' | 'relations';
         @case ('types') {
           <app-admin-notice>الأنواع لا تُحذف بل تُعطَّل؛ المفتاح الداخلي ثابت، وتغيير الاسم لا يُعيد كتابة السجل التاريخي.</app-admin-notice>
 
-          <section class="card" aria-label="قائمة أنواع الأعمال">
+          <mat-card appearance="outlined" aria-label="قائمة أنواع الأعمال">
             @if (types.isLoading() && !types.hasValue()) {
               <app-skeleton variant="table" [count]="5" />
             } @else if (types.error()) {
@@ -93,7 +95,7 @@ type TypesTab = 'types' | 'hierarchy' | 'relations';
                           <app-active-toggle [checked]="t.active" [disabled]="!canManage()" [label]="'تفعيل ' + t.name" (toggled)="setActive(t, $event)" />
                         </td>
                         <td class="actions">
-                          <button type="button" class="btn btn--ghost btn--sm" [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name">
+                          <button type="button" mat-button [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name">
                             <app-icon name="edit" [size]="15" /> تعديل
                           </button>
                         </td>
@@ -103,7 +105,7 @@ type TypesTab = 'types' | 'hierarchy' | 'relations';
                 </table>
               </div>
             }
-          </section>
+          </mat-card>
         }
         @case ('relations') {
           <app-relation-types-section />

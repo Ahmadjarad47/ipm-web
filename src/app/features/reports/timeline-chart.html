@@ -1,18 +1,18 @@
 <section class="card" aria-label="الخط الزمني">
   <div class="toolbar">
-    <div class="row">
-      <label for="tl-zoom" class="muted">التقريب</label>
-      <select id="tl-zoom" class="select" (change)="zoom.set(asZoom($event))">
+    <mat-form-field class="zoom" subscriptSizing="dynamic">
+      <mat-label>التقريب</mat-label>
+      <mat-select id="tl-zoom" [value]="zoom()" (selectionChange)="zoom.set(asZoom($event.value))">
         @for (z of zooms; track z.key) {
-          <option [value]="z.key" [selected]="z.key === zoom()">{{ z.label }}</option>
+          <mat-option [value]="z.key">{{ z.label }}</mat-option>
         }
-      </select>
-    </div>
-    <button type="button" class="btn btn--ghost btn--sm" (click)="setAllCollapsed(!allCollapsed())">{{ allCollapsed() ? 'توسيع الكل' : 'طيّ الكل' }}</button>
+      </mat-select>
+    </mat-form-field>
+    <button type="button" mat-button (click)="setAllCollapsed(!allCollapsed())">{{ allCollapsed() ? 'توسيع الكل' : 'طيّ الكل' }}</button>
     <span class="spacer"></span>
     @if (hasMore()) {
       <span class="muted" role="status">عُرض {{ loadedCount() }} من {{ total() }} من الأعمال</span>
-      <button type="button" class="btn btn--outline btn--sm" [disabled]="loadingMore()" (click)="loadMore()">{{ loadingMore() ? 'جارٍ التحميل…' : 'تحميل المزيد' }}</button>
+      <button type="button" mat-stroked-button [disabled]="loadingMore()" (click)="loadMore()">{{ loadingMore() ? 'جارٍ التحميل…' : 'تحميل المزيد' }}</button>
     }
   </div>
 
@@ -24,7 +24,7 @@
     <app-empty-state icon="calendar" title="لا توجد أعمال ضمن هذه المرشحات" text="غيّر الفترة أو المشروع أو فئة الحالة لعرض أعمال لها تواريخ.">
       @if (hasMore()) {
         <p class="muted more-hint">حمّل المزيد لعرض نتائج أخرى.</p>
-        <button type="button" class="btn btn--outline btn--sm" [disabled]="loadingMore()" (click)="loadMore()">{{ loadingMore() ? 'جارٍ التحميل…' : 'تحميل المزيد' }}</button>
+        <button type="button" mat-stroked-button [disabled]="loadingMore()" (click)="loadMore()">{{ loadingMore() ? 'جارٍ التحميل…' : 'تحميل المزيد' }}</button>
       }
     </app-empty-state>
   } @else {
@@ -43,7 +43,7 @@
           <div class="line" [class.project]="r.kind === 'project'">
             <div class="lbl">
               @if (r.kind === 'project') {
-                <button type="button" class="toggle" [class.collapsed]="collapsed().has(r.id)" [attr.aria-expanded]="!collapsed().has(r.id)" [attr.aria-label]="(collapsed().has(r.id) ? 'توسيع ' : 'طيّ ') + r.title"
+                <button type="button" mat-icon-button class="toggle" [class.collapsed]="collapsed().has(r.id)" [attr.aria-expanded]="!collapsed().has(r.id)" [attr.aria-label]="(collapsed().has(r.id) ? 'توسيع ' : 'طيّ ') + r.title"
                   (click)="toggleGroup(r.id)"><app-icon name="chevronDown" [size]="16" /></button>
               }
               @if (r.typeId) {

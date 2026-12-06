@@ -17,7 +17,7 @@
     <div class="alert alert--warning stale" role="alert">
       <app-icon class="alert__icon" name="alert" [size]="18" />
       <div class="alert__text"><strong>تعذّر التحديث.</strong> قد تكون البطاقات المعروضة غير محدّثة.</div>
-      <button type="button" class="btn btn--outline btn--sm" (click)="board.reload()">إعادة المحاولة</button>
+      <button type="button" mat-stroked-button (click)="board.reload()">إعادة المحاولة</button>
     </div>
   }
   @if (canMove()) {
@@ -80,8 +80,7 @@
       <app-type-chip [typeId]="item.typeId" [iconOnly]="true" />
       @if ((menus().get(item.id) ?? []).length) {
         <app-action-menu
-          triggerClass="btn btn--ghost btn--icon kebab"
-          align="end"
+          trigger="icon"
           [label]="'نقل ' + ltr(item.ref) + ' إلى…'"
           [entries]="menus().get(item.id) ?? []"
           [disabled]="busyId() !== null"
