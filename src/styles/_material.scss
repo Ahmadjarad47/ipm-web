@@ -1,0 +1,140 @@
+// Angular Material theme mapped onto the Raad design tokens (_tokens.scss).
+// The base theme fills every --mat-sys-* token; the overrides below point the colour/shape tokens
+// at the existing --c-* / --r-* variables, so the light/dark switch in _tokens.scss (ThemeService,
+// :root[data-theme]) re-themes Material automatically. Do not hard-code colours here.
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$green-palette,
+        tertiary: mat.$yellow-palette,
+        theme-type: color-scheme,
+      ),
+      typography: (
+        plain-family: var(--font),
+        brand-family: var(--font),
+      ),
+      density: 0,
+    )
+  );
+
+  // Colour roles → Raad tokens
+  --mat-sys-primary: var(--c-primary);
+  --mat-sys-on-primary: var(--c-on-primary);
+  --mat-sys-primary-container: var(--c-emerald-100);
+  --mat-sys-on-primary-container: var(--c-emerald-900);
+  --mat-sys-inverse-primary: var(--c-emerald-600);
+  --mat-sys-secondary: var(--c-emerald-600);
+  --mat-sys-on-secondary: var(--c-on-primary);
+  --mat-sys-secondary-container: var(--c-emerald-50);
+  --mat-sys-on-secondary-container: var(--c-text);
+  --mat-sys-tertiary: var(--c-gold-600);
+  --mat-sys-on-tertiary: var(--c-on-primary);
+  --mat-sys-tertiary-container: var(--c-gold-100);
+  --mat-sys-on-tertiary-container: var(--c-text);
+  --mat-sys-error: var(--c-danger);
+  --mat-sys-on-error: var(--c-on-primary);
+  --mat-sys-error-container: var(--c-danger-bg);
+  --mat-sys-on-error-container: var(--c-danger);
+
+  --mat-sys-background: var(--c-bg);
+  --mat-sys-on-background: var(--c-text);
+  --mat-sys-surface: var(--c-surface);
+  --mat-sys-surface-bright: var(--c-surface);
+  --mat-sys-surface-dim: var(--c-surface-2);
+  --mat-sys-surface-variant: var(--c-surface-2);
+  --mat-sys-surface-container-lowest: var(--c-surface);
+  --mat-sys-surface-container-low: var(--c-surface);
+  --mat-sys-surface-container: var(--c-surface);
+  --mat-sys-surface-container-high: var(--c-surface);
+  --mat-sys-surface-container-highest: var(--c-surface-2);
+  --mat-sys-on-surface: var(--c-text);
+  --mat-sys-on-surface-variant: var(--c-muted);
+  --mat-sys-inverse-surface: var(--c-ink-1);
+  --mat-sys-inverse-on-surface: #ffffff;
+  --mat-sys-outline: var(--c-border-strong);
+  --mat-sys-outline-variant: var(--c-border);
+  --mat-sys-surface-tint: transparent;
+  --mat-sys-shadow: var(--c-shadow-soft);
+
+  // Shape → Raad radii
+  --mat-sys-corner-extra-small: 6px;
+  --mat-sys-corner-small: var(--r-sm);
+  --mat-sys-corner-medium: var(--r-md);
+  --mat-sys-corner-large: var(--r-lg);
+  --mat-sys-corner-extra-large: var(--r-xl);
+
+  // Component-level touches
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--r-sm),
+      outlined-container-shape: var(--r-sm),
+      text-container-shape: var(--r-sm),
+      protected-container-shape: var(--r-sm),
+      tonal-container-shape: var(--r-sm),
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--r-lg),
+      container-color: var(--c-surface),
+    )
+  );
+  @include mat.card-overrides(
+    (
+      outlined-container-shape: var(--r-lg),
+      outlined-outline-color: var(--c-border),
+      elevated-container-shape: var(--r-lg),
+      elevated-container-color: var(--c-surface),
+    )
+  );
+  @include mat.snack-bar-overrides(
+    (
+      container-color: var(--c-ink-1),
+      supporting-text-color: #ffffff,
+      button-color: var(--c-gold-300),
+    )
+  );
+  @include mat.tooltip-overrides(
+    (
+      container-color: var(--c-ink-1),
+      supporting-text-color: #ffffff,
+    )
+  );
+}
+
+// Danger variant for filled/stroked buttons: <button mat-flat-button class="mat-danger">
+.mat-mdc-button-base.mat-danger {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--c-danger-solid),
+      filled-label-text-color: #ffffff,
+      outlined-label-text-color: var(--c-danger),
+      outlined-outline-color: var(--c-danger),
+      text-label-text-color: var(--c-danger),
+    )
+  );
+}
+
+// Gold accent variant (hero / call-to-action on dark surfaces)
+.mat-mdc-button-base.mat-gold {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--c-gold-500),
+      filled-label-text-color: var(--c-on-gold),
+    )
+  );
+}
+
+// Overlays (menus, selects, dialogs, snack bars) render outside <app-root>; keep the app font there.
+.cdk-overlay-container {
+  font-family: var(--font);
+}
+
+// Inline app icons inside Material icon buttons stay centred.
+.mat-mdc-icon-button app-icon {
+  display: inline-grid;
+  place-items: center;
+}
