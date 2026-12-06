@@ -1,4 +1,8 @@
-import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild, viewChildren } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
+import { MatToolbar } from '@angular/material/toolbar';
+import { MatTooltip } from '@angular/material/tooltip';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
@@ -25,14 +29,27 @@ type NotifTab = 'all' | 'unread';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Avatar, RelativeTimePipe, OfflineBanner, Tabs, NotificationSeenDirective],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    Icon,
+    Avatar,
+    RelativeTimePipe,
+    OfflineBanner,
+    Tabs,
+    NotificationSeenDirective,
+    MatToolbar,
+    MatButtonModule,
+    MatMenuModule,
+    MatTooltip,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: {
     '(document:keydown.escape)': 'onEscape()',
     '(document:keydown)': 'onGlobalKey($event)',
-    '(document:click)': 'onDocumentClick($event)',
     '(document:visibilitychange)': 'refreshToday()',
   },
 })
@@ -48,8 +65,6 @@ export class Shell {
 
   protected readonly sidebarOpen = signal(false);
   protected readonly visual = notificationVisual;
-  protected readonly notifOpen = signal(false);
-  protected readonly userMenuOpen = signal(false);
   protected readonly notifTab = signal<NotifTab>('all');
   private static readonly dateFmt = new Intl.DateTimeFormat(APP_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   private readonly now = signal(new Date());
@@ -70,8 +85,7 @@ export class Shell {
   private paletteOpen = false;
 
   private readonly menuBtn = viewChild<ElementRef<HTMLElement>>('menuBtn');
-  private readonly notifBtn = viewChild<ElementRef<HTMLElement>>('notifBtn');
-  private readonly userBtn = viewChild<ElementRef<HTMLElement>>('userBtn');
+  private readonly menuTriggers = viewChildren(MatMenuTrigger);
 
   protected readonly notifTabs = computed<readonly TabItem<NotifTab>[]>(() => [
     { key: 'all', label: 'الكل' },
@@ -152,54 +166,18 @@ export class Shell {
 
   protected openNotification(n: Notification): void {
     this.notifications.markRead(n);
-    this.notifOpen.set(false);
     void this.router.navigateByUrl(n.link);
-  }
-
-  protected toggleNotif(): void {
-    this.userMenuOpen.set(false);
-    this.notifOpen.update((v) => !v);
-  }
-
-  protected toggleUserMenu(): void {
-    this.notifOpen.set(false);
-    const open = !this.userMenuOpen();
-    this.userMenuOpen.set(open);
-    if (open) queueMicrotask(() => this.menuItems()[0]?.focus());
   }
 
   protected closePanels(): void {
     this.sidebarOpen.set(false);
-    this.notifOpen.set(false);
-    this.userMenuOpen.set(false);
+    for (const trigger of this.menuTriggers()) trigger.closeMenu();
   }
 
-  /** Esc closes the open popup and returns focus to the control that opened it. */
+  /** Esc closes the drawer (open Material menus handle Esc themselves and return focus to their trigger). */
   protected onEscape(): void {
     // (A closing drawer restores its own focus, see the constructor.)
-    const restore = this.notifOpen() ? this.notifBtn() : this.userMenuOpen() ? this.userBtn() : null;
-    this.closePanels();
-    restore?.nativeElement.focus();
-  }
-
-  protected onDocumentClick(event: Event): void {
-    const target = event.target as Node;
-    if (this.notifOpen() && !this.el.nativeElement.querySelector('.notif')?.contains(target)) this.notifOpen.set(false);
-    if (this.userMenuOpen() && !this.el.nativeElement.querySelector('.user-menu')?.contains(target)) this.userMenuOpen.set(false);
-  }
-
-  protected onMenuKey(event: KeyboardEvent): void {
-    const items = this.menuItems();
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    let next = -1;
-    if (event.key === 'ArrowDown') next = (i + 1) % items.length;
-    else if (event.key === 'ArrowUp') next = (i - 1 + items.length) % items.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = items.length - 1;
-    if (next >= 0) {
-      event.preventDefault();
-      items[next]?.focus();
-    }
+    this.sidebarOpen.set(false);
   }
 
   protected toggleTheme(): void {
@@ -214,10 +192,6 @@ export class Shell {
   protected logout(): void {
     this.closePanels();
     this.auth.logout();
-  }
-
-  private menuItems(): HTMLElement[] {
-    return Array.from(this.el.nativeElement.querySelectorAll<HTMLElement>('.user-menu [role="menuitem"]'));
   }
 
   /** Ctrl/⌘+K or "/" (outside inputs) opens global search; other single keys go to `Shortcuts`. */

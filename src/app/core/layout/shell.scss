@@ -167,19 +167,16 @@
 }
 
 .icon-btn {
-  display: grid;
-  place-items: center;
+  --mat-icon-button-icon-color: rgb(232 242 236 / 70%);
+  --mat-icon-button-state-layer-color: #fff;
+  --mat-icon-button-state-layer-size: 34px;
   width: 34px;
   height: 34px;
-  border: 0;
+  padding: 5px;
   border-radius: var(--r-sm);
-  background: transparent;
-  color: rgb(232 242 236 / 70%);
-  cursor: pointer;
 
   &:hover {
-    background: rgb(255 255 255 / 8%);
-    color: #fff;
+    --mat-icon-button-icon-color: #fff;
   }
 }
 
@@ -197,6 +194,10 @@
 }
 
 .topbar {
+  --mat-toolbar-container-background-color: color-mix(in srgb, var(--c-bg) 86%, transparent);
+  --mat-toolbar-container-text-color: var(--c-text);
+  --mat-toolbar-standard-height: var(--topbar-h);
+  --mat-toolbar-mobile-height: var(--topbar-h);
   display: flex;
   align-items: center;
   gap: var(--s-3);
@@ -223,7 +224,7 @@
 .notif {
   position: relative;
 
-  > .btn {
+  > button {
     position: relative;
   }
 
@@ -246,15 +247,9 @@
   }
 }
 
+// Rendered inside a Material menu panel (`.notif-menu`, see _material.scss).
 .notif-panel {
-  border-radius: var(--r-lg);
-  animation: pop-in 0.22s var(--ease);
-  position: absolute;
-  inset-block-start: calc(100% + 8px);
-  inset-inline-end: 0;
   width: min(400px, calc(100vw - 32px));
-  box-shadow: var(--shadow-lg);
-  overflow: hidden;
 
   header {
     display: flex;
@@ -288,23 +283,10 @@
   }
 
   .mark-all {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-block-size: 32px;
-    padding: 0 var(--s-2);
-    border: 0;
-    border-radius: var(--r-md, 8px);
-    background: none;
-    color: var(--c-emerald-700);
-    font: inherit;
+    --mat-button-text-container-height: 32px;
+    --mat-button-text-label-text-color: var(--c-emerald-700);
     font-size: var(--fs-sm);
     font-weight: 600;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--c-emerald-100);
-    }
   }
 
   ul {
@@ -597,50 +579,19 @@
   position: relative;
 }
 
-.menu {
-  border-radius: var(--r-lg);
-  animation: pop-in 0.22s var(--ease);
-  position: absolute;
-  inset-block-start: calc(100% + 8px);
-  inset-inline-end: 0;
-  z-index: 60;
+.menu-head {
   display: flex;
   flex-direction: column;
-  min-width: 240px;
-  padding: var(--s-2);
-  box-shadow: var(--shadow-lg);
+  padding: var(--s-2) var(--s-4) var(--s-3);
+  margin-bottom: var(--s-1);
+  border-bottom: 1px solid var(--c-border);
+}
 
-  .menu-head {
-    display: flex;
-    flex-direction: column;
-    padding: var(--s-2) var(--s-3) var(--s-3);
-    margin-bottom: var(--s-1);
-    border-bottom: 1px solid var(--c-border);
-  }
+[mat-menu-item] {
+  gap: var(--s-3);
 
-  [role='menuitem'] {
-    display: flex;
-    align-items: center;
-    gap: var(--s-3);
-    min-height: 44px;
-    padding: 0 var(--s-3);
-    border: 0;
-    border-radius: var(--r-sm);
-    background: none;
-    color: var(--c-text);
-    font-size: var(--fs-md);
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      background: var(--c-emerald-50);
-    }
-
-    &.danger {
-      color: var(--c-danger);
-    }
+  &.danger {
+    --mat-menu-item-label-text-color: var(--c-danger);
   }
 }
 
@@ -709,12 +660,7 @@
   }
 }
 
-// ---------- Narrow screens: topbar fits 375px, popups never leave the viewport ----------
-.notif-panel,
-.menu {
-  max-inline-size: calc(100vw - 16px);
-}
-
+// ---------- Narrow screens: topbar fits 375px (menus are overlays and stay inside the viewport) ----------
 .nav-link {
   overflow-wrap: anywhere;
 }
@@ -725,18 +671,8 @@
     padding-inline: var(--s-2);
   }
 
-  .notif,
-  .user-menu {
-    position: static;
-  }
-
-  .notif-panel,
-  .menu {
-    position: fixed;
-    inset-block-start: calc(var(--topbar-h) + 4px);
-    inset-inline: 8px;
-    inline-size: auto;
-    min-inline-size: 0;
+  .notif-panel {
+    width: calc(100vw - 16px);
   }
 
   .notif-panel ul {
@@ -751,10 +687,10 @@
     min-block-size: 44px;
   }
 
-
   .icon-btn {
-    inline-size: 44px;
-    block-size: 44px;
+    --mat-icon-button-state-layer-size: 44px;
+    width: 44px;
+    height: 44px;
   }
 
   .nav-link,
@@ -767,12 +703,5 @@
 
   .nav-link {
     display: flex;
-  }
-}
-
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.97);
   }
 }

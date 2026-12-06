@@ -16,7 +16,9 @@ import { authTokenInterceptor, correlationIdInterceptor, errorInterceptor, inval
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
+import { MatPaginatorIntl } from '@angular/material/paginator';
 import { MAT_TOOLTIP_DEFAULT_OPTIONS } from '@angular/material/tooltip';
+import { ArabicPaginatorIntl } from '@shared/ui/paginator/arabic-paginator-intl';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -43,6 +45,7 @@ export const appConfig: ApplicationConfig = {
     { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } },
     { provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: { showDelay: 300, hideDelay: 0, touchendHideDelay: 1000 } },
     { provide: MAT_DIALOG_DEFAULT_OPTIONS, useValue: { autoFocus: 'first-tabbable', restoreFocus: true, hasBackdrop: true } },
+    { provide: MatPaginatorIntl, useClass: ArabicPaginatorIntl },
     provideHttpClient(
       withInterceptors([
         correlationIdInterceptor,

@@ -32,7 +32,7 @@ describe('DataTable column preferences', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
   });
 
-  it('hides default-hidden columns, persists the choice and restores it', () => {
+  it('hides default-hidden columns, persists the choice and restores it', async () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -40,7 +40,9 @@ describe('DataTable column preferences', () => {
 
     el.querySelector<HTMLButtonElement>('.chooser-btn')?.click();
     fixture.detectChanges();
-    const boxes = el.querySelectorAll<HTMLInputElement>('.chooser-panel input');
+    await fixture.whenStable();
+    // The chooser is a Material menu rendered in the overlay.
+    const boxes = document.querySelectorAll<HTMLElement>('.chooser-panel [role="menuitemcheckbox"]');
     expect(boxes).toHaveLength(1); // required column is not listed
     boxes[0].click();
     fixture.detectChanges();

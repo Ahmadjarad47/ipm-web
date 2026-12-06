@@ -1,5 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSortModule, Sort as MatSortEvent } from '@angular/material/sort';
+import { MatTableModule } from '@angular/material/table';
 import { Sort } from '@core/models/entity.model';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { EmptyState } from '../empty-state/empty-state';
@@ -30,14 +38,26 @@ let nextTableId = 0;
  */
 @Component({
   selector: 'app-data-table',
-  imports: [NgTemplateOutlet, Paginator, EmptyState, ErrorState, Icon],
+  imports: [
+    NgTemplateOutlet,
+    Paginator,
+    EmptyState,
+    ErrorState,
+    Icon,
+    MatTableModule,
+    MatSortModule,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatMenuModule,
+    MatCheckbox,
+    MatFormFieldModule,
+    MatSelectModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-table.html',
   styleUrl: './data-table.scss',
-  host: { '(document:click)': 'onDocumentClick($event)', '(keydown.escape)': 'closeChooser(true)' },
 })
 export class DataTable<T extends { id: string }> {
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly uid = ++nextTableId;
   private readonly defaults = inject(PreferencesStore, { optional: true });
 
@@ -69,11 +89,16 @@ export class DataTable<T extends { id: string }> {
   protected readonly prefs = linkedSignal<TablePrefs>(() =>
     loadTablePrefs(this.tableId(), this.defaults?.prefs().tableDensity ?? 'comfortable'),
   );
-  protected readonly chooserOpen = signal(false);
+  /** Loading with nothing to show yet: placeholder rows render as shimmering bars. */
+  protected readonly skeleton = computed(() => this.loading() && !this.rows().length);
 
   protected readonly visibleColumns = computed(() => this.columns().filter((c) => this.isVisible(c)));
   protected readonly chooserColumns = computed(() => this.columns().filter((c) => !c.required));
-  protected readonly skeletonRows = computed(() => Array.from({ length: Math.min(this.pageSize(), 6) }, (_, i) => i));
+  protected readonly displayedColumns = computed(() => this.visibleColumns().map((c) => c.key));
+  /** Rows handed to `mat-table`; while the first load runs, a few id-only stubs stand in for rows. */
+  protected readonly tableRows = computed<readonly T[]>(() =>
+    this.skeleton() ? Array.from({ length: Math.min(this.pageSize(), 6) }, (_, i) => ({ id: `skeleton-${i}` }) as T) : this.rows(),
+  );
   protected readonly showPaginator = computed(() => (this.total() ?? 0) > Math.min(this.pageSize(), 10));
   protected readonly emptyMessage = computed(
     () => this.emptyText() ?? (this.filtered() ? 'جرّب تعديل الفلاتر أو البحث.' : 'لا توجد بيانات بعد'),
@@ -114,16 +139,6 @@ export class DataTable<T extends { id: string }> {
     this.pageSizeChange.emit(size);
   }
 
-  protected closeChooser(restoreFocus = false): void {
-    if (!this.chooserOpen()) return;
-    this.chooserOpen.set(false);
-    if (restoreFocus) this.host.nativeElement.querySelector<HTMLElement>('.chooser-btn')?.focus();
-  }
-
-  protected onDocumentClick(event: Event): void {
-    if (this.chooserOpen() && !this.host.nativeElement.querySelector('.chooser')?.contains(event.target as Node)) this.closeChooser();
-  }
-
   private update(patch: Partial<TablePrefs>): void {
     const next = { ...this.prefs(), ...patch };
     this.prefs.set(next);
@@ -148,26 +163,15 @@ export class DataTable<T extends { id: string }> {
     return col.mobileLabel ?? (col.header || null);
   }
 
-  protected ariaSort(col: ColumnDef<T>): 'ascending' | 'descending' | 'none' | null {
-    if (!col.sortable) return null;
-    const s = this.sort();
-    if (s?.field !== col.key) return 'none';
-    return s.direction === 'asc' ? 'ascending' : 'descending';
-  }
-
-  /** Cycles asc → desc → none. */
-  protected toggleSort(col: ColumnDef<T>): void {
-    if (!col.sortable) return;
-    const field = col.key as keyof T & string;
-    const current = this.sort();
-    if (current?.field !== field) this.sortChange.emit({ field, direction: 'asc' });
-    else if (current.direction === 'asc') this.sortChange.emit({ field, direction: 'desc' });
-    else this.sortChange.emit(undefined);
+  /** Header click (`matSort`): cycles asc → desc → none, the parent owns the sort. */
+  protected onSortChange(event: MatSortEvent): void {
+    if (!event.direction) this.sortChange.emit(undefined);
+    else this.sortChange.emit({ field: event.active as keyof T & string, direction: event.direction });
   }
 
   /** Mobile "sort by" select: keeps the current direction (asc by default); empty = unsorted. */
-  protected onSortField(event: Event): void {
-    const field = (event.target as HTMLSelectElement).value as keyof T & string;
+  protected onSortField(value: string): void {
+    const field = value as keyof T & string;
     this.sortChange.emit(field ? { field, direction: this.sort()?.direction ?? 'asc' } : undefined);
   }
 
@@ -181,7 +185,7 @@ export class DataTable<T extends { id: string }> {
   }
 
   protected onRowClick(event: Event, row: T): void {
-    if (!this.clickable()) return;
+    if (!this.clickable() || this.skeleton()) return;
     const target = event.target as Element | null;
     const hit = target?.closest('a,button,input,select,textarea,label,[data-no-row]');
     // Ignore interactive content inside the row (but not ancestors outside the row itself).

@@ -1,5 +1,12 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
-import { FormControl, FormRecord, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormRecord, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { dateToIso, isoToDate } from '../../util/date-field';
 import { UserLookup } from '@domain/users/user.api';
 import { FieldDefinition, FieldValue } from '@domain/work-items/work-item.models';
 
@@ -40,57 +47,77 @@ export function syncDynamicControls(
  */
 @Component({
   selector: 'app-dynamic-fields',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckbox, MatDatepickerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="form-grid" [formGroup]="group()">
       @for (def of definitions(); track def.key) {
         <div class="field" [class.span-2]="def.type === 'text' && !def.options">
-          @if (def.type !== 'boolean') {
-            <label [for]="'df-' + def.key">{{ def.label }} @if (def.required) {<span class="req">*</span>}</label>
-          }
           @switch (def.type) {
-            @case ('number') {
-              <input class="input" type="number" inputmode="decimal" [id]="'df-' + def.key" [formControlName]="def.key" [attr.min]="def.min ?? null" [attr.max]="def.max ?? null" [attr.aria-invalid]="showError(def) ? 'true' : null" [attr.aria-describedby]="describedBy(def)" />
+            @case ('boolean') {
+              <mat-checkbox [formControlName]="def.key" [attr.aria-describedby]="describedBy(def)">{{ def.label }}</mat-checkbox>
+              @if (def.hint) {
+                <span class="hint" [id]="'df-' + def.key + '-hint'">{{ def.hint }}</span>
+              }
             }
             @case ('date') {
-              <input class="input" type="date" [id]="'df-' + def.key" [formControlName]="def.key" [attr.aria-invalid]="showError(def) ? 'true' : null" [attr.aria-describedby]="describedBy(def)" />
-            }
-            @case ('boolean') {
-              <label class="checkbox"><input type="checkbox" [formControlName]="def.key" [attr.aria-describedby]="describedBy(def)" /> {{ def.label }}</label>
-            }
-            @case ('select') {
-              <select class="select" [id]="'df-' + def.key" [formControlName]="def.key" [attr.aria-invalid]="showError(def) ? 'true' : null" [attr.aria-describedby]="describedBy(def)">
-                <option [ngValue]="null">— اختر —</option>
-                @for (o of def.options ?? []; track o.value) {
-                  <option [ngValue]="o.value">{{ o.label }}</option>
+              <!-- The control keeps an ISO string; the picker works with Dates (see shared/util/date-field). -->
+              <mat-form-field>
+                <mat-label>{{ def.label }}</mat-label>
+                <input matInput [id]="'df-' + def.key" [matDatepicker]="picker" [value]="dateOf(def)" [required]="!!def.required"
+                  [errorStateMatcher]="matcher(def)" (dateChange)="onDate(def, $event.value)" (blur)="touch(def)" />
+                <mat-datepicker-toggle matIconSuffix [for]="picker" />
+                <mat-datepicker #picker />
+                @if (def.hint) {
+                  <mat-hint>{{ def.hint }}</mat-hint>
                 }
-              </select>
-            }
-            @case ('user') {
-              <select class="select" [id]="'df-' + def.key" [formControlName]="def.key" [attr.aria-invalid]="showError(def) ? 'true' : null" [attr.aria-describedby]="describedBy(def)">
-                <option [ngValue]="null">— اختر مستخدمًا —</option>
-                @for (u of users.items(); track u.id) {
-                  @if (u.active) {
-                    <option [ngValue]="u.id">{{ u.name }}</option>
-                  }
-                }
-              </select>
+                <mat-error>{{ errorText(def) }}</mat-error>
+              </mat-form-field>
             }
             @default {
-              <input class="input" type="text" [id]="'df-' + def.key" [formControlName]="def.key" [attr.aria-invalid]="showError(def) ? 'true' : null" [attr.aria-describedby]="describedBy(def)" />
+              <mat-form-field>
+                <mat-label>{{ def.label }}</mat-label>
+                @switch (def.type) {
+                  @case ('number') {
+                    <input matInput type="number" inputmode="decimal" [id]="'df-' + def.key" [formControlName]="def.key" [attr.min]="def.min ?? null" [attr.max]="def.max ?? null" />
+                  }
+                  @case ('select') {
+                    <mat-select [id]="'df-' + def.key" [formControlName]="def.key">
+                      <mat-option [value]="null">— اختر —</mat-option>
+                      @for (o of def.options ?? []; track o.value) {
+                        <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                      }
+                    </mat-select>
+                  }
+                  @case ('user') {
+                    <mat-select [id]="'df-' + def.key" [formControlName]="def.key">
+                      <mat-option [value]="null">— اختر مستخدمًا —</mat-option>
+                      @for (u of users.items(); track u.id) {
+                        @if (u.active) {
+                          <mat-option [value]="u.id">{{ u.name }}</mat-option>
+                        }
+                      }
+                    </mat-select>
+                  }
+                  @default {
+                    <input matInput type="text" [id]="'df-' + def.key" [formControlName]="def.key" />
+                  }
+                }
+                @if (def.hint) {
+                  <mat-hint>{{ def.hint }}</mat-hint>
+                }
+                <mat-error>{{ errorText(def) }}</mat-error>
+              </mat-form-field>
             }
           }
-          @if (def.hint) {
-            <span class="hint" [id]="'df-' + def.key + '-hint'">{{ def.hint }}</span>
-          }
-          @if (showError(def)) {
+          @if (def.type === 'boolean' && showError(def)) {
             <span class="error" role="alert" [id]="'df-' + def.key + '-err'">{{ errorText(def) }}</span>
           }
         </div>
       }
     </div>
   `,
+  styles: `mat-form-field { width: 100%; }`,
 })
 export class DynamicFields {
   protected readonly users = inject(UserLookup);
@@ -108,6 +135,34 @@ export class DynamicFields {
         control?.markAsTouched();
       }
     });
+  }
+
+  private readonly matchers = new Map<string, ErrorStateMatcher>();
+
+  /** Error state for the datepicker input, which is bound by value rather than through the form control. */
+  protected matcher(def: FieldDefinition): ErrorStateMatcher {
+    let m = this.matchers.get(def.key);
+    if (!m) {
+      m = { isErrorState: (_c: AbstractControl | null) => this.showError(def) };
+      this.matchers.set(def.key, m);
+    }
+    return m;
+  }
+
+  protected dateOf(def: FieldDefinition): Date | null {
+    const v = this.group().controls[def.key]?.value;
+    return typeof v === 'string' ? isoToDate(v) : null;
+  }
+
+  protected onDate(def: FieldDefinition, date: Date | null): void {
+    const control = this.group().controls[def.key];
+    control?.setValue(dateToIso(date));
+    control?.markAsDirty();
+    control?.markAsTouched();
+  }
+
+  protected touch(def: FieldDefinition): void {
+    this.group().controls[def.key]?.markAsTouched();
   }
 
   protected showError(def: FieldDefinition): boolean {

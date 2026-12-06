@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MatButton } from '@angular/material/button';
 import { Icon } from '../icon/icon';
 
 /**
@@ -8,7 +9,7 @@ import { Icon } from '../icon/icon';
  */
 @Component({
   selector: 'app-error-state',
-  imports: [Icon],
+  imports: [Icon, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="err" role="alert">
@@ -22,7 +23,7 @@ import { Icon } from '../icon/icon';
       }
       <div class="acts">
         @if (retryable()) {
-          <button type="button" class="btn btn--primary" (click)="retry.emit()"><app-icon name="refresh" [size]="16" /> {{ retryLabel() }}</button>
+          <button type="button" mat-flat-button (click)="retry.emit()"><app-icon name="refresh" [size]="16" /> {{ retryLabel() }}</button>
         }
         <ng-content />
       </div>

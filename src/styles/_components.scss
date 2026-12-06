@@ -466,35 +466,10 @@
   }
 }
 
-// ---------- Native dialog host (DialogService) ----------
-.app-dialog {
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-xl);
-  background: var(--c-surface);
-  color: var(--c-text);
-  box-shadow: var(--shadow-lg);
-  max-width: calc(100vw - 32px);
-  overflow: hidden;
-
-  &::backdrop {
-    background: rgb(0 38 35 / 50%);
-    backdrop-filter: blur(2px);
-  }
-
-  &[open] {
-    animation: dialog-in 0.22s var(--ease);
-  }
-}
-
-// Reserve the scrollbar gutter so locking scroll (below) does not shift the page sideways.
+// ---------- Dialog host (DialogService → MatDialog; surface styles live in _material.scss) ----------
+// Reserve the scrollbar gutter so the overlay scroll lock does not shift the page sideways.
 html {
   scrollbar-gutter: stable;
-}
-
-// Scroll lock while a modal dialog is open.
-html:has(dialog.app-dialog[open]) {
-  overflow: hidden;
 }
 
 @keyframes btn-spin {
@@ -507,13 +482,6 @@ html:has(dialog.app-dialog[open]) {
   .btn[aria-busy='true']::before {
     animation: none;
     border-style: dotted;
-  }
-}
-
-@keyframes dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
   }
 }
 

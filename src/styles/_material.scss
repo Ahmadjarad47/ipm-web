@@ -138,3 +138,91 @@ html {
   display: inline-grid;
   place-items: center;
 }
+
+// Toasts (ToastService → MatSnackBar): error variant and layout.
+.app-toast--error {
+  @include mat.snack-bar-overrides((container-color: color-mix(in srgb, var(--c-danger-solid) 80%, black)));
+}
+
+.app-toast .mdc-snackbar__surface {
+  min-width: min(440px, calc(100vw - 32px));
+}
+
+// Dialogs (DialogService → MatDialog)
+.app-dialog {
+  @include mat.dialog-overrides((container-max-width: none));
+}
+
+.app-dialog-backdrop.cdk-overlay-backdrop {
+  background: rgb(0 38 35 / 50%);
+  backdrop-filter: blur(2px);
+}
+
+// Search-palette style dialogs sit near the top; their body may use the space below it.
+.app-dialog--top {
+  --dialog-max-h: calc(100dvh - 12vh - 32px);
+}
+
+// Tabs (app-tabs): emerald labels, gold underline.
+html {
+  @include mat.tabs-overrides(
+    (
+      active-indicator-color: var(--c-gold-500),
+      active-focus-indicator-color: var(--c-gold-500),
+      active-hover-indicator-color: var(--c-gold-500),
+      active-indicator-height: 3px,
+      active-indicator-shape: 3px 3px 0 0,
+      active-label-text-color: var(--c-emerald-800),
+      active-focus-label-text-color: var(--c-emerald-800),
+      active-hover-label-text-color: var(--c-emerald-800),
+      inactive-label-text-color: var(--c-text-2),
+      inactive-hover-label-text-color: var(--c-emerald-700),
+      inactive-focus-label-text-color: var(--c-emerald-700),
+      divider-color: var(--c-border),
+      label-text-size: var(--fs-md),
+    )
+  );
+}
+
+// Help tips: wider, wrapping tooltip bubble.
+.mat-mdc-tooltip.help-tip-panel .mdc-tooltip__surface {
+  max-width: min(300px, 80vw);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  text-align: start;
+  white-space: normal;
+}
+
+// Data-table column chooser (mat-menu with checkbox items).
+.chooser-panel {
+  min-width: 200px;
+  max-height: 320px;
+
+  .mat-mdc-menu-item-text {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .chooser-check {
+    --mat-checkbox-state-layer-size: 28px;
+    pointer-events: none;
+  }
+}
+
+// Shell menus (notifications panel, user menu).
+.notif-menu.mat-mdc-menu-panel {
+  max-width: calc(100vw - 16px);
+  min-width: 0;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+
+  .mat-mdc-menu-content {
+    padding: 0;
+  }
+}
+
+.user-menu-panel.mat-mdc-menu-panel {
+  min-width: 240px;
+  border-radius: var(--r-lg);
+}

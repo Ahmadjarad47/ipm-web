@@ -1,16 +1,5 @@
-import {
-  afterNextRender,
-  ApplicationRef,
-  ComponentRef,
-  createComponent,
-  EnvironmentInjector,
-  inject,
-  Injectable,
-  InjectionToken,
-  Injector,
-  signal,
-  Type,
-} from '@angular/core';
+import { EnvironmentInjector, inject, Injectable, InjectionToken, Injector, Type } from '@angular/core';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Observable, Subject } from 'rxjs';
 
 /** Standard dialog widths for `DialogOptions.width`. Never wider than the viewport minus a 16px gutter. */
@@ -30,18 +19,28 @@ export function uniqueDialogId(prefix: string): string {
 /** Data passed to the opened component; read it with `inject(DIALOG_DATA)`. */
 export const DIALOG_DATA = new InjectionToken<unknown>('DIALOG_DATA');
 
-/** Handle to an open dialog, typed by the result it can close with. */
+/** Handle to an open dialog, typed by the result it can close with. A thin wrapper over Material's `MatDialogRef`. */
 export class DialogRef<TResult = unknown> {
+  private matRef: MatDialogRef<unknown, TResult | undefined> | null = null;
+  private pending: { result: TResult | undefined } | null = null;
   private readonly closed$ = new Subject<TResult | undefined>();
   /** Emits once with the result (or `undefined` when dismissed), then completes. */
   readonly afterClosed: Observable<TResult | undefined> = this.closed$.asObservable();
 
-  constructor(private readonly destroy: () => void) {}
+  /** Called by `DialogService` once Material has created the dialog. */
+  bind(matRef: MatDialogRef<unknown, TResult | undefined>): void {
+    this.matRef = matRef;
+    matRef.afterClosed().subscribe({
+      next: (result) => this.closed$.next(result),
+      complete: () => this.closed$.complete(),
+    });
+    // Closed from inside the component's constructor, before Material handed back its ref.
+    if (this.pending) matRef.close(this.pending.result);
+  }
 
   close(result?: TResult): void {
-    this.closed$.next(result);
-    this.closed$.complete();
-    this.destroy();
+    if (this.matRef) this.matRef.close(result);
+    else this.pending = { result };
   }
 }
 
@@ -58,7 +57,7 @@ export interface DialogOptions<TData> {
 }
 
 /**
- * Generic modal service built on the native `<dialog>` element (focus trap, Escape, top layer for free).
+ * Generic modal service built on Angular Material's `MatDialog` (focus trap, Escape, backdrop, scroll lock).
  *
  *   const ref = dialog.open<ProjectForm, ProjectFormData, ProjectSummary>(ProjectForm, { data });
  *   ref.afterClosed.subscribe(project => …);
@@ -67,43 +66,14 @@ export interface DialogOptions<TData> {
  */
 @Injectable({ providedIn: 'root' })
 export class DialogService {
-  private readonly appRef = inject(ApplicationRef);
+  private readonly matDialog = inject(MatDialog);
   private readonly envInjector = inject(EnvironmentInjector);
-  private readonly stack: HTMLDialogElement[] = [];
-  /** Topmost open dialog element (null when none); the toast host moves into it so toasts stay usable. */
-  readonly topDialog = signal<HTMLDialogElement | null>(null);
 
   open<TComponent, TData = unknown, TResult = unknown>(
     component: Type<TComponent>,
     options: DialogOptions<TData> = {},
   ): DialogRef<TResult> {
-    const host = document.createElement('dialog');
-    host.className = 'app-dialog';
-    host.style.width = options.width ?? 'min(560px, calc(100vw - 32px))';
-    if (options.ariaLabel) host.setAttribute('aria-label', options.ariaLabel);
-    if (options.placement === 'top') {
-      host.style.marginBlockStart = '12vh';
-      host.style.marginBlockEnd = 'auto';
-      host.style.setProperty('--dialog-max-h', 'calc(100dvh - 12vh - 32px)');
-    }
-    document.body.appendChild(host);
-
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-
-    let componentRef: ComponentRef<TComponent> | null = null;
-    const ref: DialogRef<TResult> = new DialogRef<TResult>(() => {
-      if (componentRef) {
-        this.appRef.detachView(componentRef.hostView);
-        componentRef.destroy();
-      }
-      const i = this.stack.indexOf(host);
-      if (i >= 0) this.stack.splice(i, 1);
-      this.topDialog.set(this.stack[this.stack.length - 1] ?? null);
-      host.close();
-      host.remove();
-      if (opener?.isConnected) opener.focus();
-    });
-
+    const ref = new DialogRef<TResult>();
     const injector = Injector.create({
       parent: this.envInjector,
       providers: [
@@ -111,57 +81,54 @@ export class DialogService {
         { provide: DIALOG_DATA, useValue: options.data },
       ],
     });
-
-    componentRef = createComponent(component, { environmentInjector: this.envInjector, elementInjector: injector });
-    host.appendChild(componentRef.location.nativeElement as HTMLElement);
-    this.appRef.attachView(componentRef.hostView);
-
-    const dismissible = options.dismissible ?? true;
-    host.addEventListener('cancel', (e) => {
-      e.preventDefault();
-      if (dismissible) ref.close();
+    const top = options.placement === 'top';
+    const matRef = this.matDialog.open<TComponent, TData, TResult | undefined>(component, {
+      injector,
+      width: options.width ?? 'min(560px, calc(100vw - 32px))',
+      maxWidth: 'calc(100vw - 32px)',
+      ariaLabel: options.ariaLabel,
+      disableClose: options.dismissible === false,
+      autoFocus: false,
+      restoreFocus: true,
+      panelClass: top ? ['app-dialog', 'app-dialog--top'] : 'app-dialog',
+      backdropClass: 'app-dialog-backdrop',
+      position: top ? { top: '12vh' } : undefined,
     });
-    // Backdrop dismissal needs the press AND the release on the backdrop, so a text selection that
-    // starts inside the dialog and ends outside it does not close the form (and lose the user's input).
-    let pressedOnBackdrop = false;
-    host.addEventListener('mousedown', (e) => {
-      pressedOnBackdrop = e.target === host;
-    });
-    host.addEventListener('click', (e) => {
-      const releasedOnBackdrop = e.target === host;
-      const closeIt = dismissible && pressedOnBackdrop && releasedOnBackdrop;
-      pressedOnBackdrop = false;
-      if (closeIt) ref.close();
-    });
+    ref.bind(matRef as MatDialogRef<unknown, TResult | undefined>);
 
-    host.showModal();
-    this.stack.push(host);
-    this.topDialog.set(host);
-    componentRef.changeDetectorRef.detectChanges();
-    this.labelDialog(host);
-    // Headings rendered after the first pass (async data, deferred views) still get picked up.
-    afterNextRender(() => this.labelDialog(host), { injector: this.envInjector });
-    this.focusInitial(host);
+    // The component's template renders now, so the first control / heading can take focus synchronously.
+    matRef.componentRef?.changeDetectorRef.detectChanges();
+    const container = (matRef.componentRef?.location.nativeElement as HTMLElement | undefined)?.closest<HTMLElement>('.mat-mdc-dialog-container') ?? document.getElementById(matRef.id);
+    if (container) {
+      this.labelDialog(container);
+      this.focusInitial(container);
+      // Headings rendered after the first pass (async data, deferred views) still get picked up.
+      queueMicrotask(() => this.labelDialog(container));
+    }
     return ref;
   }
 
   /** Accessible name / description from the dialog shell's heading (`[data-dialog-title]`) and message (`[data-dialog-desc]`). */
-  private labelDialog(host: HTMLDialogElement): void {
-    if (!host.isConnected) return;
-    const title = host.querySelector<HTMLElement>('[data-dialog-title][id]');
-    if (title) host.setAttribute('aria-labelledby', title.id);
-    const desc = host.querySelector<HTMLElement>('[data-dialog-desc][id]');
-    if (desc) host.setAttribute('aria-describedby', desc.id);
+  private labelDialog(container: HTMLElement): void {
+    if (!container.isConnected) return;
+    if (!container.hasAttribute('aria-label') && !container.hasAttribute('aria-labelledby')) {
+      const title = container.querySelector<HTMLElement>('[data-dialog-title][id]');
+      if (title) container.setAttribute('aria-labelledby', title.id);
+    }
+    const desc = container.querySelector<HTMLElement>('[data-dialog-desc][id]');
+    if (desc) container.setAttribute('aria-describedby', desc.id);
   }
 
   /** First form control in the body, else the heading (made programmatically focusable). */
-  private focusInitial(host: HTMLDialogElement): void {
-    const control = host.querySelector<HTMLElement>('.db :is(input:not([type="hidden"]), select, textarea):not([disabled])');
+  private focusInitial(container: HTMLElement): void {
+    const control = container.querySelector<HTMLElement>(
+      '.db :is(input:not([type="hidden"]), select, textarea, .mat-mdc-select):not([disabled]):not(.mat-mdc-select-disabled)',
+    );
     if (control) {
       control.focus();
       return;
     }
-    const heading = host.querySelector<HTMLElement>('h1, h2, h3');
+    const heading = container.querySelector<HTMLElement>('h1, h2, h3');
     if (heading) {
       heading.tabIndex = -1;
       heading.focus();

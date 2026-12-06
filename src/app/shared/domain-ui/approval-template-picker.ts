@@ -1,3 +1,4 @@
+import { MatRadioModule } from '@angular/material/radio';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, untracked } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { forkJoin, map } from 'rxjs';
@@ -40,6 +41,7 @@ export function groupMatches(results: readonly { readonly action: ApprovalAction
  */
 @Component({
   selector: 'app-approval-template-picker',
+  imports: [MatRadioModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (matches.isLoading()) {
@@ -56,15 +58,16 @@ export function groupMatches(results: readonly { readonly action: ApprovalAction
         <p class="applied" role="status">سيُطبَّق قالب: <strong>{{ t.name }}</strong> <span class="muted">({{ eventLabel(t) }})</span></p>
       }
       @if (options().length > 1) {
-        <fieldset class="opts">
-          <legend>قوالب أخرى مقبولة لهذا العمل</legend>
-          @for (o of options(); track o.template.id) {
-            <label class="opt">
-              <input type="radio" name="tpl-pick" [checked]="selected()?.id === o.template.id" (change)="selected.set(o.template)" />
-              <span>{{ o.template.name }} <span class="muted">— عند {{ actionsText(o) }}</span></span>
-            </label>
-          }
-        </fieldset>
+        <div class="opts">
+          <span class="legend" id="tpl-pick-legend">قوالب أخرى مقبولة لهذا العمل</span>
+          <mat-radio-group aria-labelledby="tpl-pick-legend" [value]="selected()?.id" (change)="pick($event.value)">
+            @for (o of options(); track o.template.id) {
+              <mat-radio-button class="opt" [value]="o.template.id">
+                {{ o.template.name }} <span class="muted">— عند {{ actionsText(o) }}</span>
+              </mat-radio-button>
+            }
+          </mat-radio-group>
+        </div>
       }
       @if (selected(); as t) {
         <ol class="stages" aria-label="مراحل الموافقة">
@@ -86,9 +89,10 @@ export function groupMatches(results: readonly { readonly action: ApprovalAction
     .err { color: var(--c-danger); margin: 0; }
     .none { display: grid; gap: var(--s-1); padding: var(--s-3); border-radius: var(--r-md); background: var(--c-warning-bg); color: var(--c-warning); }
     .applied { margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--c-success-bg); color: var(--c-success); }
-    .opts { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-    .opts legend { font-size: var(--fs-sm); font-weight: 600; margin-bottom: var(--s-1); }
-    .opt { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); cursor: pointer; }
+    .opts { display: grid; gap: var(--s-1); }
+    .legend { font-size: var(--fs-sm); font-weight: 600; }
+    mat-radio-group { display: grid; gap: var(--s-2); }
+    .opt { padding-inline-end: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
     .stages { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
     .stages li { display: flex; gap: var(--s-2); align-items: center; padding: var(--s-2) var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-2); }
     .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--c-primary); color: #fff; font-size: var(--fs-xs); font-weight: 700; flex-shrink: 0; }
@@ -125,6 +129,11 @@ export class ApprovalTemplatePicker {
         else if (!current || !opts.some((o) => o.template.id === current.id)) this.selected.set(opts[0].template);
       });
     });
+  }
+
+  protected pick(id: string): void {
+    const match = this.options().find((o) => o.template.id === id);
+    if (match) this.selected.set(match.template);
   }
 
   protected eventLabel(t: ApprovalTemplate): string {
