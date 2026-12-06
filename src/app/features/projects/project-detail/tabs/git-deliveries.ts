@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, TemplateRef, viewChild } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { CanDirective } from '@core/auth/can.directive';
 import { emptyPage, PagedResult } from '@core/models/entity.model';
@@ -30,31 +33,31 @@ type Cell = TemplateRef<CellContext<WebhookDelivery>>;
 /** Received webhook deliveries with outcome, filters, plain-Arabic explanations and redelivery of failed ones. */
 @Component({
   selector: 'app-git-deliveries',
-  imports: [DataTable, Badge, Icon, CanDirective, AppDatePipe, RouterLink, FormsModule, ErrorState],
+  imports: [DataTable, Badge, Icon, CanDirective, AppDatePipe, RouterLink, FormsModule, MatButtonModule, MatFormFieldModule, MatSelectModule, ErrorState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 class="section-title">سجل التسليمات (Webhook)</h2>
     <div class="filters">
-      <div class="field">
-        <label [attr.for]="uid + '-outcome'">النتيجة</label>
-        <select [id]="uid + '-outcome'" class="select" [ngModel]="outcome()" (ngModelChange)="setOutcome($event)">
-          <option value="">الكل</option>
+      <mat-form-field>
+        <mat-label>النتيجة</mat-label>
+        <mat-select [id]="uid + '-outcome'" [ngModel]="outcome()" (ngModelChange)="setOutcome($event)">
+          <mat-option value="">الكل</mat-option>
           @for (o of outcomes; track o) {
-            <option [value]="o">{{ outcomeLabels[o] }}</option>
+            <mat-option [value]="o">{{ outcomeLabels[o] }}</mat-option>
           }
-        </select>
-      </div>
-      <div class="field">
-        <label [attr.for]="uid + '-event'">الحدث</label>
-        <select [id]="uid + '-event'" class="select" [ngModel]="event()" (ngModelChange)="setEvent($event)">
-          <option value="">الكل</option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>الحدث</mat-label>
+        <mat-select [id]="uid + '-event'" [ngModel]="event()" (ngModelChange)="setEvent($event)">
+          <mat-option value="">الكل</mat-option>
           @for (e of events; track e.key) {
-            <option [value]="e.key">{{ e.label }}</option>
+            <mat-option [value]="e.key">{{ e.label }}</mat-option>
           }
-        </select>
-      </div>
+        </mat-select>
+      </mat-form-field>
       @if (outcome() || event()) {
-        <button type="button" class="btn btn--ghost btn--sm" (click)="clearFilters()">مسح الفلاتر</button>
+        <button type="button" mat-button (click)="clearFilters()">مسح الفلاتر</button>
       }
     </div>
 
@@ -111,14 +114,15 @@ type Cell = TemplateRef<CellContext<WebhookDelivery>>;
     </ng-template>
     <ng-template #actionCell let-row>
       @if (row.outcome === 'failed') {
-        <button *appCan="'git.manage'; project: projectId()" type="button" class="btn btn--outline btn--sm" [disabled]="redelivering() === row.id" (click)="redeliver(row)">
+        <button *appCan="'git.manage'; project: projectId()" type="button" mat-stroked-button [disabled]="redelivering() === row.id" (click)="redeliver(row)">
           <app-icon name="refresh" [size]="14" /> إعادة المعالجة
         </button>
       }
     </ng-template>
   `,
   styles: `
-    .filters { display: flex; gap: var(--s-3); align-items: flex-end; flex-wrap: wrap; margin-block-end: var(--s-3); }
+    .filters { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; margin-block-end: var(--s-3); }
+    .filters mat-form-field { min-inline-size: 200px; }
     .id { display: inline-block; max-inline-size: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
     .ok, .bad { display: inline-flex; }
     .ok { color: var(--c-success); }
@@ -133,12 +137,10 @@ type Cell = TemplateRef<CellContext<WebhookDelivery>>;
     .redelivery { overflow-wrap: anywhere; }
     .msg { overflow-wrap: anywhere; }
     @media (max-width: 768px) {
-      .filters > .field { flex: 1 1 100%; }
-      .filters .select { inline-size: 100%; }
+      .filters > mat-form-field { flex: 1 1 100%; }
     }
     @media (pointer: coarse), (max-width: 768px) {
-      .filters .btn, .ref { min-block-size: 44px; display: inline-flex; align-items: center; }
-      td .btn--sm { min-block-size: 44px; }
+      .ref { min-block-size: 44px; display: inline-flex; align-items: center; }
     }
   `,
 })

@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { ApiError } from '@core/models/api-error.model';
@@ -14,7 +18,7 @@ import { PasswordChange } from './password-change';
  */
 @Component({
   selector: 'app-change-password',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-shell.scss',
   template: `
@@ -46,42 +50,32 @@ import { PasswordChange } from './password-change';
             </div>
           }
 
-          <div class="field">
-            <label for="current">كلمة المرور الحالية</label>
-            <div class="pw">
-              <input id="current" class="input" [type]="show() ? 'text' : 'password'" formControlName="currentPassword" autocomplete="current-password" dir="ltr" aria-required="true"
-                [attr.aria-invalid]="currentInvalid() ? 'true' : null" [attr.aria-describedby]="currentInvalid() ? 'current-err' : null" />
-              <button type="button" class="btn btn--ghost pw-toggle" (click)="show.set(!show())" [attr.aria-pressed]="show()"
-                [attr.aria-label]="show() ? 'إخفاء كلمات المرور' : 'إظهار كلمات المرور'">
-                {{ show() ? 'إخفاء' : 'إظهار' }}
-              </button>
-            </div>
-            @if (currentInvalid()) {
-              <span id="current-err" class="error-text" role="alert">كلمة المرور الحالية مطلوبة.</span>
-            }
-          </div>
-          <div class="field">
-            <label for="next">كلمة المرور الجديدة</label>
-            <input id="next" class="input" [type]="show() ? 'text' : 'password'" formControlName="newPassword" autocomplete="new-password" dir="ltr" aria-required="true"
-              [attr.aria-invalid]="newError() ? 'true' : null" [attr.aria-describedby]="newError() ? 'next-hint next-err' : 'next-hint'" />
-            <span id="next-hint" class="hint">{{ passwordHint }}.</span>
-            @if (newError(); as msg) {
-              <span id="next-err" class="error-text" role="alert">{{ msg }}</span>
-            }
-          </div>
-          <div class="field">
-            <label for="confirm">تأكيد كلمة المرور</label>
-            <input id="confirm" class="input" [type]="show() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password" dir="ltr" aria-required="true"
-              [attr.aria-invalid]="confirmError() ? 'true' : null" [attr.aria-describedby]="confirmError() ? 'confirm-err' : null" />
-            @if (confirmError(); as msg) {
-              <span id="confirm-err" class="error-text" role="alert">{{ msg }}</span>
-            }
-          </div>
+          <mat-form-field>
+            <mat-label>كلمة المرور الحالية</mat-label>
+            <input matInput id="current" [type]="show() ? 'text' : 'password'" formControlName="currentPassword" autocomplete="current-password" dir="ltr" required />
+            <button type="button" mat-button matSuffix class="pw-toggle" (click)="show.set(!show())" [attr.aria-pressed]="show()"
+              [attr.aria-label]="show() ? 'إخفاء كلمات المرور' : 'إظهار كلمات المرور'">
+              {{ show() ? 'إخفاء' : 'إظهار' }}
+            </button>
+            <mat-error>كلمة المرور الحالية مطلوبة.</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>كلمة المرور الجديدة</mat-label>
+            <input matInput id="next" [type]="show() ? 'text' : 'password'" formControlName="newPassword" autocomplete="new-password" dir="ltr" required />
+            <mat-hint>{{ passwordHint }}.</mat-hint>
+            <mat-error>{{ newError() }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>تأكيد كلمة المرور</mat-label>
+            <input matInput id="confirm" [type]="show() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password" dir="ltr" required
+              [errorStateMatcher]="confirmMatcher" />
+            <mat-error>{{ confirmError() }}</mat-error>
+          </mat-form-field>
 
-          <button type="submit" class="btn btn--primary submit" [disabled]="submitting()" [attr.aria-busy]="submitting() ? 'true' : null">
+          <button type="submit" mat-flat-button class="submit" [disabled]="submitting()" [attr.aria-busy]="submitting() ? 'true' : null">
             {{ submitting() ? 'جارٍ الحفظ…' : 'حفظ ومتابعة' }}
           </button>
-          <button type="button" class="btn btn--ghost" (click)="auth.logout()">تسجيل الخروج</button>
+          <button type="button" mat-button (click)="auth.logout()">تسجيل الخروج</button>
         </form>
       </section>
     </div>
@@ -103,14 +97,12 @@ export class ChangePassword {
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** The confirmation control is valid on its own; it is in error when it differs from the new password. */
+  protected readonly confirmMatcher: ErrorStateMatcher = { isErrorState: () => !!this.confirmError() };
+
   protected mismatch(): boolean {
     const { newPassword, confirm } = this.form.getRawValue();
     return newPassword !== confirm;
-  }
-
-  protected currentInvalid(): boolean {
-    const c = this.form.controls.currentPassword;
-    return c.touched && c.invalid;
   }
 
   protected newError(): string | null {

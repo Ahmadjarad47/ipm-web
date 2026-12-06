@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
 import { RelationType, WorkItem, WorkItemRelation } from '@domain/work-items/work-item.models';
 import { RelationTypeLookup, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { StatusLookup } from '@domain/workflow/workflow.api';
@@ -47,29 +50,27 @@ const OPEN = (category: string | undefined) => category !== 'done' && category !
  */
 @Component({
   selector: 'app-dependency-graph',
-  imports: [EmptyState],
+  imports: [EmptyState, MatButtonToggleModule, MatCheckbox, MatChipsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="controls">
-      <div class="seg" role="radiogroup" aria-label="نوع العرض">
-        <button type="button" role="radio" [attr.aria-checked]="mode() === 'dependencies'" [class.on]="mode() === 'dependencies'" (click)="mode.set('dependencies')">الاعتماديات</button>
-        <button type="button" role="radio" [attr.aria-checked]="mode() === 'hierarchy'" [class.on]="mode() === 'hierarchy'" (click)="mode.set('hierarchy')">التسلسل الهرمي</button>
-      </div>
-      <div class="chips" role="group" aria-label="تصفية حسب النوع">
+      <mat-button-toggle-group class="seg" aria-label="نوع العرض" [value]="mode()" (change)="mode.set($event.value)">
+        <mat-button-toggle value="dependencies">الاعتماديات</mat-button-toggle>
+        <mat-button-toggle value="hierarchy">التسلسل الهرمي</mat-button-toggle>
+      </mat-button-toggle-group>
+      <mat-chip-listbox class="chips" multiple aria-label="تصفية حسب النوع">
         @for (t of typeOptions(); track t.id) {
-          <button type="button" class="chip" [class.off]="hiddenTypes().has(t.id)" [attr.aria-pressed]="!hiddenTypes().has(t.id)"
-            [style.--chip]="t.color" (click)="toggleType(t.id)">{{ t.name }}</button>
+          <mat-chip-option class="chip" [selected]="!hiddenTypes().has(t.id)" [style.--chip]="t.color" (selectionChange)="toggleType(t.id)">{{ t.name }}</mat-chip-option>
         }
-      </div>
+      </mat-chip-listbox>
       @if (mode() === 'dependencies') {
-        <div class="chips" role="group" aria-label="تصفية حسب نوع الرابط">
+        <mat-chip-listbox class="chips" multiple aria-label="تصفية حسب نوع الرابط">
           @for (r of relationOptions(); track r.id) {
-            <button type="button" class="chip chip--rel" [class.off]="hiddenRelations().has(r.id)" [attr.aria-pressed]="!hiddenRelations().has(r.id)"
-              (click)="toggleRelation(r.id)">{{ r.name }}</button>
+            <mat-chip-option class="chip chip--rel" [selected]="!hiddenRelations().has(r.id)" (selectionChange)="toggleRelation(r.id)">{{ r.name }}</mat-chip-option>
           }
-        </div>
+        </mat-chip-listbox>
       }
-      <label class="checkbox"><input type="checkbox" [checked]="showUnlinked()" (change)="showUnlinked.set(!showUnlinked())" /> الأعمال غير المرتبطة</label>
+      <mat-checkbox [checked]="showUnlinked()" (change)="showUnlinked.set($event.checked)">الأعمال غير المرتبطة</mat-checkbox>
     </div>
 
     @if (graph().nodes.length) {
@@ -129,13 +130,9 @@ const OPEN = (category: string | undefined) => category !== 'done' && category !
   styles: `
     :host { display: grid; gap: var(--s-3); }
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
-    .seg { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: var(--c-surface-2); border: 1px solid var(--c-border); }
-    .seg button { border: 0; background: none; padding: 5px 14px; border-radius: var(--r-pill); font-weight: 600; font-size: var(--fs-sm); color: var(--c-text-2); cursor: pointer; }
-    .seg button.on { background: var(--c-primary); color: #fff; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { --chip: var(--c-emerald-600); border: 1px solid color-mix(in srgb, var(--chip) 40%, var(--c-surface)); background: color-mix(in srgb, var(--chip) 12%, var(--c-surface)); color: color-mix(in srgb, var(--chip) 80%, var(--c-text)); border-radius: var(--r-pill); padding: 2px 10px; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
+    .chips { display: block; }
+    .chip { --chip: var(--c-emerald-600); --mdc-chip-label-text-color: color-mix(in srgb, var(--chip) 80%, var(--c-text)); }
     .chip--rel { --chip: var(--c-text-2); }
-    .chip.off { background: none; color: var(--c-muted); border-style: dashed; text-decoration: line-through; }
     .canvas { overflow: auto; max-height: 560px; border: 1px solid var(--c-border); border-radius: var(--r-md); background:
       radial-gradient(circle, var(--c-border) 1px, transparent 1px) 0 0 / 18px 18px, var(--c-surface-2); }
     svg { display: block; }

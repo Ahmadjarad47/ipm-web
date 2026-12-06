@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
 import { emptyPage, PagedResult } from '@core/models/entity.model';
@@ -25,56 +31,57 @@ interface LinkedRef {
 /** Demo-only (mock backend): sends a signed provider-shaped event through the real verification path. */
 @Component({
   selector: 'app-git-simulator',
-  imports: [FormsModule, RouterLink, Badge],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckbox, MatFormFieldModule, MatInputModule, MatSelectModule, Badge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card card-body sim" [attr.aria-labelledby]="uid + '-title'">
+    <mat-card appearance="outlined" class="sim" [attr.aria-labelledby]="uid + '-title'">
+     <mat-card-content>
       <h2 class="section-title" [id]="uid + '-title'">محاكاة حدث Git <app-badge tone="gold">وضع تجريبي</app-badge></h2>
       <p class="muted note">أداة للعرض التجريبي فقط (لا تظهر مع الخادم الحقيقي). يوقّع الحدث بسر المستودع ويمر عبر مسار التحقق الحقيقي (التوقيع، منع التكرار، الربط التلقائي).@if (headers(); as h) { الترويسات المرسلة لهذا المزوّد: <span class="ltr">{{ h }}</span>. }</p>
       <form class="form-grid" (ngSubmit)="submit()">
-        <div class="field">
-          <label [attr.for]="uid + '-repo'">المستودع</label>
-          <select [id]="uid + '-repo'" class="select" name="repo" [ngModel]="repoId()" (ngModelChange)="repoId.set($event)">
+        <mat-form-field>
+          <mat-label>المستودع</mat-label>
+          <mat-select [id]="uid + '-repo'" name="repo" [ngModel]="repoId()" (ngModelChange)="repoId.set($event)">
             @for (r of connectedRepos(); track r.id) {
-              <option [value]="r.id">{{ r.name }}</option>
+              <mat-option [value]="r.id">{{ r.name }}</mat-option>
             }
-          </select>
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-event'">الحدث</label>
-          <select [id]="uid + '-event'" class="select" name="event" [ngModel]="event()" (ngModelChange)="event.set($event)">
-            <option value="push">دفع (push)</option>
-            <option value="pr_open">فتح PR</option>
-            <option value="pr_merge">دمج PR</option>
-          </select>
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-item'">عمل (لاقتراح الفرع)</label>
-          <select [id]="uid + '-item'" class="select" name="item" [ngModel]="itemId()" (ngModelChange)="pickItem($event)">
-            <option value="">—</option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الحدث</mat-label>
+          <mat-select [id]="uid + '-event'" name="event" [ngModel]="event()" (ngModelChange)="event.set($event)">
+            <mat-option value="push">دفع (push)</mat-option>
+            <mat-option value="pr_open">فتح PR</mat-option>
+            <mat-option value="pr_merge">دمج PR</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>عمل (لاقتراح الفرع)</mat-label>
+          <mat-select [id]="uid + '-item'" name="item" [ngModel]="itemId()" (ngModelChange)="pickItem($event)">
+            <mat-option value="">—</mat-option>
             @for (w of items.value().items; track w.id) {
-              <option [value]="w.id">{{ w.ref }} — {{ w.title }}</option>
+              <mat-option [value]="w.id">{{ w.ref }} — {{ w.title }}</mat-option>
             }
-          </select>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الفرع</mat-label>
+          <input matInput [id]="uid + '-branch'" class="ltr" name="branch" [ngModel]="branch()" (ngModelChange)="branch.set($event)" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field class="span-2">
+          <mat-label>الرسالة</mat-label>
+          <input matInput [id]="uid + '-msg'" class="ltr" name="message" [ngModel]="message()" (ngModelChange)="message.set($event)" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>المؤلف</mat-label>
+          <input matInput [id]="uid + '-author'" name="author" [ngModel]="author()" (ngModelChange)="author.set($event)" autocomplete="off" />
+        </mat-form-field>
+        <div class="checks">
+          <mat-checkbox name="unsigned" [ngModel]="unsigned()" (ngModelChange)="unsigned.set($event)">بدون توقيع صالح</mat-checkbox>
+          <mat-checkbox name="replay" [ngModel]="replayLast()" (ngModelChange)="replayLast.set($event)">إعادة إرسال آخر تسليم</mat-checkbox>
         </div>
-        <div class="field">
-          <label [attr.for]="uid + '-branch'">الفرع</label>
-          <input [id]="uid + '-branch'" class="input ltr" name="branch" [ngModel]="branch()" (ngModelChange)="branch.set($event)" autocomplete="off" />
-        </div>
-        <div class="field span-2">
-          <label [attr.for]="uid + '-msg'">الرسالة</label>
-          <input [id]="uid + '-msg'" class="input ltr" name="message" [ngModel]="message()" (ngModelChange)="message.set($event)" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-author'">المؤلف</label>
-          <input [id]="uid + '-author'" class="input" name="author" [ngModel]="author()" (ngModelChange)="author.set($event)" autocomplete="off" />
-        </div>
-        <div class="field checks">
-          <label class="chk"><input type="checkbox" name="unsigned" [ngModel]="unsigned()" (ngModelChange)="unsigned.set($event)" /> بدون توقيع صالح</label>
-          <label class="chk"><input type="checkbox" name="replay" [ngModel]="replayLast()" (ngModelChange)="replayLast.set($event)" /> إعادة إرسال آخر تسليم</label>
-        </div>
-        <div class="field span-2">
-          <button type="submit" class="btn btn--primary" [disabled]="sending() || !repoId()">{{ sending() ? 'جارٍ الإرسال…' : 'إرسال الحدث' }}</button>
+        <div class="span-2">
+          <button type="submit" mat-flat-button [disabled]="sending() || !repoId()">{{ sending() ? 'جارٍ الإرسال…' : 'إرسال الحدث' }}</button>
         </div>
       </form>
 
@@ -92,19 +99,18 @@ interface LinkedRef {
           }
         </div>
       }
-    </section>
+     </mat-card-content>
+    </mat-card>
   `,
   styles: `
     .sim { margin-block-start: var(--s-6); }
     .note { margin: 0 0 var(--s-3); }
-    .checks { display: flex; flex-direction: column; gap: var(--s-2); justify-content: flex-end; }
-    .chk { display: inline-flex; align-items: center; gap: var(--s-2); }
+    .checks { display: flex; flex-direction: column; justify-content: center; }
     .result { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-block-start: var(--s-3); padding: var(--s-3); border-radius: 8px; background: var(--c-surface-2); }
     .ref { color: var(--c-primary); font-weight: 600; }
     .result, .note { overflow-wrap: anywhere; }
     @media (pointer: coarse), (max-width: 768px) {
-      .chk, .ref { min-block-size: 44px; display: inline-flex; align-items: center; }
-      .chk input { inline-size: 20px; block-size: 20px; }
+      .ref { min-block-size: 44px; display: inline-flex; align-items: center; }
     }
   `,
 })

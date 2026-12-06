@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { take } from 'rxjs';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { AuthService } from '@core/auth/auth.service';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
@@ -36,48 +43,42 @@ export interface TypeFormData {
 
 @Component({
   selector: 'app-type-form-dialog',
-  imports: [ReactiveFormsModule, DialogShell, ColorField, Icon, FieldsEditor],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCheckbox, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggle, DialogShell, ColorField, Icon, FieldsEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './type-form-dialog.scss',
   template: `
     <app-dialog-shell [title]="editing ? 'تعديل نوع العمل' : 'نوع جديد'" subtitle="الأنواع لا تُحذف؛ يمكن تعطيلها فقط.">
       @if (editing && canSeeHistory()) {
         <div class="history-row">
-          <button type="button" class="btn btn--outline btn--sm" (click)="openHistory()"><app-icon name="history" [size]="14" /> سجل التعديلات</button>
+          <button type="button" mat-stroked-button (click)="openHistory()"><app-icon name="history" [size]="14" /> سجل التعديلات</button>
         </div>
       }
       <form id="type-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
         <div class="form-grid">
-          <div class="field">
-            <label for="t-key">المفتاح الداخلي <span class="req" aria-hidden="true">*</span></label>
-            <input id="t-key" class="input ltr" formControlName="key" placeholder="task" autocomplete="off" aria-required="true"
-              [attr.aria-invalid]="keyError() ? 'true' : null" [attr.aria-describedby]="keyError() ? 't-key-hint t-key-err' : 't-key-hint'" />
-            @if (editing) {
-              <span id="t-key-hint" class="hint">المفتاح ثابت ولا يمكن تغييره.</span>
-            } @else {
-              <span id="t-key-hint" class="hint">لا يمكن تغيير المفتاح أبدًا بعد الإنشاء. حروف إنجليزية صغيرة وأرقام و_.</span>
-            }
-            @if (keyError(); as msg) { <span id="t-key-err" class="error-text" role="alert">{{ msg }}</span> }
-          </div>
-          <div class="field">
-            <label for="t-name">الاسم <span class="req" aria-hidden="true">*</span></label>
-            <input id="t-name" class="input" formControlName="name" aria-required="true"
-              [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 't-name-err' : null" />
-            @if (nameError(); as msg) { <span id="t-name-err" class="error-text" role="alert">{{ msg }}</span> }
-          </div>
-          <div class="field span-2">
-            <label for="t-desc">الوصف</label>
-            <textarea id="t-desc" class="textarea" formControlName="description"></textarea>
-          </div>
-          <div class="field">
+          <mat-form-field>
+            <mat-label>المفتاح الداخلي</mat-label>
+            <input id="t-key" matInput class="ltr" formControlName="key" placeholder="task" autocomplete="off" required [errorStateMatcher]="m.key" />
+            <mat-hint>{{ editing ? 'المفتاح ثابت ولا يمكن تغييره.' : 'لا يمكن تغيير المفتاح أبدًا بعد الإنشاء. حروف إنجليزية صغيرة وأرقام و_.' }}</mat-hint>
+            <mat-error>{{ keyError() }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>الاسم</mat-label>
+            <input id="t-name" matInput formControlName="name" required [errorStateMatcher]="m.name" />
+            <mat-error>{{ nameError() }}</mat-error>
+          </mat-form-field>
+          <mat-form-field class="span-2">
+            <mat-label>الوصف</mat-label>
+            <textarea id="t-desc" matInput rows="3" formControlName="description"></textarea>
+          </mat-form-field>
+          <div class="fld">
             <span class="lbl">اللون</span>
             <app-color-field formControlName="color" />
           </div>
-          <div class="field">
-            <label for="t-order">الترتيب</label>
-            <input id="t-order" class="input" type="number" min="0" formControlName="order" />
-          </div>
-          <div class="field span-2">
+          <mat-form-field>
+            <mat-label>الترتيب</mat-label>
+            <input id="t-order" matInput type="number" min="0" formControlName="order" />
+          </mat-form-field>
+          <div class="span-2 fld">
             <span class="lbl" id="t-icon">الأيقونة</span>
             <div class="icons" role="radiogroup" aria-labelledby="t-icon" (keydown)="onIconKey($event)">
               @for (name of icons; track name; let i = $index) {
@@ -90,26 +91,22 @@ export interface TypeFormData {
               }
             </div>
           </div>
-          <div class="field">
-            <label for="t-wf">سير العمل <span class="req" aria-hidden="true">*</span></label>
-            <select id="t-wf" class="select" formControlName="workflowId" aria-required="true"
-              [attr.aria-invalid]="workflowError() ? 'true' : null" [attr.aria-describedby]="workflowError() ? 't-wf-err' : null">
-              <option value="">— اختر —</option>
+          <mat-form-field>
+            <mat-label>سير العمل</mat-label>
+            <mat-select id="t-wf" formControlName="workflowId" required [errorStateMatcher]="m.workflowId">
+              <mat-option value="">— اختر —</mat-option>
               @for (w of workflows(); track w.id) {
-                <option [value]="w.id">{{ w.name }}</option>
+                <mat-option [value]="w.id">{{ w.name }}</mat-option>
               }
-            </select>
-            @if (workflowError(); as msg) { <span id="t-wf-err" class="error-text" role="alert">{{ msg }}</span> }
-          </div>
-          <label class="checkbox active-box"><input type="checkbox" formControlName="active" /> نشط</label>
-          <fieldset class="field span-2 children">
+            </mat-select>
+            <mat-error>{{ workflowError() }}</mat-error>
+          </mat-form-field>
+          <mat-slide-toggle class="active-box" formControlName="active">نشط</mat-slide-toggle>
+          <fieldset class="span-2 children">
             <legend>الأنواع المسموحة كأبناء مباشرين</legend>
             <div class="chk-list">
               @for (t of otherTypes(); track t.id) {
-                <label class="checkbox">
-                  <input type="checkbox" [checked]="childIds().includes(t.id)" (change)="toggleChild(t.id, $any($event.target).checked)" />
-                  {{ t.name }}
-                </label>
+                <mat-checkbox [checked]="childIds().includes(t.id)" (change)="toggleChild(t.id, $event.checked)">{{ t.name }}</mat-checkbox>
               } @empty {
                 <span class="muted">لا توجد أنواع أخرى.</span>
               }
@@ -135,8 +132,8 @@ export interface TypeFormData {
         }
       </form>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" form="type-form" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء النوع' }}</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="submit" form="type-form" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null">{{ saving() ? 'جارٍ الحفظ…' : editing ? 'حفظ' : 'إنشاء النوع' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -179,6 +176,12 @@ export class TypeFormDialog {
     active: this.fb.control(this.editing?.active ?? true),
     fields: this.fb.array<FieldForm>(sortFieldsByOrder(this.editing?.fields ?? []).map((f) => createFieldForm(this.fb, f)), uniqueFieldKeys),
   });
+
+  protected readonly m = {
+    key: { isErrorState: () => !!this.keyError() },
+    name: { isErrorState: () => !!this.nameError() },
+    workflowId: { isErrorState: () => !!this.workflowError() },
+  } satisfies Record<string, ErrorStateMatcher>;
 
   protected keyError(): string | null {
     const server = this.server().top['key'];

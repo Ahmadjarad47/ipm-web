@@ -1,7 +1,8 @@
 .code { font-weight: 700; color: var(--c-gold-600); align-self: center; }
 .desc { margin-bottom: var(--s-4); color: var(--c-text-2); max-width: 80ch; }
 .summary { margin-bottom: var(--s-4); }
-.rule { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
+.rule { margin-bottom: var(--s-5); }
+.rule mat-card-content { display: grid; gap: var(--s-2); }
 .rule-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); }
 .rule-link { font-size: var(--fs-sm); font-weight: 600; }
 .refresh-error { margin-block-end: var(--s-4); }

@@ -61,7 +61,7 @@ describe('TelegramLinkCard', () => {
 
   it('offers to link when not linked', async () => {
     const { el } = await render(base);
-    expect(el.querySelector('button.btn--primary')?.textContent).toContain('اربط تلغرام');
+    expect(el.querySelector('button[mat-flat-button]:not(.mat-danger)')?.textContent).toContain('اربط تلغرام');
   });
 
   it('shows the usernames and unlinks with DELETE', async () => {
@@ -69,7 +69,7 @@ describe('TelegramLinkCard', () => {
     expect(el.textContent).toContain('@raad_bot');
     expect(el.textContent).toContain('@ahmad');
 
-    (el.querySelector('button.btn--danger') as HTMLButtonElement).click();
+    (el.querySelector('button.mat-danger') as HTMLButtonElement).click();
     http.expectOne((r) => r.method === 'DELETE' && r.url.endsWith('/telegram/link')).flush(null, { status: 204, statusText: 'No Content' });
     TestBed.tick();
     http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/telegram/link')).flush({ ...base });
@@ -81,7 +81,7 @@ describe('TelegramLinkCard', () => {
     const { fixture, el } = await render(base);
     vi.useFakeTimers();
 
-    (el.querySelector('button.btn--primary') as HTMLButtonElement).click();
+    (el.querySelector('button[mat-flat-button]:not(.mat-danger)') as HTMLButtonElement).click();
     http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/telegram/link')).flush({ deepLink: 'https://t.me/raad_bot?start=x', expiresAt: '2026-01-01T00:00:00Z' });
     expect(open).toHaveBeenCalledWith('https://t.me/raad_bot?start=x', '_blank', 'noopener');
 
@@ -91,7 +91,7 @@ describe('TelegramLinkCard', () => {
     vi.useRealTimers();
     await settle(fixture);
     fixture.detectChanges();
-    expect(el.querySelector('button.btn--danger')).not.toBeNull();
+    expect(el.querySelector('button.mat-danger')).not.toBeNull();
 
     fixture.destroy();
     http.verify();

@@ -1,5 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, TemplateRef, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
 import { debounceTime, Subject } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -49,6 +57,7 @@ function loadView(): ViewMode {
   imports: [
     PageHeader, DataTable, ErrorState, EmptyState, Icon, KanbanBoard, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe,
     ViewsMenu, DevIndicatorView, FiltersPopover,
+    MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckbox, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
   providers: [WorkItemListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -222,8 +231,7 @@ export class WorkItemsPage {
     this.store.replaceFilters(next);
   }
 
-  protected pickBoardProject(event: Event): void {
-    const projectId = (event.target as HTMLSelectElement).value;
+  protected pickBoardProject(projectId: string): void {
     this.store.replaceFilters(projectId ? { ...this.store.filters(), projectId } : this.store.filters());
   }
 

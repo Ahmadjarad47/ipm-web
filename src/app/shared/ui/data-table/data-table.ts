@@ -25,7 +25,7 @@ let nextTableId = 0;
  *     [page]="store.query().page" [pageSize]="store.query().pageSize" [sort]="store.query().sort"
  *     (sortChange)="store.setSort($event)" (pageChange)="store.setPage($event)"
  *     (pageSizeChange)="store.setPageSize($event)" (rowClick)="open($event)">
- *     <button toolbar class="btn btn--sm">extra tool</button>
+ *     <button toolbar mat-stroked-button>extra tool</button>
  *   </app-data-table>
  *
  * `error` (true or a message) replaces the rows with an error panel and `(retry)`; `filtered` picks the

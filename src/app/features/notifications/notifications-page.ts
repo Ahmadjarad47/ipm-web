@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { Router, RouterLink } from '@angular/router';
 import { NotificationSeenDirective } from '@core/notifications/notification-seen.directive';
 import { NotificationStore } from '@core/notifications/notification.store';
@@ -21,19 +24,19 @@ type NotificationTab = 'all' | 'unread';
 /** Notification centre: tabs, kind chips, day groups, bulk read, paging. Backed by the shared NotificationStore. */
 @Component({
   selector: 'app-notifications-page',
-  imports: [RouterLink, PageHeader, Tabs, EmptyState, Badge, Icon, RelativeTimePipe, Skeleton, ErrorState, NotificationSeenDirective],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatCheckbox, PageHeader, Tabs, EmptyState, Badge, Icon, RelativeTimePipe, Skeleton, ErrorState, NotificationSeenDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header title="الإشعارات" subtitle="كل إشعاراتك في مكان واحد.">
-      <a class="btn btn--ghost" routerLink="/profile" fragment="preferences">تفضيلات الإشعارات</a>
+      <a mat-button routerLink="/profile" fragment="preferences">تفضيلات الإشعارات</a>
     </app-page-header>
 
-    <div class="card">
+    <mat-card appearance="outlined">
       <div class="top">
         <app-tabs [tabs]="tabs()" [(active)]="tab" />
         <span class="spacer"></span>
-        <button type="button" class="btn btn--outline btn--sm" [disabled]="!selectedUnread().length" (click)="markSelected()">تعليم المحدد كمقروء</button>
-        <button type="button" class="btn btn--outline btn--sm" [disabled]="!store.unread()" (click)="store.markAllRead()">تعليم الكل كمقروء</button>
+        <button type="button" mat-stroked-button [disabled]="!selectedUnread().length" (click)="markSelected()">تعليم المحدد كمقروء</button>
+        <button type="button" mat-stroked-button [disabled]="!store.unread()" (click)="store.markAllRead()">تعليم الكل كمقروء</button>
       </div>
 
       <div class="chips" role="group" aria-label="تصفية حسب النوع">
@@ -52,9 +55,7 @@ type NotificationTab = 'all' | 'unread';
             <ul class="list">
               @for (n of g.items; track n.id) {
                 <li class="item" [class.unread]="!n.read" [appNotificationSeen]="n">
-                  <label class="selbox">
-                    <input type="checkbox" class="sel" [checked]="selected().has(n.id)" (change)="toggle(n.id)" [attr.aria-label]="'تحديد: ' + n.title" />
-                  </label>
+                  <mat-checkbox class="sel" [checked]="selected().has(n.id)" (change)="toggle(n.id)" [attr.aria-label]="'تحديد: ' + n.title" />
                   <button type="button" class="main" (click)="open(n)">
                     <span class="dot" [class.dot--on]="!n.read" aria-hidden="true"></span>
                     <span class="txt">
@@ -94,19 +95,19 @@ type NotificationTab = 'all' | 'unread';
         <div class="alert alert--danger fail" role="alert">
           <app-icon class="alert__icon" name="alert" [size]="18" />
           <div class="alert__text">تعذّر تحديث الإشعارات. القائمة المعروضة قد لا تكون الأحدث.</div>
-          <button type="button" class="btn btn--outline btn--sm" (click)="store.reload()"><app-icon name="refresh" [size]="14" /> إعادة المحاولة</button>
+          <button type="button" mat-stroked-button (click)="store.reload()"><app-icon name="refresh" [size]="14" /> إعادة المحاولة</button>
         </div>
       }
 
       <footer class="foot">
         <span class="muted" role="status">{{ footerText() }}</span>
         @if (store.hasMore()) {
-          <button type="button" class="btn btn--outline btn--sm" [disabled]="store.loadingMore()" [attr.aria-busy]="store.loadingMore() ? 'true' : null" (click)="store.loadMore()">
+          <button type="button" mat-stroked-button [disabled]="store.loadingMore()" [attr.aria-busy]="store.loadingMore() ? 'true' : null" (click)="store.loadMore()">
             <app-icon name="chevronDown" [size]="14" /> {{ store.loadingMore() ? 'جارٍ التحميل…' : 'تحميل المزيد' }}
           </button>
         }
       </footer>
-    </div>
+    </mat-card>
   `,
   styles: `
     .top { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; padding: var(--s-3) var(--s-4) 0; }
@@ -119,12 +120,10 @@ type NotificationTab = 'all' | 'unread';
     .list { list-style: none; margin: 0; padding: 0; }
     .item { display: flex; align-items: center; gap: var(--s-2); padding-inline-start: var(--s-4); border-bottom: 1px solid var(--c-border); }
     .item.unread { background: var(--c-emerald-50); }
-    .selbox { display: inline-grid; place-items: center; flex: none; cursor: pointer; }
-    .sel { width: 18px; height: 18px; flex: none; margin: 0; cursor: inherit; }
+    .sel { flex: none; }
     .fail { margin: 0 var(--s-4) var(--s-3); align-items: center; }
     .fail .alert__text { flex: 1; }
     @media (pointer: coarse) {
-      .selbox { min-width: 44px; min-height: 44px; }
       .kchip { min-height: 44px; }
     }
     .main { flex: 1; display: flex; align-items: center; gap: var(--s-3); min-width: 0; padding: var(--s-3) var(--s-4); border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }

@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
+import { MatAnchor, MatButton } from '@angular/material/button';
+import { MatCard } from '@angular/material/card';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -35,7 +37,7 @@ export function repoRows(projects: readonly ProjectSummary[]): RepoRow[] {
 /** Git integration overview across every project the user can see. */
 @Component({
   selector: 'app-git-admin-page',
-  imports: [RouterLink, PageHeader, KpiCard, Badge, Icon, EmptyState, ErrorState, Skeleton, HelpTip, AppDatePipe, RelativeTimePipe],
+  imports: [MatAnchor, MatButton, MatCard, RouterLink, PageHeader, KpiCard, Badge, Icon, EmptyState, ErrorState, Skeleton, HelpTip, AppDatePipe, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../shared/admin-table.scss',
   styles: `
@@ -55,7 +57,7 @@ export function repoRows(projects: readonly ProjectSummary[]): RepoRow[] {
         <app-kpi-card label="تسليمات فاشلة" [value]="failed.hasValue() ? failed.value() : '—'" icon="alert" [tone]="failed.hasValue() && failed.value() ? 'gold' : 'emerald'" [loading]="failed.isLoading()" hint="تحتاج إعادة معالجة" />
       </div>
 
-      <section class="card" aria-labelledby="gr-title">
+      <mat-card appearance="outlined" aria-labelledby="gr-title">
         <h2 class="section-title sec" id="gr-title">
           المستودعات
           <app-help-tip [text]="security" label="أمان Webhook" />
@@ -104,12 +106,12 @@ export function repoRows(projects: readonly ProjectSummary[]): RepoRow[] {
                     </td>
                     <td class="actions">
                       @if (row.repo.connected && can('git.sync', row.project.id)) {
-                        <button type="button" class="btn btn--outline btn--sm" [disabled]="syncing() === row.repo.id" [attr.aria-busy]="syncing() === row.repo.id ? 'true' : null" [attr.aria-label]="'مزامنة ' + row.repo.name" (click)="sync(row)">
+                        <button type="button" mat-stroked-button [disabled]="syncing() === row.repo.id" [attr.aria-busy]="syncing() === row.repo.id ? 'true' : null" [attr.aria-label]="'مزامنة ' + row.repo.name" (click)="sync(row)">
                           <app-icon name="refresh" [size]="14" /> {{ syncing() === row.repo.id ? 'جارٍ المزامنة…' : 'مزامنة' }}
                         </button>
                       }
                       @if (can('git.view', row.project.id)) {
-                        <a class="btn btn--ghost btn--sm" [routerLink]="['/projects', row.project.id]" [queryParams]="{ tab: 'git' }">تبويب Git</a>
+                        <a mat-button [routerLink]="['/projects', row.project.id]" [queryParams]="{ tab: 'git' }">تبويب Git</a>
                       }
                     </td>
                   </tr>
@@ -118,7 +120,7 @@ export function repoRows(projects: readonly ProjectSummary[]): RepoRow[] {
             </table>
           </div>
         }
-      </section>
+      </mat-card>
     }
   `,
 })

@@ -1,12 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ValidationErrors, Validators, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { isApiError } from '@core/models/api-error.model';
 import { ProjectLookup, ProjectsApi } from '@domain/projects/project.api';
 import { ProjectSummary } from '@domain/projects/project.models';
 import { UserLookup } from '@domain/users/user.api';
 import { ProjectTemplate, ProjectTemplateLookup } from '@domain/projects/project-template';
 import { TypeChip } from '@shared/domain-ui/domain-ui';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { projectChanges } from './project-form-diff';
@@ -34,7 +41,7 @@ let nextId = 0;
 
 @Component({
   selector: 'app-project-form',
-  imports: [ReactiveFormsModule, DialogShell, TypeChip],
+  imports: [ReactiveFormsModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DialogShell, TypeChip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-form.html',
   styles: `
@@ -46,6 +53,7 @@ let nextId = 0;
     .diff ul { margin: var(--s-2) 0 0; padding-inline-start: var(--s-5); }
     :host { display: block; max-inline-size: calc(100vw - 32px); }
     .diff, .alert { overflow-wrap: anywhere; }
+    mat-form-field { width: 100%; }
     .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
     .form-grid .span-2 { grid-column: 1 / -1; }
   `,
@@ -112,14 +120,43 @@ export class ProjectForm {
   /** True while the end date shown is the template's suggestion (the user has not typed their own). */
   protected readonly endFromTemplate = signal(false);
 
-  protected onTemplate(event: Event): void {
-    const t = this.templateLookup.get((event.target as HTMLSelectElement).value);
+  protected onTemplate(templateId: string): void {
+    const t = this.templateLookup.get(templateId);
     this.template.set(t);
     this.applyTemplateEnd();
   }
 
-  protected onStart(): void {
-    this.applyTemplateEnd();
+  /** Date objects for the pickers, derived from the ISO strings the controls hold. */
+  protected readonly startDate = computed(() => isoToDate(this.value().startDate ?? this.form.controls.startDate.value));
+  protected readonly endDate = computed(() => isoToDate(this.value().endDate ?? this.form.controls.endDate.value));
+
+  protected onDate(name: 'startDate' | 'endDate', date: Date | null): void {
+    const control = this.form.controls[name];
+    control.setValue(dateToIso(date) ?? '');
+    control.markAsDirty();
+    control.markAsTouched();
+    if (name === 'startDate') this.applyTemplateEnd();
+  }
+
+  private readonly matchers = new Map<string, ErrorStateMatcher>();
+
+  /** Shows a field's error for client validation and for errors the server returned for it. */
+  protected matcher(name: keyof typeof this.form.controls): ErrorStateMatcher {
+    let m = this.matchers.get(name);
+    if (!m) {
+      m = { isErrorState: () => this.showError(name) };
+      this.matchers.set(name, m);
+    }
+    return m;
+  }
+
+  protected readonly endMatcher: ErrorStateMatcher = { isErrorState: () => this.endHasError() };
+
+  protected endError(): string {
+    const serverMessage = this.serverErrors()['endDate'];
+    if (serverMessage) return serverMessage;
+    if (this.form.hasError('dateRange') && this.form.controls.endDate.touched) return 'تاريخ النهاية يجب ألا يسبق تاريخ البداية';
+    return 'التاريخ مطلوب';
   }
 
   /** The template's duration only fills the end date while the user has not entered one themselves. */
@@ -142,11 +179,6 @@ export class ProjectForm {
   protected endHasError(): boolean {
     const end = this.form.controls.endDate;
     return !!this.serverErrors()['endDate'] || ((this.form.hasError('dateRange') || end.invalid) && end.touched);
-  }
-
-  protected describeEnd(): string | null {
-    const ids = [this.showEndHint() ? `${this.uid}-end-hint` : '', this.endHasError() ? `${this.uid}-end-err` : ''].filter(Boolean);
-    return ids.length ? ids.join(' ') : null;
   }
 
   protected upperCode(event: Event): void {

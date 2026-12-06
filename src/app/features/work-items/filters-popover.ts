@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSelectModule } from '@angular/material/select';
 import { rxResource } from '@core/state/safe-resource';
 import { AuthService } from '@core/auth/auth.service';
 import { FilterValue } from '@core/models/entity.model';
@@ -7,6 +15,7 @@ import { UserLookup } from '@domain/users/user.api';
 import { WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { StatusLookup } from '@domain/workflow/workflow.api';
 import { Icon } from '@shared/ui/icon/icon';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { pluralAr } from '@shared/util/plural-ar';
 import { asList, FilterMap } from './work-item-filters';
 import { ltr, PRIORITY_OPTIONS, WORK_ITEM_COUNT } from './work-item-utils';
@@ -19,31 +28,42 @@ export interface PickedItem {
 /** How many matches the item picker loads. */
 const PICKER_LIMIT = 20;
 
-/** Search box + select of work items (by ref or title); emits the chosen item or `null` to clear. */
+/** Search-as-you-type autocomplete of work items (by ref or title); emits the chosen item or `null` to clear. */
 @Component({
   selector: 'app-item-filter-picker',
+  imports: [MatAutocompleteModule, MatFormFieldModule, MatInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="field">
-      <label [attr.for]="fieldId() + '-s'">{{ label() }}</label>
-      <input [id]="fieldId() + '-s'" class="input" type="search" placeholder="بحث بالمرجع أو العنوان" (input)="search.set(text($event))" />
-      <select [id]="fieldId()" class="select" [attr.aria-label]="label() + ' — النتائج'" (change)="onPick($event)">
-        <option value="" [selected]="!value()">— بدون —</option>
+    <mat-form-field>
+      <mat-label>{{ label() }}</mat-label>
+      <input
+        matInput
+        [id]="fieldId()"
+        [matAutocomplete]="auto"
+        autocomplete="off"
+        placeholder="بحث بالمرجع أو العنوان"
+        [attr.aria-label]="label() + ' — النتائج'"
+        [value]="shown()"
+        (input)="onType($event)"
+      />
+      <mat-autocomplete #auto="matAutocomplete" [displayWith]="display" (optionSelected)="onPick($event.option.value)">
+        <mat-option value="">— بدون —</mat-option>
         @if (value() && !inResults()) {
-          <option [value]="value()" selected>{{ valueLabel() }}</option>
+          <mat-option [value]="value()">{{ valueLabel() }}</mat-option>
         }
         @for (c of results.value()?.items ?? []; track c.id) {
-          <option [value]="c.id" [selected]="c.id === value()">{{ ltr(c.ref) }} — {{ c.title }}</option>
+          <mat-option [value]="c.id">{{ ltr(c.ref) }} — {{ c.title }}</mat-option>
         }
         @if (results.isLoading()) {
-          <option disabled value="__loading">جارٍ التحميل…</option>
+          <mat-option disabled value="__loading">جارٍ التحميل…</mat-option>
         }
-      </select>
+      </mat-autocomplete>
       @if (capped(); as hint) {
-        <span class="hint">{{ hint }}</span>
+        <mat-hint>{{ hint }}</mat-hint>
       }
-    </div>
+    </mat-form-field>
   `,
+  styles: `mat-form-field { inline-size: 100%; }`,
 })
 export class ItemFilterPicker {
   private readonly api = inject(WorkItemsApi);
@@ -56,6 +76,9 @@ export class ItemFilterPicker {
 
   protected readonly ltr = ltr;
   protected readonly search = signal('');
+  /** What the user is typing; `null` while the box should show the picked item. */
+  private readonly typed = signal<string | null>(null);
+  protected readonly shown = computed(() => this.typed() ?? (this.value() ? ltr(this.valueLabel()) : ''));
   protected readonly results = rxResource({
     params: () => ({ search: this.search() }),
     stream: ({ params }) => this.api.list({ page: 1, pageSize: PICKER_LIMIT, search: params.search }),
@@ -66,12 +89,21 @@ export class ItemFilterPicker {
   });
   protected readonly inResults = computed(() => (this.results.value()?.items ?? []).some((i) => i.id === this.value()));
 
-  protected text(event: Event): string {
-    return (event.target as HTMLInputElement).value;
+  /** The text put in the box when an option is chosen. */
+  protected readonly display = (id: string | null): string => {
+    if (!id) return '';
+    const item = this.results.value()?.items.find((i) => i.id === id);
+    return item ? ltr(item.ref) : ltr(this.valueLabel());
+  };
+
+  protected onType(event: Event): void {
+    const text = (event.target as HTMLInputElement).value;
+    this.typed.set(text);
+    this.search.set(text);
   }
 
-  protected onPick(event: Event): void {
-    const id = (event.target as HTMLSelectElement).value;
+  protected onPick(id: string): void {
+    this.typed.set(null);
     const item = this.results.value()?.items.find((i) => i.id === id);
     this.picked.emit(item ? { id: item.id, ref: item.ref } : null);
   }
@@ -83,130 +115,135 @@ let nextId = 0;
 /** «فلاتر» popover (FR-TSK-05, FR-REL-14). Every change is emitted at once; the page owns the state. */
 @Component({
   selector: 'app-filters-popover',
-  imports: [Icon, ItemFilterPicker],
+  imports: [Icon, ItemFilterPicker, MatButtonModule, MatCheckbox, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatMenuModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:click)': 'onDocumentClick($event)', '(keydown.escape)': 'close(true)' },
   template: `
-    <button type="button" class="btn btn--outline" aria-haspopup="dialog" [attr.aria-expanded]="open()" [attr.aria-controls]="open() ? uid + '-panel' : null" (click)="togglePanel()">
+    <button type="button" mat-stroked-button [matMenuTriggerFor]="menu" #trigger="matMenuTrigger">
       <app-icon name="filter" [size]="16" /> فلاتر
       @if (activeCount()) {
         <span class="count">{{ activeCount() }}</span>
         <span class="sr-only">فلاتر نشطة</span>
       }
     </button>
-    @if (open()) {
-      <div [id]="uid + '-panel'" class="panel card" role="dialog" aria-label="الفلاتر" tabindex="-1">
+    <mat-menu #menu="matMenu" class="filters-menu" aria-label="الفلاتر">
+      <div class="panel" (click)="$event.stopPropagation()" (keydown)="keep($event)">
         <div class="grid">
-          <div class="field">
-            <label [attr.for]="uid + '-f-project'">المشروع</label>
-            <select [id]="uid + '-f-project'" class="select" (change)="setText('projectId', $event)">
-              <option value="">كل المشاريع</option>
+          <mat-form-field>
+            <mat-label>المشروع</mat-label>
+            <mat-select [id]="uid + '-f-project'" [value]="text1('projectId')" (selectionChange)="setValue('projectId', $event.value)">
+              <mat-option value="">كل المشاريع</mat-option>
               @for (p of activeProjects(); track p.id) {
-                <option [value]="p.id" [selected]="p.id === text1('projectId')">{{ ltr(p.code) }} — {{ p.name }}</option>
+                <mat-option [value]="p.id">{{ ltr(p.code) }} — {{ p.name }}</mat-option>
               }
-            </select>
-          </div>
+            </mat-select>
+          </mat-form-field>
 
-          <fieldset class="field group">
+          <fieldset class="group">
             <legend>النوع</legend>
             @for (t of activeTypes(); track t.id) {
-              <label class="checkbox"><input type="checkbox" [checked]="has('typeId', t.id)" (change)="toggle('typeId', t.id)" /> {{ t.name }}</label>
+              <mat-checkbox [checked]="has('typeId', t.id)" (change)="toggle('typeId', t.id)">{{ t.name }}</mat-checkbox>
             }
           </fieldset>
 
-          <fieldset class="field group">
+          <fieldset class="group">
             <legend>الحالة</legend>
             @for (s of statuses(); track s.id) {
-              <label class="checkbox"><input type="checkbox" [checked]="has('statusId', s.id)" (change)="toggle('statusId', s.id)" /> {{ s.name }}</label>
+              <mat-checkbox [checked]="has('statusId', s.id)" (change)="toggle('statusId', s.id)">{{ s.name }}</mat-checkbox>
             }
           </fieldset>
 
-          <fieldset class="field group">
+          <fieldset class="group">
             <legend>الأولوية</legend>
             @for (o of priorities; track o.value) {
-              <label class="checkbox"><input type="checkbox" [checked]="has('priority', o.value)" (change)="toggle('priority', o.value)" /> {{ o.label }}</label>
+              <mat-checkbox [checked]="has('priority', o.value)" (change)="toggle('priority', o.value)">{{ o.label }}</mat-checkbox>
             }
           </fieldset>
 
-          <fieldset class="field group scroll">
+          <fieldset class="group scroll">
             <legend>المكلّف</legend>
-            <label class="checkbox"><input type="checkbox" [checked]="flag('unassigned')" (change)="setFlag('unassigned', $event)" /> غير مُكلَّف</label>
-            <label class="checkbox"><input type="checkbox" [checked]="mine()" (change)="toggleMine($event)" /> أعمالي</label>
+            <mat-checkbox [checked]="flag('unassigned')" (change)="setFlag('unassigned', $event.checked)">غير مُكلَّف</mat-checkbox>
+            <mat-checkbox [checked]="mine()" (change)="toggleMine($event.checked)">أعمالي</mat-checkbox>
             @for (u of activeUsers(); track u.id) {
-              <label class="checkbox"><input type="checkbox" [checked]="has('assigneeIds', u.id)" (change)="toggle('assigneeIds', u.id)" /> {{ u.name }}</label>
+              <mat-checkbox [checked]="has('assigneeIds', u.id)" (change)="toggle('assigneeIds', u.id)">{{ u.name }}</mat-checkbox>
             }
           </fieldset>
 
-          <fieldset class="field range">
+          <fieldset class="range">
             <legend>تاريخ الاستحقاق</legend>
-            <label [attr.for]="uid + '-f-due-from'">من</label>
-            <input [id]="uid + '-f-due-from'" class="input" type="date" [value]="text1('dueFrom')" (change)="setText('dueFrom', $event)" />
-            <label [attr.for]="uid + '-f-due-to'">إلى</label>
-            <input [id]="uid + '-f-due-to'" class="input" type="date" [value]="text1('dueTo')" (change)="setText('dueTo', $event)" />
+            <mat-form-field>
+              <mat-label>من</mat-label>
+              <input matInput [id]="uid + '-f-due-from'" [matDatepicker]="dueFrom" [value]="dateOf('dueFrom')" (dateChange)="setDate('dueFrom', $event.value)" />
+              <mat-datepicker-toggle matIconSuffix [for]="dueFrom" />
+              <mat-datepicker #dueFrom />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>إلى</mat-label>
+              <input matInput [id]="uid + '-f-due-to'" [matDatepicker]="dueTo" [value]="dateOf('dueTo')" (dateChange)="setDate('dueTo', $event.value)" />
+              <mat-datepicker-toggle matIconSuffix [for]="dueTo" />
+              <mat-datepicker #dueTo />
+            </mat-form-field>
           </fieldset>
 
-          <fieldset class="field range">
+          <fieldset class="range">
             <legend>تاريخ الإنشاء</legend>
-            <label [attr.for]="uid + '-f-cr-from'">من</label>
-            <input [id]="uid + '-f-cr-from'" class="input" type="date" [value]="text1('createdFrom')" (change)="setText('createdFrom', $event)" />
-            <label [attr.for]="uid + '-f-cr-to'">إلى</label>
-            <input [id]="uid + '-f-cr-to'" class="input" type="date" [value]="text1('createdTo')" (change)="setText('createdTo', $event)" />
+            <mat-form-field>
+              <mat-label>من</mat-label>
+              <input matInput [id]="uid + '-f-cr-from'" [matDatepicker]="crFrom" [value]="dateOf('createdFrom')" (dateChange)="setDate('createdFrom', $event.value)" />
+              <mat-datepicker-toggle matIconSuffix [for]="crFrom" />
+              <mat-datepicker #crFrom />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>إلى</mat-label>
+              <input matInput [id]="uid + '-f-cr-to'" [matDatepicker]="crTo" [value]="dateOf('createdTo')" (dateChange)="setDate('createdTo', $event.value)" />
+              <mat-datepicker-toggle matIconSuffix [for]="crTo" />
+              <mat-datepicker #crTo />
+            </mat-form-field>
           </fieldset>
 
           <app-item-filter-picker [fieldId]="uid + '-f-parent'" label="الأب" [value]="text1('parentId')" [valueLabel]="labelOf('parentId')" (picked)="setItem('parentId', $event)" />
           <app-item-filter-picker [fieldId]="uid + '-f-blocked-by'" label="محجوب بواسطة" [value]="text1('blockedBy')" [valueLabel]="labelOf('blockedBy')" (picked)="setItem('blockedBy', $event)" />
           <app-item-filter-picker [fieldId]="uid + '-f-blocking'" label="يحجب" [value]="text1('blocking')" [valueLabel]="labelOf('blocking')" (picked)="setItem('blocking', $event)" />
 
-          <div class="field">
-            <label [attr.for]="uid + '-f-children'">له أعمال فرعية</label>
-            <select [id]="uid + '-f-children'" class="select" (change)="setTri('hasChildren', $event)">
-              <option value="any" [selected]="tri('hasChildren') === 'any'">الكل</option>
-              <option value="true" [selected]="tri('hasChildren') === 'true'">نعم</option>
-              <option value="false" [selected]="tri('hasChildren') === 'false'">لا</option>
-            </select>
-          </div>
-          <div class="field">
-            <label [attr.for]="uid + '-f-deps'">له اعتماديات</label>
-            <select [id]="uid + '-f-deps'" class="select" (change)="setTri('hasDependency', $event)">
-              <option value="any" [selected]="tri('hasDependency') === 'any'">الكل</option>
-              <option value="true" [selected]="tri('hasDependency') === 'true'">نعم</option>
-              <option value="false" [selected]="tri('hasDependency') === 'false'">لا</option>
-            </select>
-          </div>
+          <mat-form-field>
+            <mat-label>له أعمال فرعية</mat-label>
+            <mat-select [id]="uid + '-f-children'" [value]="tri('hasChildren')" (selectionChange)="setTri('hasChildren', $event.value)">
+              <mat-option value="any">الكل</mat-option>
+              <mat-option value="true">نعم</mat-option>
+              <mat-option value="false">لا</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>له اعتماديات</mat-label>
+            <mat-select [id]="uid + '-f-deps'" [value]="tri('hasDependency')" (selectionChange)="setTri('hasDependency', $event.value)">
+              <mat-option value="any">الكل</mat-option>
+              <mat-option value="true">نعم</mat-option>
+              <mat-option value="false">لا</mat-option>
+            </mat-select>
+          </mat-form-field>
 
-          <div class="field group">
-            <label class="checkbox"><input type="checkbox" [checked]="flag('unblocked')" (change)="setFlag('unblocked', $event)" /> غير محجوب</label>
-            <label class="checkbox"><input type="checkbox" [checked]="flag('overdue')" (change)="setFlag('overdue', $event)" /> متأخرة فقط</label>
+          <div class="group">
+            <mat-checkbox [checked]="flag('unblocked')" (change)="setFlag('unblocked', $event.checked)">غير محجوب</mat-checkbox>
+            <mat-checkbox [checked]="flag('overdue')" (change)="setFlag('overdue', $event.checked)">متأخرة فقط</mat-checkbox>
           </div>
         </div>
         <div class="foot">
-          <button type="button" class="btn btn--ghost" [disabled]="!activeCount()" (click)="clearAll.emit()">مسح الكل</button>
-          <button type="button" class="btn btn--primary" (click)="close(true)">تم</button>
+          <button type="button" mat-button [disabled]="!activeCount()" (click)="clearAll.emit()">مسح الكل</button>
+          <button type="button" mat-flat-button (click)="trigger.closeMenu()">تم</button>
         </div>
       </div>
-    }
+    </mat-menu>
   `,
   styles: `
-    :host { position: relative; display: inline-block; }
+    :host { display: inline-block; }
     .count { min-inline-size: 20px; block-size: 20px; padding-inline: 6px; border-radius: var(--r-pill); background: var(--c-primary); color: var(--c-on-primary, var(--c-surface)); font-size: var(--fs-xs); display: inline-grid; place-items: center; }
-    .panel { position: absolute; inset-inline-start: 0; inset-block-start: calc(100% + 4px); z-index: 25; inline-size: min(720px, calc(100vw - 32px)); max-block-size: 70vh; overflow: auto; padding: var(--s-4); box-shadow: var(--shadow-md, 0 4px 16px rgb(0 0 0 / 0.12)); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s-4); align-items: start; }
+    .panel { padding: var(--s-4); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--s-4); align-items: start; }
     fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
     legend { font-weight: 600; margin-block-end: var(--s-1); padding: 0; }
     .group { display: flex; flex-direction: column; gap: var(--s-1); }
     .scroll { max-block-size: 180px; overflow: auto; }
-    .range { display: grid; grid-template-columns: auto 1fr; gap: var(--s-1) var(--s-2); align-items: center; }
-    .range legend { grid-column: 1 / -1; }
+    .range { display: flex; flex-direction: column; gap: var(--s-1); }
     .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2); margin-block-start: var(--s-4); padding-block-start: var(--s-3); border-block-start: 1px solid var(--c-border); }
-    .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
-    .panel { max-inline-size: calc(100vw - 16px); }
-    @media (max-width: 768px) {
-      .panel { position: fixed; inset-inline: 8px; inset-block-start: 64px; inline-size: auto; max-block-size: calc(100dvh - 80px); padding: var(--s-3); }
-    }
-    @media (pointer: coarse), (max-width: 768px) {
-      .checkbox { min-block-size: 44px; display: flex; align-items: center; gap: var(--s-2); }
-      .foot .btn { min-block-size: 44px; }
-    }
   `,
 })
 export class FiltersPopover {
@@ -215,7 +252,6 @@ export class FiltersPopover {
   private readonly typeLookup = inject(WorkItemTypeLookup);
   private readonly statusLookup = inject(StatusLookup);
   private readonly users = inject(UserLookup);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly filters = input.required<FilterMap>();
   /** Display text of picked items (id -> ref), resolved by the page. */
@@ -227,7 +263,6 @@ export class FiltersPopover {
   protected readonly ltr = ltr;
   protected readonly uid = `wi-f${++nextId}`;
   protected readonly priorities = PRIORITY_OPTIONS;
-  protected readonly open = signal(false);
 
   protected readonly activeProjects = computed(() => this.projects.items().filter((p) => !p.archived));
   protected readonly activeTypes = computed(() => this.typeLookup.items().filter((t) => t.active));
@@ -269,47 +304,39 @@ export class FiltersPopover {
     this.set(key, list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
   }
 
-  protected toggleMine(event: Event): void {
+  protected toggleMine(checked: boolean): void {
     const me = this.auth.user()?.id;
-    this.set('assigneeIds', (event.target as HTMLInputElement).checked && me ? [me] : undefined);
+    this.set('assigneeIds', checked && me ? [me] : undefined);
   }
 
-  protected setFlag(key: string, event: Event): void {
-    this.set(key, (event.target as HTMLInputElement).checked ? true : undefined);
+  protected setFlag(key: string, checked: boolean): void {
+    this.set(key, checked ? true : undefined);
   }
 
-  protected setTri(key: string, event: Event): void {
-    const v = (event.target as HTMLSelectElement).value;
+  protected setTri(key: string, v: Tri): void {
     this.set(key, v === 'true' ? true : v === 'false' ? false : undefined);
   }
 
-  protected setText(key: string, event: Event): void {
-    this.set(key, (event.target as HTMLInputElement | HTMLSelectElement).value || undefined);
+  protected setValue(key: string, value: string): void {
+    this.set(key, value || undefined);
+  }
+
+  protected dateOf(key: string): Date | null {
+    return isoToDate(this.text1(key));
+  }
+
+  protected setDate(key: string, date: Date | null): void {
+    this.set(key, dateToIso(date) ?? undefined);
+  }
+
+  /** Keys typed inside the panel must not drive the menu's own navigation; Escape still closes it. */
+  protected keep(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') event.stopPropagation();
   }
 
   protected setItem(key: string, item: PickedItem | null): void {
     if (item) this.itemPicked.emit(item);
     this.set(key, item?.id);
-  }
-
-  /** Opens the panel and moves focus into it, so keyboard and screen-reader users land on the filters. */
-  protected togglePanel(): void {
-    if (this.open()) {
-      this.close(true);
-      return;
-    }
-    this.open.set(true);
-    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.panel select, .panel input')?.focus());
-  }
-
-  protected close(restoreFocus: boolean): void {
-    if (!this.open()) return;
-    this.open.set(false);
-    if (restoreFocus) this.host.nativeElement.querySelector<HTMLElement>('button')?.focus();
-  }
-
-  protected onDocumentClick(event: Event): void {
-    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) this.close(false);
   }
 
   private set(key: string, value: FilterValue | undefined): void {

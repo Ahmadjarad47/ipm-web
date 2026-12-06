@@ -2,12 +2,19 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { toSignal } from '@angular/core/rxjs-interop';
 import { rxResource } from '@core/state/safe-resource';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '@core/auth/auth.service';
 import { ProjectLookup } from '@domain/projects/project.api';
 import { UserLookup } from '@domain/users/user.api';
 import { WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { FieldValue, Priority, WorkItem, WorkItemCreate } from '@domain/work-items/work-item.models';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { pluralAr } from '@shared/util/plural-ar';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DynamicFields, DynamicFieldsGroup, syncDynamicControls } from '@shared/ui/dynamic-field/dynamic-fields';
@@ -32,111 +39,80 @@ const REQUIRED_MESSAGES: Readonly<Record<string, string>> = {
 /** Create dialog (FR-TSK-01). Type-specific fields come from the selected type definition (FR-TYP-11). */
 @Component({
   selector: 'app-work-item-form',
-  imports: [ReactiveFormsModule, DialogShell, DynamicFields, AssigneePicker],
+  imports: [ReactiveFormsModule, DialogShell, DynamicFields, AssigneePicker, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="عمل جديد">
       <form [id]="uid + '-wi-create'" class="form-grid" [formGroup]="form" (ngSubmit)="submit()">
-        <div class="field">
-          <label [attr.for]="uid + '-wi-project'">المشروع <span class="req" aria-hidden="true">*</span></label>
-          <select
-            [id]="uid + '-wi-project'"
-            class="select"
-            formControlName="projectId"
-            aria-required="true"
-            [attr.aria-invalid]="fieldError('projectId') ? true : null"
-            [attr.aria-describedby]="fieldError('projectId') ? uid + '-wi-project-err' : null"
-          >
-            <option value="">— اختر مشروعًا —</option>
+        <mat-form-field>
+          <mat-label>المشروع</mat-label>
+          <mat-select [id]="uid + '-wi-project'" formControlName="projectId" required [errorStateMatcher]="matcher('projectId')">
+            <mat-option value="">— اختر مشروعًا —</mat-option>
             @for (p of projects(); track p.id) {
-              <option [value]="p.id">{{ ltr(p.code) }} — {{ p.name }}</option>
+              <mat-option [value]="p.id">{{ ltr(p.code) }} — {{ p.name }}</mat-option>
             }
-          </select>
-          @if (fieldError('projectId'); as message) {
-            <span class="error" role="alert" [id]="uid + '-wi-project-err'">{{ message }}</span>
-          }
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-wi-type'">النوع <span class="req" aria-hidden="true">*</span></label>
-          <select
-            [id]="uid + '-wi-type'"
-            class="select"
-            formControlName="typeId"
-            aria-required="true"
-            [attr.aria-invalid]="fieldError('typeId') ? true : null"
-            [attr.aria-describedby]="fieldError('typeId') ? uid + '-wi-type-err' : null"
-          >
-            <option value="">— اختر نوعًا —</option>
+          </mat-select>
+          <mat-error>{{ fieldError('projectId') }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>النوع</mat-label>
+          <mat-select [id]="uid + '-wi-type'" formControlName="typeId" required [errorStateMatcher]="matcher('typeId')">
+            <mat-option value="">— اختر نوعًا —</mat-option>
             @for (t of allowedTypes(); track t.id) {
-              <option [value]="t.id">{{ t.name }}</option>
+              <mat-option [value]="t.id">{{ t.name }}</mat-option>
             }
-          </select>
-          @if (fieldError('typeId'); as message) {
-            <span class="error" role="alert" [id]="uid + '-wi-type-err'">{{ message }}</span>
-          }
-        </div>
-        <div class="field span-2">
-          <label [attr.for]="uid + '-wi-title'">العنوان <span class="req" aria-hidden="true">*</span></label>
-          <input
-            [id]="uid + '-wi-title'"
-            class="input"
-            type="text"
-            formControlName="title"
-            maxlength="200"
-            aria-required="true"
-            [attr.aria-invalid]="fieldError('title') ? true : null"
-            [attr.aria-describedby]="fieldError('title') ? uid + '-wi-title-err' : null"
-          />
-          @if (fieldError('title'); as message) {
-            <span class="error" role="alert" [id]="uid + '-wi-title-err'">{{ message }}</span>
-          }
-        </div>
-        <div class="field span-2">
-          <label [attr.for]="uid + '-wi-desc'">الوصف</label>
-          <textarea [id]="uid + '-wi-desc'" class="textarea" rows="3" formControlName="description"></textarea>
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-wi-priority'">الأولوية</label>
-          <select [id]="uid + '-wi-priority'" class="select" formControlName="priority">
+          </mat-select>
+          <mat-error>{{ fieldError('typeId') }}</mat-error>
+        </mat-form-field>
+        <mat-form-field class="span-2">
+          <mat-label>العنوان</mat-label>
+          <input matInput [id]="uid + '-wi-title'" type="text" formControlName="title" maxlength="200" required [errorStateMatcher]="matcher('title')" />
+          <mat-error>{{ fieldError('title') }}</mat-error>
+        </mat-form-field>
+        <mat-form-field class="span-2">
+          <mat-label>الوصف</mat-label>
+          <textarea matInput [id]="uid + '-wi-desc'" rows="3" formControlName="description"></textarea>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الأولوية</mat-label>
+          <mat-select [id]="uid + '-wi-priority'" formControlName="priority">
             @for (o of priorities; track o.value) {
-              <option [value]="o.value">{{ o.label }}</option>
+              <mat-option [value]="o.value">{{ o.label }}</mat-option>
             }
-          </select>
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-wi-parent'">العمل الأب</label>
-          <select [id]="uid + '-wi-parent'" class="select" formControlName="parentId">
-            <option [ngValue]="null">— بدون —</option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>العمل الأب</mat-label>
+          <mat-select [id]="uid + '-wi-parent'" formControlName="parentId" [errorStateMatcher]="matcher('parentId')">
+            <mat-option [value]="null">— بدون —</mat-option>
             @for (c of parentCandidates(); track c.id) {
-              <option [ngValue]="c.id">{{ ltr(c.ref) }} — {{ c.title }}</option>
+              <mat-option [value]="c.id">{{ ltr(c.ref) }} — {{ c.title }}</mat-option>
             }
             @if (candidates.isLoading()) {
-              <option disabled value="__loading">جارٍ تحميل الأعمال…</option>
+              <mat-option disabled value="__loading">جارٍ تحميل الأعمال…</mat-option>
             }
-          </select>
+          </mat-select>
           @if (candidatesCapped(); as hint) {
-            <span class="hint">{{ hint }}</span>
+            <mat-hint>{{ hint }}</mat-hint>
           }
-          @if (errors()['parentId']) {
-            <span class="error" role="alert">{{ errors()['parentId'] }}</span>
-          }
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-wi-start'">تاريخ البدء</label>
-          <input [id]="uid + '-wi-start'" class="input" type="date" formControlName="startDate" />
-          @if (errors()['startDate']) {
-            <span class="error" role="alert">{{ errors()['startDate'] }}</span>
-          }
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-wi-due'">تاريخ الاستحقاق</label>
-          <input [id]="uid + '-wi-due'" class="input" type="date" formControlName="dueDate" />
-          @if (errors()['dueDate']) {
-            <span class="error" role="alert">{{ errors()['dueDate'] }}</span>
-          }
-        </div>
+          <mat-error>{{ errors()['parentId'] }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>تاريخ البدء</mat-label>
+          <input matInput [id]="uid + '-wi-start'" [matDatepicker]="startPicker" [value]="dateOf('startDate')" [errorStateMatcher]="matcher('startDate')" (dateChange)="setDate('startDate', $event.value)" />
+          <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+          <mat-datepicker #startPicker />
+          <mat-error>{{ errors()['startDate'] }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>تاريخ الاستحقاق</mat-label>
+          <input matInput [id]="uid + '-wi-due'" [matDatepicker]="duePicker" [value]="dateOf('dueDate')" [errorStateMatcher]="matcher('dueDate')" (dateChange)="setDate('dueDate', $event.value)" />
+          <mat-datepicker-toggle matIconSuffix [for]="duePicker" />
+          <mat-datepicker #duePicker />
+          <mat-error>{{ errors()['dueDate'] }}</mat-error>
+        </mat-form-field>
         @if (canAssign()) {
-          <div class="field span-2">
+          <div class="span-2 assignees">
             <span class="label">المكلّفون</span>
             <app-assignee-picker
               [userIds]="memberIds()"
@@ -158,8 +134,8 @@ const REQUIRED_MESSAGES: Readonly<Record<string, string>> = {
         }
       }
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" [attr.form]="uid + '-wi-create'" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()">
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="submit" [attr.form]="uid + '-wi-create'" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving()">
           {{ saving() ? 'جارٍ الإنشاء…' : 'إنشاء' }}
         </button>
       </ng-container>
@@ -168,7 +144,8 @@ const REQUIRED_MESSAGES: Readonly<Record<string, string>> = {
   styles: `
     :host { display: block; max-inline-size: calc(100vw - 32px); }
     .fields-title { margin-block: var(--s-4) var(--s-2); }
-    .field > .label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
+    mat-form-field { min-inline-size: 0; }
+    .assignees > .label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
     .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
     .form-grid .span-2 { grid-column: 1 / -1; }
   `,
@@ -275,6 +252,28 @@ export class WorkItemForm {
     if (server) return server;
     const control = this.form.controls[name];
     return control.invalid && control.touched ? REQUIRED_MESSAGES[name] : '';
+  }
+
+  /** Error state follows the message shown, so server errors and touched-and-invalid both light the field. */
+  private readonly matchers = new Map<string, ErrorStateMatcher>();
+  protected matcher(name: string): ErrorStateMatcher {
+    let m = this.matchers.get(name);
+    if (!m) {
+      m = { isErrorState: () => (name === 'projectId' || name === 'typeId' || name === 'title' ? !!this.fieldError(name) : !!this.errors()[name]) };
+      this.matchers.set(name, m);
+    }
+    return m;
+  }
+
+  protected dateOf(name: 'startDate' | 'dueDate'): Date | null {
+    return isoToDate(this.form.controls[name].value);
+  }
+
+  protected setDate(name: 'startDate' | 'dueDate', date: Date | null): void {
+    const control = this.form.controls[name];
+    control.setValue(dateToIso(date));
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   protected submit(): void {

@@ -74,11 +74,22 @@ describe('AssigneePicker', () => {
     [...el.querySelectorAll<HTMLInputElement>(`${selector} input`)].map((i) => i.value);
   const main = () => ids(':scope > .list');
   const others = () => ids('.others');
-  const select = () => el.querySelector('select')!;
+  const select = () => el.querySelector('mat-select')!;
+  const NAMES: Record<string, string> = { '': 'كل الأقسام', it: 'IT', qa: 'Quality', hr: 'People' };
+  /** The department shown in the select, as its id. */
+  const selected = (): string => {
+    const text = el.querySelector('.mat-mdc-select-value-text')?.textContent?.trim() ?? '';
+    return Object.entries(NAMES).find(([, name]) => name === text)?.[0] ?? text;
+  };
+  const panelOptions = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.mat-mdc-select-panel mat-option')];
+  const openSelect = async (): Promise<void> => {
+    el.querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+    await settle();
+  };
 
   async function chooseDepartment(id: string): Promise<void> {
-    select().value = id;
-    select().dispatchEvent(new Event('change'));
+    await openSelect();
+    panelOptions().find((o) => o.textContent?.trim() === NAMES[id])!.click();
     await settle();
   }
 
@@ -91,8 +102,9 @@ describe('AssigneePicker', () => {
     await render();
     await load();
 
-    expect(select().value).toBe('it');
-    expect([...select().options].map((o) => o.value)).toEqual(['it', 'qa', 'hr']);
+    expect(selected()).toBe('it');
+    await openSelect();
+    expect(panelOptions().map((o) => o.textContent?.trim())).toEqual(['IT', 'Quality', 'People']);
     expect(main()).toEqual(['u1']);
     expect(el.querySelector('.department')?.textContent?.trim()).toBe('IT');
     expect(el.querySelector('.others')).toBeNull();
@@ -102,7 +114,7 @@ describe('AssigneePicker', () => {
     await render({ current: ['u2'], value: ['u2'] });
     await load();
 
-    expect(select().value).toBe('qa');
+    expect(selected()).toBe('qa');
     expect(main()).toEqual(['u2', 'u3']);
   });
 
@@ -125,7 +137,7 @@ describe('AssigneePicker', () => {
     await tick('u2');
     await tick('u1');
 
-    expect(select().value).toBe('qa');
+    expect(selected()).toBe('qa');
     expect(others()).toEqual(['u1']);
     expect(fixture.componentInstance.value()).toEqual([]);
   });
@@ -178,7 +190,7 @@ describe('AssigneePicker', () => {
     await render({ userIds: ['u1', 'u2'] });
     await load([DEPARTMENTS[2]]);
 
-    expect(select().value).toBe('');
+    expect(selected()).toBe('');
     expect(main()).toEqual(['u1', 'u2']);
   });
 
@@ -205,7 +217,7 @@ describe('AssigneePicker', () => {
     failed.flush(null, { status: 500, statusText: 'Server Error' });
     await settle();
 
-    expect(el.querySelector('select')).toBeNull();
+    expect(el.querySelector('mat-select')).toBeNull();
     expect(el.textContent).toContain('تعذّر تحميل الأقسام');
     expect(el.textContent).toContain(traceId);
     await tick('u2');

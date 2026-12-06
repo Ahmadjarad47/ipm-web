@@ -1,4 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectChange, MatSelectModule } from '@angular/material/select';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { AuthService } from '@core/auth/auth.service';
@@ -22,7 +26,7 @@ let nextId = 0;
 
 @Component({
   selector: 'app-project-members-tab',
-  imports: [Avatar, Icon, EmptyState],
+  imports: [MatButtonModule, MatFormFieldModule, MatSelectModule, MatTooltip, Avatar, Icon, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (project().members.length) {
@@ -36,18 +40,20 @@ let nextId = 0;
             </div>
             <span class="spacer"></span>
             @if (canManage()) {
-              <select class="select role" [value]="m.roleId" [attr.aria-label]="'دور ' + nameOf(m.userId)" [disabled]="saving()" (change)="changeRole(m, $event)">
-                @for (r of projectRoles(); track r.id) {
-                  <option [value]="r.id" [selected]="r.id === m.roleId">{{ r.name }}</option>
-                }
-              </select>
+              <mat-form-field class="role">
+                <mat-select [value]="m.roleId" [aria-label]="'دور ' + nameOf(m.userId)" [disabled]="saving()" (selectionChange)="changeRole(m, $event)">
+                  @for (r of projectRoles(); track r.id) {
+                    <mat-option [value]="r.id">{{ r.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
               @if (m.userId !== project().ownerId) {
-                <button type="button" class="btn btn--ghost btn--icon" [disabled]="saving()" [attr.aria-label]="'إزالة ' + nameOf(m.userId)" (click)="remove(m)">
+                <button type="button" mat-icon-button [disabled]="saving()" [attr.aria-label]="'إزالة ' + nameOf(m.userId)" [matTooltip]="'إزالة ' + nameOf(m.userId)" (click)="remove(m)">
                   <app-icon name="trash" [size]="16" />
                 </button>
               } @else {
                 <span class="owner-lock">
-                  <button type="button" class="btn btn--ghost btn--icon" disabled [attr.aria-label]="'لا يمكن إزالة ' + nameOf(m.userId)" [attr.aria-describedby]="uid + '-owner-' + m.userId">
+                  <button type="button" mat-icon-button disabled [attr.aria-label]="'لا يمكن إزالة ' + nameOf(m.userId)" [attr.aria-describedby]="uid + '-owner-' + m.userId">
                     <app-icon name="lock" [size]="16" />
                   </button>
                   <span class="muted owner" [id]="uid + '-owner-' + m.userId">مالك المشروع؛ غيّر المالك من «تعديل المشروع» أولًا لإزالته.</span>
@@ -68,25 +74,25 @@ let nextId = 0;
 
     @if (canManage()) {
       <div class="add card-body">
-        <div class="field">
-          <label [attr.for]="uid + '-user'">إضافة عضو</label>
-          <select [id]="uid + '-user'" class="select" [value]="newUser()" (change)="newUser.set(val($event))">
-            <option value="">اختر مستخدمًا</option>
+        <mat-form-field>
+          <mat-label>إضافة عضو</mat-label>
+          <mat-select [id]="uid + '-user'" [value]="newUser()" (selectionChange)="newUser.set($event.value)">
+            <mat-option value="">اختر مستخدمًا</mat-option>
             @for (u of candidates(); track u.id) {
-              <option [value]="u.id">{{ u.name }}</option>
+              <mat-option [value]="u.id">{{ u.name }}</mat-option>
             }
-          </select>
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-role'">الدور (أدوار المشروع فقط)</label>
-          <select [id]="uid + '-role'" class="select" [value]="newRole()" (change)="newRole.set(val($event))">
-            <option value="">اختر دورًا</option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الدور (أدوار المشروع فقط)</mat-label>
+          <mat-select [id]="uid + '-role'" [value]="newRole()" (selectionChange)="newRole.set($event.value)">
+            <mat-option value="">اختر دورًا</mat-option>
             @for (r of projectRoles(); track r.id) {
-              <option [value]="r.id">{{ r.name }}</option>
+              <mat-option [value]="r.id">{{ r.name }}</mat-option>
             }
-          </select>
-        </div>
-        <button type="button" class="btn btn--primary" [disabled]="!newUser() || !newRole() || saving()" (click)="add()">
+          </mat-select>
+        </mat-form-field>
+        <button type="button" mat-flat-button [disabled]="!newUser() || !newRole() || saving()" (click)="add()">
           <app-icon name="plus" [size]="16" /> إضافة
         </button>
         @if (rowError(null); as msg) {
@@ -100,22 +106,19 @@ let nextId = 0;
     .members li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--c-border); }
     .who { display: flex; flex-direction: column; }
     .who .muted { font-size: var(--fs-sm); }
-    .role { width: auto; min-width: min(100%, 160px); }
+    .role { width: 180px; max-width: 100%; }
     .role-name { font-weight: 600; color: var(--c-emerald-700); }
     .owner-lock { display: inline-flex; align-items: center; gap: var(--s-1); }
     .owner { font-size: var(--fs-sm); max-inline-size: 260px; }
     .row-error { flex-basis: 100%; margin: 0; }
     .add-error { flex-basis: 100%; margin: 0; }
     .error { color: var(--c-danger); font-size: var(--fs-sm); }
-    .add { display: flex; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-4); padding: var(--s-4); background: var(--c-surface-2); border-radius: var(--r-md); }
-    .add .field { min-width: min(100%, 200px); }
+    .add { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-4); padding: var(--s-4); background: var(--c-surface-2); border-radius: var(--r-md); }
+    .add mat-form-field { min-width: min(100%, 200px); }
     .who { min-inline-size: 0; overflow-wrap: anywhere; }
     @media (max-width: 768px) {
       .role { flex: 1 1 100%; }
-      .add .field, .add .btn { flex: 1 1 100%; }
-    }
-    @media (pointer: coarse), (max-width: 768px) {
-      .role, .add .select { min-block-size: 44px; }
+      .add mat-form-field, .add button { flex: 1 1 100%; }
     }
   `,
 })
@@ -162,13 +165,9 @@ export class ProjectMembersTab {
     return this.roles.get(id)?.name ?? '—';
   }
 
-  protected val(event: Event): string {
-    return (event.target as HTMLSelectElement).value;
-  }
-
-  protected changeRole(member: ProjectMember, event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const roleId = select.value;
+  protected changeRole(member: ProjectMember, event: MatSelectChange): void {
+    const select = event.source;
+    const roleId = event.value as string;
     this.save(
       this.project().members.map((m) => (m.userId === member.userId ? { ...m, roleId } : m)),
       'تم تحديث دور العضو',

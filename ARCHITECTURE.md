@@ -54,7 +54,8 @@ src/app/
 
 | Piece | Usage / contract |
 |---|---|
-| `ToastService` + `ToastHost` | `toast.success/info/error(msg, { action?: { label, run }, ttl? })`. Default ttl 3.5 s (6 s with an action or error); timer pauses on hover/focus; max 4 on screen; errors use `role="alert"`. `toast.undoable('تم الحذف', () => undo())` shows a «تراجع» action. |
+| Angular Material | Every control is Material: `mat-flat-button` (primary), `mat-stroked-button`, `mat-button`, `mat-icon-button` (+ `aria-label` + `matTooltip`, `<app-icon>` inside; no icon font); `class="mat-danger"` / `"mat-gold"` variants; busy state via `[attr.aria-busy]`. Fields: `mat-form-field` (outline default) + `matInput` / `mat-select` / `mat-autocomplete`; dates `matDatepicker` with `isoToDate`/`dateToIso` (`shared/util/date-field.ts`) so models keep `YYYY-MM-DD`. Theme in `styles/_material.scss` maps `--mat-sys-*` onto the `--c-*` tokens, so dark mode needs nothing extra — never hard-code colours there. Specs that drive a `mat-select` must open its overlay panel (see `features/admin/shared/select-test.ts`). |
+| `ToastService` + `ToastHost` | `toast.success/info/error(msg, { action?: { label, run }, ttl? })`. Default ttl 3.5 s (6 s with an action or error); timer pauses on hover/focus; shown one at a time in `MatSnackBar` (newer first, queued ones follow); errors use `role="alert"`. `toast.undoable('تم الحذف', () => undo())` shows a «تراجع» action. |
 | `<app-skeleton variant="card\|detail\|chart\|table\|lines" [count]>` | Loading placeholder (`role="status"`, shimmer disabled under reduced motion). Use instead of bare spinners. |
 | `<app-error-state title text [correlationId] (retry)>` | Inline failure panel with a retry button. Pair with `store.error()`. |
 | `<app-empty-state title text actionLabel (action)>` | Optional convenience CTA; richer actions can still be projected. |

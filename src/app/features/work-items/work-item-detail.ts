@@ -1,5 +1,11 @@
 import { environment } from '@env/environment';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { rxResource } from '@core/state/safe-resource';
 import { RouterLink } from '@angular/router';
 import { forkJoin, Observable } from 'rxjs';
@@ -29,6 +35,7 @@ import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { Crumb, PageHeader } from '@shared/ui/page-header/page-header';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { TabItem, Tabs } from '@shared/ui/tabs/tabs';
 import { ActionMenu, MenuEntry } from './action-menu';
 import { AssigneePicker } from './assignee-picker';
@@ -67,6 +74,7 @@ interface ApprovalRow {
     RouterLink, PageHeader, EmptyState, ErrorState, Skeleton, Icon, Tabs, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamePipe,
     UserNamesPipe, CommentsPanel, ActivityLog, AttachmentsPanel, HierarchyPanel, RelationsPanel, StatusHistory, ItemGraphTab, DevPanel, ApprovalStatusBadge,
     ActionMenu, AssigneePicker, AssignmentHistory, Badge,
+    MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './work-item-detail.html',
@@ -130,7 +138,6 @@ export class WorkItemDetail {
   protected readonly priorityLabel = computed(() => PRIORITY_LABELS[this.item()?.priority ?? 'medium']);
   protected readonly priorities = PRIORITY_OPTIONS;
   protected readonly ltr = ltr;
-  protected readonly dateInputValue = dateInputValue;
   protected readonly overdue = computed(() => {
     const item = this.item();
     return !!item && isItemOverdue(item, this.statuses);
@@ -402,6 +409,9 @@ export class WorkItemDetail {
   // ---------- inline edit (sidebar) ----------
   protected readonly editing = signal<InlineField | null>(null);
   protected readonly draftAssignees = signal<readonly string[]>([]);
+  protected readonly draftPriority = signal<Priority>('medium');
+  /** The date typed or picked in the due-date editor; `null` when empty or incomplete. */
+  protected readonly draftDue = signal<Date | null>(null);
   protected readonly savingInline = signal(false);
   /** The server refused an assignee's department; shown under the inline picker. */
   protected readonly assigneeError = signal('');
@@ -417,6 +427,8 @@ export class WorkItemDetail {
     const item = this.item();
     if (!item) return;
     if (field === 'assignees') this.draftAssignees.set(item.assigneeIds);
+    if (field === 'priority') this.draftPriority.set(item.priority);
+    if (field === 'dueDate') this.draftDue.set(isoToDate(item.dueDate));
     this.assigneeError.set('');
     this.editing.set(field);
     setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('[data-inline-focus]')?.focus());
@@ -431,19 +443,15 @@ export class WorkItemDetail {
     if (event.key === 'Escape') {
       event.stopPropagation();
       if (!this.savingInline()) this.cancelEdit();
-    } else if (event.key === 'Enter' && event.target instanceof HTMLSelectElement && field === 'priority') {
-      // Only the priority select is a value: the picker's department select only narrows the list.
-      event.preventDefault();
-      this.commit(field, event.target.value);
     } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && field === 'dueDate') {
       event.preventDefault();
       this.saveDueDate(event.target);
     }
   }
 
-  /** Saves only on Save or Enter: some browsers fire `change` on every arrow key of a closed select. */
-  protected savePriority(select: HTMLSelectElement): void {
-    this.commit('priority', select.value);
+  /** Saves only on an explicit Save: arrow keys on a closed select must not write. */
+  protected savePriority(): void {
+    this.commit('priority', this.draftPriority());
   }
 
   /** The value the user tried to save, shown if the save loses to a concurrent edit. */
@@ -460,11 +468,11 @@ export class WorkItemDetail {
 
   /** Saves only on an explicit action, and never a half-typed date (an incomplete input reads as empty). */
   protected saveDueDate(input: HTMLInputElement): void {
-    if (input.validity.badInput) {
+    if (input.value.trim() && !this.draftDue()) {
       this.toast.info('أكمل إدخال التاريخ أو اضغط «إلغاء».');
       return;
     }
-    this.commit('dueDate', input.value);
+    this.commit('dueDate', dateToIso(this.draftDue()) ?? '');
   }
 
   protected saveAssignees(): void {

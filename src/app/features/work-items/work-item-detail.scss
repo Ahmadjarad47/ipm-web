@@ -23,7 +23,7 @@
 }
 .apr { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--fs-sm); li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); } }
 .status-error { margin-block-end: var(--s-4); }
-.inline { min-block-size: 32px; max-inline-size: 100%; }
+.assignees mat-form-field { max-inline-size: 100%; }
 .inline-btn { display: inline-flex; align-items: center; gap: var(--s-2); padding: 2px var(--s-1); border: 1px dashed transparent; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; cursor: pointer; }
 .inline-btn:hover, .inline-btn:focus-visible { border-color: var(--c-border); background: var(--c-surface-2); }
 .assignees { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; }
@@ -31,5 +31,5 @@
 .apr-main { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
 
 @media (pointer: coarse) {
-  .inline-btn, .meta .btn { min-block-size: 44px; }
+  .inline-btn, .meta button { min-block-size: 44px; }
 }

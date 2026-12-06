@@ -1,13 +1,13 @@
 <app-page-header title="سجل التدقيق" subtitle="سجل للقراءة فقط ولا يمكن تعديله أو حذفه (للإلحاق فقط).">
   <div class="actions">
     @if (auth.can('audit.view')) {
-      <button type="button" class="btn btn--outline" [disabled]="verifying()" [attr.aria-busy]="verifying() ? 'true' : null" (click)="verify()">
+      <button type="button" mat-stroked-button [disabled]="verifying()" [attr.aria-busy]="verifying() ? 'true' : null" (click)="verify()">
         <app-icon name="shield" [size]="16" /> {{ verifying() ? 'جارٍ التحقق…' : 'التحقق من سلامة السجل' }}
       </button>
     }
     @if (auth.can('audit.export')) {
       <div class="export">
-        <button type="button" class="btn btn--outline" [disabled]="exporting() || !store.total()" [attr.aria-busy]="exporting() ? 'true' : null"
+        <button type="button" mat-stroked-button [disabled]="exporting() || !store.total()" [attr.aria-busy]="exporting() ? 'true' : null"
           aria-describedby="export-hint" (click)="exportCsv()">
           <app-icon name="download" [size]="16" /> {{ exporting() ? 'جارٍ التصدير…' : 'تصدير CSV' }}
         </button>
@@ -40,30 +40,30 @@
 <div class="card audit">
   <div class="filter-bar">
     <div class="filter-grid">
-      <div class="field fld-search">
-        <label for="af-search">بحث</label>
-        <input id="af-search" type="search" class="input" placeholder="بحث نصي…" [value]="ui().search" (input)="onSearch($event)" />
-      </div>
-      <div class="field">
-        <label for="af-project">المشروع</label>
-        <select id="af-project" class="select" (change)="set('projectId', text($event))">
-          <option value="" [selected]="!ui().projectId">كل المشاريع</option>
-          @for (p of projects.items(); track p.id) {
-            <option [value]="p.id" [selected]="p.id === ui().projectId">{{ p.name }}</option>
-          }
-        </select>
-      </div>
-      <div class="field">
-        <label for="af-actor">المستخدم</label>
-        <select id="af-actor" class="select" (change)="set('actorId', text($event))">
-          <option value="" [selected]="!ui().actorId">كل المستخدمين</option>
-          @for (u of userItems(); track u.id) {
-            <option [value]="u.id" [selected]="u.id === ui().actorId">{{ u.name }}</option>
-          }
-        </select>
-      </div>
+      <mat-form-field class="fld-search">
+        <mat-label>بحث</mat-label>
+        <input matInput id="af-search" type="search" placeholder="بحث نصي…" [value]="ui().search" (input)="onSearch($event)" />
+      </mat-form-field>
+        <mat-form-field>
+          <mat-label>المشروع</mat-label>
+          <mat-select id="af-project" [value]="ui().projectId" (selectionChange)="set('projectId', $event.value)">
+            <mat-option value="">كل المشاريع</mat-option>
+            @for (p of projects.items(); track p.id) {
+              <mat-option [value]="p.id">{{ p.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>المستخدم</mat-label>
+          <mat-select id="af-actor" [value]="ui().actorId" (selectionChange)="set('actorId', $event.value)">
+            <mat-option value="">كل المستخدمين</mat-option>
+            @for (u of userItems(); track u.id) {
+              <mat-option [value]="u.id">{{ u.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
       <div class="fld-more">
-        <button type="button" class="btn btn--outline" [attr.aria-expanded]="moreOpen()" aria-controls="af-more" (click)="moreOpen.set(!moreOpen())">
+        <button type="button" mat-stroked-button [attr.aria-expanded]="moreOpen()" aria-controls="af-more" (click)="moreOpen.set(!moreOpen())">
           <app-icon name="filter" [size]="16" /> مرشحات إضافية
           @if (extraCount(); as n) {
             <span class="count">{{ n }}</span><span class="sr-only"> مفعّلة</span>
@@ -75,53 +75,56 @@
 
     @if (moreOpen()) {
       <div id="af-more" class="filter-grid filter-grid--more">
-        <div class="field">
-          <label for="af-type">نوع الموضوع</label>
-          <select id="af-type" class="select" (change)="set('subjectType', text($event))">
-            <option value="" [selected]="!ui().subjectType">كل الأنواع</option>
+        <mat-form-field>
+          <mat-label>نوع الموضوع</mat-label>
+          <mat-select id="af-type" [value]="ui().subjectType" (selectionChange)="set('subjectType', $event.value)">
+            <mat-option value="">كل الأنواع</mat-option>
             @for (t of subjectTypes; track t[0]) {
-              <option [value]="t[0]" [selected]="t[0] === ui().subjectType">{{ t[1] }}</option>
+              <mat-option [value]="t[0]">{{ t[1] }}</mat-option>
             }
-          </select>
-        </div>
-        <div class="field">
-          <label for="af-action">الإجراء</label>
-          <select id="af-action" class="select" (change)="set('action', text($event))">
-            <option value="" [selected]="!ui().action">كل الإجراءات</option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الإجراء</mat-label>
+          <mat-select id="af-action" [value]="ui().action" (selectionChange)="set('action', $event.value)">
+            <mat-option value="">كل الإجراءات</mat-option>
             @for (a of actions; track a[0]) {
-              <option [value]="a[0]" [selected]="a[0] === ui().action">{{ a[1] }}</option>
+              <mat-option [value]="a[0]">{{ a[1] }}</mat-option>
             }
-          </select>
-        </div>
-        <div class="field">
-          <label for="af-from">من تاريخ</label>
-          <input id="af-from" type="date" class="input" [value]="ui().from" (change)="set('from', text($event))" />
-        </div>
-        <div class="field">
-          <label for="af-to">إلى تاريخ</label>
-          <input id="af-to" type="date" class="input" [value]="ui().to" (change)="set('to', text($event))" />
-        </div>
-        <div class="field">
-          <label for="af-subject">معرّف الموضوع / العمل</label>
-          <input id="af-subject" type="text" class="input ltr" [value]="ui().subjectId" (change)="set('subjectId', text($event).trim())" />
-        </div>
-        <div class="field">
-          <label for="af-corr">معرّف الارتباط</label>
-          <input id="af-corr" type="text" class="input ltr" [value]="ui().correlationId" (change)="set('correlationId', text($event).trim())" />
-        </div>
-        <label class="checkbox fld-check"><input type="checkbox" [checked]="ui().security" (change)="onSecurity($event)" /> أحداث أمنية فقط</label>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الفترة (من تاريخ — إلى تاريخ)</mat-label>
+          <mat-date-range-input [rangePicker]="rangePicker">
+            <input matStartDate id="af-from" class="ltr" placeholder="من تاريخ" [value]="fromDate()" (dateChange)="set('from', toIso($event.value))" />
+            <input matEndDate id="af-to" class="ltr" placeholder="إلى تاريخ" [value]="toDate()" (dateChange)="set('to', toIso($event.value))" />
+          </mat-date-range-input>
+          <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
+          <mat-date-range-picker #rangePicker />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>معرّف الموضوع / العمل</mat-label>
+          <input matInput id="af-subject" type="text" class="ltr" [value]="ui().subjectId" (change)="set('subjectId', text($event).trim())" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>معرّف الارتباط</mat-label>
+          <input matInput id="af-corr" type="text" class="ltr" [value]="ui().correlationId" (change)="set('correlationId', text($event).trim())" />
+        </mat-form-field>
+        <mat-checkbox class="fld-check" [checked]="ui().security" (change)="set('security', $event.checked)">أحداث أمنية فقط</mat-checkbox>
       </div>
     }
   </div>
   @if (chips().length) {
     <div class="chips" role="group" aria-label="المرشحات النشطة">
-      @for (c of chips(); track c.key) {
-        <span class="chip">
-          {{ c.label }}
-          <button type="button" class="chip-x" [attr.aria-label]="'إزالة المرشح ' + c.label" (click)="clearOne(c.key)"><app-icon name="close" [size]="12" /></button>
-        </span>
-      }
-      <button type="button" class="btn btn--ghost btn--sm" (click)="clearAll()">مسح المرشحات</button>
+      <mat-chip-set aria-label="المرشحات النشطة">
+        @for (c of chips(); track c.key) {
+          <mat-chip (removed)="clearOne(c.key)">
+            {{ c.label }}
+            <button matChipRemove type="button" [attr.aria-label]="'إزالة المرشح ' + c.label"><app-icon name="close" [size]="12" /></button>
+          </mat-chip>
+        }
+      </mat-chip-set>
+      <button type="button" mat-button (click)="clearAll()">مسح المرشحات</button>
     </div>
   }
   @if (store.error()) {

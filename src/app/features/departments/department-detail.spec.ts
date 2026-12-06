@@ -117,7 +117,10 @@ describe('DepartmentDetail', () => {
     });
     await settle();
     expect(el.querySelector('app-data-table')?.textContent).toContain('مشروع الأرشفة');
-    expect(el.querySelector('#df-project')?.textContent).toContain('مشروع الأرشفة');
+    // The options of a Material select live in its overlay panel: open it to see them.
+    el.querySelector<HTMLElement>('#df-project .mat-mdc-select-trigger')?.click();
+    await settle();
+    expect(document.body.querySelector('.mat-mdc-select-panel')?.textContent).toContain('مشروع الأرشفة');
 
     // `navigate` is stubbed, so this is a change made from outside the page.
     await TestBed.inject(Router).navigateByUrl('/?assignee=u9');

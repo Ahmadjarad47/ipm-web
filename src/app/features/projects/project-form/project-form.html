@@ -13,54 +13,44 @@
   }
   <form [id]="uid" [formGroup]="form" (ngSubmit)="submit()" novalidate class="form-grid">
     @if (!isEdit) {
-      <div class="field">
-        <label [attr.for]="uid + '-code'">رمز المشروع <span class="req" aria-hidden="true">*</span></label>
-        <input [id]="uid + '-code'" class="input ltr" formControlName="code" maxlength="10" autocomplete="off" aria-required="true" [attr.aria-invalid]="showError('code')"
-          [attr.aria-describedby]="showError('code') ? uid + '-code-hint ' + uid + '-code-err' : uid + '-code-hint'" (input)="upperCode($event)" />
-        <span [id]="uid + '-code-hint'" class="hint">مثال: PRJ — يسبق أرقام الأعمال</span>
-        @if (showError('code')) {
-          <span [id]="uid + '-code-err'" class="error" role="alert">{{ serverErrors()['code'] || 'حروف لاتينية كبيرة وأرقام (2–10) وتبدأ بحرف' }}</span>
-        }
-      </div>
+      <mat-form-field>
+        <mat-label>رمز المشروع</mat-label>
+        <input matInput [id]="uid + '-code'" class="ltr" dir="ltr" formControlName="code" maxlength="10" autocomplete="off" required [errorStateMatcher]="matcher('code')" (input)="upperCode($event)" />
+        <mat-hint>مثال: PRJ — يسبق أرقام الأعمال</mat-hint>
+        <mat-error>{{ serverErrors()['code'] || 'حروف لاتينية كبيرة وأرقام (2–10) وتبدأ بحرف' }}</mat-error>
+      </mat-form-field>
     }
-    <div class="field" [class.span-2]="isEdit">
-      <label [attr.for]="uid + '-name'">اسم المشروع <span class="req" aria-hidden="true">*</span></label>
-      <input [id]="uid + '-name'" class="input" formControlName="name" maxlength="120" aria-required="true" [attr.aria-invalid]="showError('name')"
-        [attr.aria-describedby]="showError('name') ? uid + '-name-err' : null" />
-      @if (showError('name')) {
-        <span [id]="uid + '-name-err'" class="error" role="alert">{{ serverErrors()['name'] || 'الاسم مطلوب' }}</span>
-      }
-    </div>
-    <div class="field span-2">
-      <label [attr.for]="uid + '-desc'">الوصف</label>
-      <textarea [id]="uid + '-desc'" class="textarea" formControlName="description"></textarea>
-    </div>
-    <div class="field">
-      <label [attr.for]="uid + '-owner'">المالك <span class="req" aria-hidden="true">*</span></label>
-      <select [id]="uid + '-owner'" class="select" formControlName="ownerId" aria-required="true" [attr.aria-invalid]="showError('ownerId')"
-        [attr.aria-describedby]="showError('ownerId') ? uid + '-owner-err' : null">
-        <option value="" disabled>اختر المالك</option>
+    <mat-form-field [class.span-2]="isEdit">
+      <mat-label>اسم المشروع</mat-label>
+      <input matInput [id]="uid + '-name'" formControlName="name" maxlength="120" required [errorStateMatcher]="matcher('name')" />
+      <mat-error>{{ serverErrors()['name'] || 'الاسم مطلوب' }}</mat-error>
+    </mat-form-field>
+    <mat-form-field class="span-2">
+      <mat-label>الوصف</mat-label>
+      <textarea matInput [id]="uid + '-desc'" rows="3" formControlName="description"></textarea>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>المالك</mat-label>
+      <mat-select [id]="uid + '-owner'" formControlName="ownerId" required [errorStateMatcher]="matcher('ownerId')">
         @for (u of activeUsers(); track u.id) {
-          <option [value]="u.id">{{ u.name }}</option>
+          <mat-option [value]="u.id">{{ u.name }}</mat-option>
         }
-      </select>
-      @if (showError('ownerId')) {
-        <span [id]="uid + '-owner-err'" class="error" role="alert">{{ serverErrors()['ownerId'] || 'المالك مطلوب' }}</span>
-      }
-    </div>
+      </mat-select>
+      <mat-error>{{ serverErrors()['ownerId'] || 'المالك مطلوب' }}</mat-error>
+    </mat-form-field>
     @if (!isEdit) {
-      <div class="field">
-        <label [attr.for]="uid + '-template'">القالب</label>
-        <select [id]="uid + '-template'" class="select" formControlName="templateId" (change)="onTemplate($event)">
-          <option value="">بدون قالب</option>
+      <mat-form-field>
+        <mat-label>القالب</mat-label>
+        <mat-select [id]="uid + '-template'" formControlName="templateId" (selectionChange)="onTemplate($event.value)">
+          <mat-option value="">بدون قالب</mat-option>
           @for (t of templates(); track t.id) {
-            <option [value]="t.id">{{ t.name }}</option>
+            <mat-option [value]="t.id">{{ t.name }}</mat-option>
           }
-        </select>
-      </div>
+        </mat-select>
+      </mat-form-field>
     }
     @if (template(); as t) {
-      <div class="field span-2 tpl">
+      <div class="span-2 tpl">
         <p class="muted">{{ t.description }}</p>
         <div class="tpl-types">
           <span class="muted">الأنواع المسموحة:</span>
@@ -73,29 +63,26 @@
         }
       </div>
     }
-    <div class="field">
-      <label [attr.for]="uid + '-start'">تاريخ البداية <span class="req" aria-hidden="true">*</span></label>
-      <input [id]="uid + '-start'" type="date" class="input ltr" formControlName="startDate" aria-required="true" [attr.aria-invalid]="showError('startDate')"
-        [attr.aria-describedby]="showError('startDate') ? uid + '-start-err' : null" (change)="onStart()" />
-      @if (showError('startDate')) {
-        <span [id]="uid + '-start-err'" class="error" role="alert">{{ serverErrors()['startDate'] || 'التاريخ مطلوب' }}</span>
-      }
-    </div>
-    <div class="field">
-      <label [attr.for]="uid + '-end'">تاريخ النهاية <span class="req" aria-hidden="true">*</span></label>
-      <input [id]="uid + '-end'" type="date" class="input ltr" formControlName="endDate" aria-required="true" [attr.aria-invalid]="endHasError()"
-        [attr.aria-describedby]="describeEnd()" />
+    <!-- The controls keep ISO strings; the pickers work with Dates (see shared/util/date-field). -->
+    <mat-form-field>
+      <mat-label>تاريخ البداية</mat-label>
+      <input matInput [id]="uid + '-start'" class="ltr" dir="ltr" [matDatepicker]="startPicker" [value]="startDate()" required
+        [errorStateMatcher]="matcher('startDate')" (dateChange)="onDate('startDate', $event.value)" (blur)="form.controls.startDate.markAsTouched()" />
+      <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+      <mat-datepicker #startPicker />
+      <mat-error>{{ serverErrors()['startDate'] || 'التاريخ مطلوب' }}</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>تاريخ النهاية</mat-label>
+      <input matInput [id]="uid + '-end'" class="ltr" dir="ltr" [matDatepicker]="endPicker" [value]="endDate()" required
+        [errorStateMatcher]="endMatcher" (dateChange)="onDate('endDate', $event.value)" (blur)="form.controls.endDate.markAsTouched()" />
+      <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+      <mat-datepicker #endPicker />
       @if (showEndHint()) {
-        <span [id]="uid + '-end-hint'" class="hint">تم ضبط تاريخ النهاية حسب القالب</span>
+        <mat-hint>تم ضبط تاريخ النهاية حسب القالب</mat-hint>
       }
-      @if (serverErrors()['endDate']) {
-        <span [id]="uid + '-end-err'" class="error" role="alert">{{ serverErrors()['endDate'] }}</span>
-      } @else if (form.hasError('dateRange') && form.controls.endDate.touched) {
-        <span [id]="uid + '-end-err'" class="error" role="alert">تاريخ النهاية يجب ألا يسبق تاريخ البداية</span>
-      } @else if (form.controls.endDate.invalid && form.controls.endDate.touched) {
-        <span [id]="uid + '-end-err'" class="error" role="alert">التاريخ مطلوب</span>
-      }
-    </div>
+      <mat-error>{{ endError() }}</mat-error>
+    </mat-form-field>
   </form>
   @if (isEdit && changes().length) {
     <section class="diff" aria-label="ملخص التغييرات">
@@ -108,8 +95,8 @@
     </section>
   }
   <ng-container dialog-actions>
-    <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-    <button type="submit" [attr.form]="uid" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()">
+    <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+    <button type="submit" [attr.form]="uid" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving()">
       {{ saving() ? 'جارٍ الحفظ…' : isEdit ? 'حفظ التعديلات' : 'إنشاء المشروع' }}
     </button>
   </ng-container>

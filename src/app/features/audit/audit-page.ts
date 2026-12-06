@@ -1,5 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/notifications/toast.service';
@@ -18,6 +25,7 @@ import { CellContext, ColumnDef } from '@shared/ui/data-table/data-table.models'
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { pluralAr } from '@shared/util/plural-ar';
 import { AuditEventDialog } from './audit-event-dialog';
 import { activeChips, AuditFilterKey, AuditUiFilters, EMPTY_AUDIT_FILTERS } from './audit-filters';
@@ -29,7 +37,7 @@ type Cell = TemplateRef<CellContext<AuditEvent>>;
 /** Read-only, append-only audit log with filters and (permitted) CSV export. */
 @Component({
   selector: 'app-audit-page',
-  imports: [PageHeader, DataTable, EmptyState, ErrorState, Avatar, Badge, Icon, AppDatePipe, UserNamePipe],
+  imports: [PageHeader, DataTable, EmptyState, ErrorState, Avatar, Badge, Icon, AppDatePipe, UserNamePipe, MatButtonModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [AuditListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit-page.html',
@@ -53,6 +61,8 @@ export class AuditPage {
 
   /** Mirror of the filter bar, used for the chips and for controlled inputs. */
   protected readonly ui = signal<AuditUiFilters>(EMPTY_AUDIT_FILTERS);
+  protected readonly fromDate = computed(() => isoToDate(this.ui().from));
+  protected readonly toDate = computed(() => isoToDate(this.ui().to));
   protected readonly chips = computed(() =>
     activeChips(this.ui(), (key, value) => {
       switch (key) {
@@ -147,8 +157,8 @@ export class AuditPage {
     this.search$.next(this.text(event));
   }
 
-  protected onSecurity(event: Event): void {
-    this.set('security', (event.target as HTMLInputElement).checked);
+  protected toIso(date: Date | null): string {
+    return dateToIso(date) ?? '';
   }
 
   protected open(row: AuditEvent): void {

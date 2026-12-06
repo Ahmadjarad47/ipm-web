@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltip } from '@angular/material/tooltip';
+import { dateToIso, isoToDate } from '../util/date-field';
 import { of } from 'rxjs';
 import { ApprovalSubject } from '@domain/approvals/approval.models';
 import { emptyPage, PagedResult } from '@core/models/entity.model';
@@ -49,13 +56,13 @@ interface Row {
 /** Collects `proposedChanges` for a `sensitive.change` request: a protected field plus its new value. */
 @Component({
   selector: 'app-proposed-changes-editor',
-  imports: [FormsModule, Icon],
+  imports: [FormsModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltip, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: grid; gap: var(--s-3); }
     .row { display: grid; grid-template-columns: 0.8fr 1.6fr auto; gap: var(--s-2); align-items: start; padding: var(--s-2); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-2); }
     @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
-    .users { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); max-block-size: 120px; overflow: auto; }
+    mat-form-field { display: block; width: 100%; }
     .err { color: var(--c-danger); font-size: var(--fs-xs); }
   `,
   template: `
@@ -63,77 +70,103 @@ interface Row {
     <p class="muted">اختر الحقل المحمي والقيمة الجديدة؛ لا تُطبَّق إلا بعد اكتمال الموافقة.</p>
     @for (r of rows(); track $index; let i = $index) {
       <div class="row">
-        <select class="select" [attr.aria-label]="'الحقل ' + (i + 1)" [ngModel]="r.field" (ngModelChange)="patch(i, { field: $event, value: '' })">
-          @for (f of availableFor(r.field); track f) {
-            <option [value]="f">{{ label(f) }}</option>
-          }
-        </select>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>الحقل</mat-label>
+          <mat-select [attr.aria-label]="'الحقل ' + (i + 1)" [ngModel]="r.field" (ngModelChange)="patch(i, { field: $event, value: '' })">
+            @for (f of availableFor(r.field); track f) {
+              <mat-option [value]="f">{{ label(f) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
         <div>
           @switch (kind(r.field)) {
             @case ('longtext') {
-              <textarea class="textarea" rows="3" [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })"></textarea>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>القيمة الجديدة</mat-label>
+                <textarea matInput rows="3" [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })"></textarea>
+              </mat-form-field>
             }
             @case ('date') {
-              <input type="date" class="input ltr" [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })" />
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>القيمة الجديدة</mat-label>
+                <input matInput class="ltr" [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [matDatepicker]="picker" [value]="dates()[i]" (dateChange)="patch(i, { value: iso($event.value) })" />
+                <mat-datepicker-toggle matIconSuffix [for]="picker" />
+                <mat-datepicker #picker />
+              </mat-form-field>
             }
             @case ('priority') {
-              <select class="select" [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })">
-                <option value="">— اختر —</option>
-                @for (p of priorities; track p) {
-                  <option [value]="p">{{ priorityLabels[p] }}</option>
-                }
-              </select>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>القيمة الجديدة</mat-label>
+                <mat-select [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })">
+                  <mat-option value="">— اختر —</mat-option>
+                  @for (p of priorities; track p) {
+                    <mat-option [value]="p">{{ priorityLabels[p] }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
             }
             @case ('user') {
-              <select class="select" [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })">
-                <option value="">— اختر —</option>
-                @for (u of activeUsers(); track u.id) {
-                  <option [value]="u.id">{{ u.name }}</option>
-                }
-              </select>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>القيمة الجديدة</mat-label>
+                <mat-select [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })">
+                  <mat-option value="">— اختر —</mat-option>
+                  @for (u of activeUsers(); track u.id) {
+                    <mat-option [value]="u.id">{{ u.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
             }
             @case ('type') {
-              <select class="select" [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })">
-                <option value="">— اختر —</option>
-                @for (t of types.items(); track t.id) {
-                  <option [value]="t.id">{{ t.name }}</option>
-                }
-              </select>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>القيمة الجديدة</mat-label>
+                <mat-select [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })">
+                  <mat-option value="">— اختر —</mat-option>
+                  @for (t of types.items(); track t.id) {
+                    <mat-option [value]="t.id">{{ t.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
             }
             @case ('users') {
-              <div class="users" role="group" [attr.aria-label]="'المكلَّفون الجدد'">
-                @for (u of activeUsers(); track u.id) {
-                  <label class="checkbox">
-                    <input type="checkbox" [checked]="csv(r.value).includes(u.id)" (change)="toggleUser(i, u.id, $any($event.target).checked)" />
-                    {{ u.name }}
-                  </label>
-                }
-              </div>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>المكلَّفون الجدد</mat-label>
+                <mat-select multiple [attr.aria-label]="'المكلَّفون الجدد'" [ngModel]="userSets()[i]" (ngModelChange)="setUsers(i, $event)">
+                  @for (u of activeUsers(); track u.id) {
+                    <mat-option [value]="u.id">{{ u.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
             }
             @case ('parent') {
-              <select class="select" [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })">
-                <option value="">— بلا أب —</option>
-                @for (w of siblings(); track w.id) {
-                  <option [value]="w.id">{{ w.ref }} — {{ w.title }}</option>
-                }
-              </select>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>القيمة الجديدة</mat-label>
+                <mat-select [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })">
+                  <mat-option value="">— بلا أب —</mat-option>
+                  @for (w of siblings(); track w.id) {
+                    <mat-option [value]="w.id">{{ w.ref }} — {{ w.title }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
             }
             @default {
-              <input class="input" [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })" />
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>القيمة الجديدة</mat-label>
+                <input matInput [attr.aria-label]="'القيمة الجديدة ' + (i + 1)" [ngModel]="r.value" (ngModelChange)="patch(i, { value: $event })" />
+              </mat-form-field>
             }
           }
           @if (errors()[r.field]; as e) {
             <span class="err" role="alert">{{ e }}</span>
           }
         </div>
-        <button type="button" class="btn btn--ghost btn--sm btn--icon" [attr.aria-label]="'حذف الحقل ' + (i + 1)" [disabled]="rows().length === 1" (click)="remove(i)">
+        <button type="button" mat-icon-button [attr.aria-label]="'حذف الحقل ' + (i + 1)" matTooltip="حذف الحقل" [disabled]="rows().length === 1" (click)="remove(i)">
           <app-icon name="trash" [size]="15" />
         </button>
       </div>
     }
     @if (unused().length) {
       <div>
-        <button type="button" class="btn btn--outline btn--sm" (click)="add()"><app-icon name="plus" [size]="14" /> حقل آخر</button>
+        <button type="button" mat-stroked-button (click)="add()"><app-icon name="plus" [size]="14" /> حقل آخر</button>
       </div>
     }
   `,
@@ -212,10 +245,15 @@ export class ProposedChangesEditor {
     this.write(this.rows().map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
 
-  protected toggleUser(i: number, userId: string, checked: boolean): void {
-    const current = this.csv(this.rows()[i].value);
-    const next = checked ? [...current, userId] : current.filter((id) => id !== userId);
-    this.patch(i, { value: [...new Set(next)].sort().join(',') });
+  protected readonly dates = computed(() => this.rows().map((r) => isoToDate(r.value)));
+  protected readonly userSets = computed(() => this.rows().map((r) => this.csv(r.value)));
+
+  protected iso(date: Date | null): string {
+    return dateToIso(date) ?? '';
+  }
+
+  protected setUsers(i: number, ids: readonly string[]): void {
+    this.patch(i, { value: [...new Set(ids)].sort().join(',') });
   }
 
   private write(rows: readonly Row[]): void {

@@ -1,3 +1,5 @@
+import { MatButton } from '@angular/material/button';
+import { MatCard, MatCardContent } from '@angular/material/card';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ToastService } from '@core/notifications/toast.service';
 import { StatusesApi, StatusLookup } from '@domain/workflow/workflow.api';
@@ -23,7 +25,7 @@ interface StatusGroup {
 
 @Component({
   selector: 'app-statuses-tab',
-  imports: [Badge, Icon, ActiveToggle, AdminNotice, HelpTip, Skeleton, ErrorState],
+  imports: [MatButton, MatCard, MatCardContent, Badge, Icon, ActiveToggle, AdminNotice, HelpTip, Skeleton, ErrorState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../shared/admin-table.scss',
   template: `
@@ -35,12 +37,12 @@ interface StatusGroup {
         <app-skeleton variant="table" [count]="5" />
       } @else {
         @for (g of groups(); track g.scope) {
-          <section class="card" [attr.aria-labelledby]="'grp-' + g.scope">
-            <div class="card-body row">
+          <mat-card appearance="outlined" [attr.aria-labelledby]="'grp-' + g.scope">
+            <mat-card-content class="row">
               <h2 class="section-title" [id]="'grp-' + g.scope">{{ g.title }}</h2>
               <span class="spacer"></span>
-              <button type="button" class="btn btn--outline btn--sm" (click)="open(null, g.scope)"><app-icon name="plus" [size]="14" /> حالة جديدة</button>
-            </div>
+              <button type="button" mat-stroked-button (click)="open(null, g.scope)"><app-icon name="plus" [size]="14" /> حالة جديدة</button>
+            </mat-card-content>
             <div class="scroll">
               <table class="atable">
                 <caption class="sr-only">{{ g.title }}</caption>
@@ -63,16 +65,16 @@ interface StatusGroup {
                       <td class="num">{{ s.order }}</td>
                       <td class="num"><app-active-toggle [checked]="s.active" [label]="'تفعيل ' + s.name" (toggled)="setActive(s, $event)" /></td>
                       <td class="actions">
-                        <button type="button" class="btn btn--ghost btn--sm" (click)="open(s, s.scope)" [attr.aria-label]="'تعديل ' + s.name"><app-icon name="edit" [size]="15" /> تعديل</button>
+                        <button type="button" mat-button (click)="open(s, s.scope)" [attr.aria-label]="'تعديل ' + s.name"><app-icon name="edit" [size]="15" /> تعديل</button>
                       </td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="6" class="muted">لا توجد حالات في هذه المجموعة. <button type="button" class="btn btn--outline btn--sm" (click)="open(null, g.scope)"><app-icon name="plus" [size]="14" /> حالة جديدة</button></td></tr>
+                    <tr><td colspan="6" class="muted">لا توجد حالات في هذه المجموعة. <button type="button" mat-stroked-button (click)="open(null, g.scope)"><app-icon name="plus" [size]="14" /> حالة جديدة</button></td></tr>
                   }
                 </tbody>
               </table>
             </div>
-          </section>
+          </mat-card>
         }
       }
     </div>

@@ -1,5 +1,7 @@
 import { environment } from '@env/environment';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 import { rxResource } from '@core/state/safe-resource';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
@@ -54,6 +56,7 @@ const PROGRESS_HELP = 'تُحتسب الأعمال الطرفية فقط (الت
 @Component({
   selector: 'app-project-detail',
   imports: [
+    MatButtonModule, MatCardModule,
     CanDirective, PageHeader, EmptyState, ErrorState, Skeleton, HelpTip, Icon, StatusBadge, Badge, KpiCard, Tabs, ProjectProgress, AppDatePipe, UserNamePipe, RouterLink,
     ActionsMenu, ProjectStatusHistory,
     ProjectWorkItemsTab, ProjectGraphTab, ProjectSettingsTab, AttachmentsPanel, ProjectMembersTab, ProjectGitTab, ProjectApprovalsTab, CommentsPanel, ActivityLog,

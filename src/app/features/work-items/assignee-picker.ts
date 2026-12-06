@@ -11,6 +11,9 @@ import {
   model,
   signal,
 } from '@angular/core';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '@core/auth/auth.service';
 import { DepartmentLookup } from '@domain/departments/department.api';
 import { UserLookup } from '@domain/users/user.api';
@@ -25,7 +28,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-assignee-picker',
-  imports: [NgTemplateOutlet, DepartmentLookupError],
+  imports: [NgTemplateOutlet, DepartmentLookupError, MatCheckbox, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (departments.error()) {
@@ -33,17 +36,17 @@ let nextId = 0;
     } @else if (pending()) {
       <span class="muted" role="status">جارٍ تحميل الأقسام…</span>
     } @else if (options().length) {
-      <div class="field filter">
-        <label [attr.for]="uid">القسم</label>
-        <select [id]="uid" class="select" [disabled]="disabled()" (change)="pickDepartment($event)">
+      <mat-form-field class="filter">
+        <mat-label>القسم</mat-label>
+        <mat-select [id]="uid" [disabled]="disabled()" [value]="department()" (selectionChange)="chosen.set($event.value)">
           @if (!preferred() || !department()) {
-            <option value="" [selected]="!department()">كل الأقسام</option>
+            <mat-option value="">كل الأقسام</mat-option>
           }
           @for (d of options(); track d.id) {
-            <option [value]="d.id" [selected]="d.id === department()">{{ d.name }}</option>
+            <mat-option [value]="d.id">{{ d.name }}</mat-option>
           }
-        </select>
-      </div>
+        </mat-select>
+      </mat-form-field>
     }
     <div
       class="list"
@@ -76,21 +79,12 @@ let nextId = 0;
     }
 
     <ng-template #member let-id>
-      <label class="checkbox">
-        <input
-          type="checkbox"
-          [value]="id"
-          [checked]="value().includes(id)"
-          [disabled]="disabled()"
-          (change)="toggle(id)"
-        />
-        <span>
-          {{ users.nameOf(id) }}
-          @if (departmentNameOf(id); as name) {
-            <span class="muted department">{{ name }}</span>
-          }
-        </span>
-      </label>
+      <mat-checkbox [value]="id" [checked]="value().includes(id)" [disabled]="disabled()" (change)="toggle(id)">
+        {{ users.nameOf(id) }}
+        @if (departmentNameOf(id); as name) {
+          <span class="muted department">{{ name }}</span>
+        }
+      </mat-checkbox>
     </ng-template>
   `,
   styles: `
@@ -101,6 +95,7 @@ let nextId = 0;
       max-inline-size: 100%;
     }
     .filter {
+      inline-size: 100%;
       max-inline-size: 320px;
     }
     .list {
@@ -147,7 +142,7 @@ export class AssigneePicker {
 
   protected readonly uid = `assignee-department-${++nextId}`;
   /** The department the user chose; `null` until they choose (or tick someone, which keeps the list still). */
-  private readonly chosen = signal<string | null>(null);
+  protected readonly chosen = signal<string | null>(null);
 
   protected readonly pending = computed(
     () => this.departments.loading() && !this.departments.items().length,
@@ -198,7 +193,7 @@ export class AssigneePicker {
           focused = true;
           return;
         }
-        const first = root.querySelector<HTMLElement>('select, input');
+        const first = root.querySelector<HTMLElement>('mat-select, input');
         (first ?? root.querySelector('button'))?.focus();
       }
       focused = !pending && root.contains(document.activeElement);
@@ -207,10 +202,6 @@ export class AssigneePicker {
 
   protected departmentNameOf(userId: string): string {
     return this.departments.get(this.departmentOf(userId))?.name ?? '';
-  }
-
-  protected pickDepartment(event: Event): void {
-    this.chosen.set((event.target as HTMLSelectElement).value);
   }
 
   protected toggle(id: string): void {

@@ -17,6 +17,7 @@ import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { AppDatePipe, UserNamesPipe } from '@shared/pipes/pipes';
+import { MatButtonModule } from '@angular/material/button';
 import { ActionMenu, MenuEntry } from './action-menu';
 import { DevIndicatorView } from './dev-indicator';
 import { BoardCard, filterBoardItems, unionColumns } from './kanban-columns';
@@ -50,7 +51,7 @@ const todayIso = (): string => {
  */
 @Component({
   selector: 'app-kanban-board',
-  imports: [NgTemplateOutlet, RouterLink, TypeChip, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe, DevIndicatorView, ActionMenu, Skeleton, ErrorState, EmptyState, Icon],
+  imports: [NgTemplateOutlet, RouterLink, TypeChip, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe, DevIndicatorView, ActionMenu, Skeleton, ErrorState, EmptyState, Icon, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kanban-board.html',
   styleUrl: './kanban-board.scss',

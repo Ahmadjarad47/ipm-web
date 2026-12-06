@@ -1,4 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTooltip } from '@angular/material/tooltip';
 import { rxResource } from '@core/state/safe-resource';
 import { map, switchMap } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -31,13 +35,13 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
 
 @Component({
   selector: 'app-project-git-tab',
-  imports: [CanDirective, Badge, Icon, EmptyState, ErrorState, Skeleton, RelativeTimePipe, AppDatePipe, GitDeliveries, GitSimulator, GitRefPattern],
+  imports: [MatButtonModule, MatExpansionModule, MatProgressBarModule, MatTooltip, CanDirective, Badge, Icon, EmptyState, ErrorState, Skeleton, RelativeTimePipe, AppDatePipe, GitDeliveries, GitSimulator, GitRefPattern],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="head">
       <h2 class="section-title">المستودعات</h2>
       @if (!project().archived && canManage()) {
-        <button type="button" class="btn btn--primary btn--sm" (click)="connect()">
+        <button type="button" mat-flat-button (click)="connect()">
           <app-icon name="link" [size]="14" /> ربط مستودع
         </button>
       }
@@ -56,21 +60,21 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
               <span class="muted">بيانات الاعتماد محفوظة</span>
             }
             @if (r.connected) {
-              <button *appCan="'git.sync'; project: project().id" type="button" class="btn btn--outline btn--sm" [disabled]="syncing() === r.id" [attr.aria-busy]="syncing() === r.id" (click)="sync(r)">
+              <button *appCan="'git.sync'; project: project().id" type="button" mat-stroked-button [disabled]="syncing() === r.id" [attr.aria-busy]="syncing() === r.id" (click)="sync(r)">
                 <app-icon name="refresh" [size]="14" /> {{ syncing() === r.id ? 'جارٍ المزامنة…' : 'مزامنة' }}
               </button>
             } @else {
-              <button type="button" class="btn btn--outline btn--sm" disabled [attr.aria-describedby]="'sync-off-' + r.id">
+              <button type="button" mat-stroked-button disabled [attr.aria-describedby]="'sync-off-' + r.id">
                 <app-icon name="refresh" [size]="14" /> مزامنة
               </button>
               <span class="muted why" [id]="'sync-off-' + r.id">المستودع مفصول؛ أعد ربطه قبل المزامنة.</span>
             }
             @if (r.connected && canManage() && !project().archived) {
-              <button type="button" class="btn btn--outline btn--sm" [disabled]="rotating() === r.id" (click)="rotate(r)">تدوير السر</button>
-              <button type="button" class="btn btn--danger btn--sm" (click)="disconnect(r)">فصل</button>
+              <button type="button" mat-stroked-button [disabled]="rotating() === r.id" (click)="rotate(r)">تدوير السر</button>
+              <button type="button" mat-stroked-button class="mat-danger" (click)="disconnect(r)">فصل</button>
             }
             @if (syncing() === r.id) {
-              <div class="line bar" role="progressbar" aria-label="جارٍ مزامنة الإيداعات من الخادم"><span></span></div>
+              <mat-progress-bar class="line" mode="indeterminate" aria-label="جارٍ مزامنة الإيداعات من الخادم" />
             }
             <p class="line muted sync-line" aria-live="polite">
               آخر مزامنة:
@@ -87,8 +91,10 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
               </div>
             }
             @if (webhookStepsFor(r); as steps) {
-              <details class="line setup">
-                <summary>إعداد Webhook</summary>
+              <mat-expansion-panel class="line setup" appearance="flat">
+                <mat-expansion-panel-header>
+                  <mat-panel-title>إعداد Webhook</mat-panel-title>
+                </mat-expansion-panel-header>
                 <ol class="steps">
                   @for (s of steps; track $index) {
                     <li>
@@ -96,14 +102,14 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
                       @if (s.code) {
                         <span #codeEl class="ltr code">{{ s.code }}</span>
                         @if ($first && r.webhookUrl) {
-                          <button type="button" class="btn btn--ghost btn--sm" (click)="copy(s.code, codeEl)"><app-icon name="copy" [size]="14" /> نسخ</button>
+                          <button type="button" mat-button (click)="copy(s.code, codeEl)"><app-icon name="copy" [size]="14" /> نسخ</button>
                         }
                       }
                     </li>
                   }
                   <li class="muted">السر لا يُعرض بعد الربط؛ استخدم «تدوير السر» للحصول على سر جديد يُعرض مرة واحدة.</li>
                 </ol>
-              </details>
+              </mat-expansion-panel>
             }
           </li>
         }
@@ -145,7 +151,7 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
             </div>
             <span class="spacer"></span>
             <span class="muted">{{ (e.occurredAt ?? e.createdAt) | relativeTime }}</span>
-            <a class="btn btn--ghost btn--icon btn--sm" [href]="e.url" target="_blank" rel="noopener noreferrer" aria-label="فتح في المستودع">
+            <a mat-icon-button [href]="e.url" target="_blank" rel="noopener noreferrer" aria-label="فتح في المستودع" matTooltip="فتح في المستودع">
               <app-icon name="link" [size]="16" />
             </a>
           </li>
@@ -163,11 +169,7 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
     .sync-line { font-size: var(--fs-sm); }
     .why { font-size: var(--fs-sm); }
     .banner { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--c-danger-bg); color: var(--c-danger); }
-    .bar { block-size: 4px; border-radius: 2px; background: var(--c-border); overflow: hidden; }
-    .bar span { display: block; inline-size: 40%; block-size: 100%; background: var(--c-primary); animation: slide 1.2s ease-in-out infinite; }
-    @keyframes slide { from { margin-inline-start: -40%; } to { margin-inline-start: 100%; } }
-    @media (prefers-reduced-motion: reduce) { .bar span { animation: none; inline-size: 100%; } }
-    .setup summary { cursor: pointer; font-weight: 600; color: var(--c-primary); }
+    .setup { box-shadow: none; border: 1px solid var(--c-border); }
     .steps { margin: var(--s-2) 0 0; padding-inline-start: var(--s-5); display: grid; gap: var(--s-2); }
     .code { background: var(--c-surface-2); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
     app-git-deliveries { display: block; margin-block-start: var(--s-6); }
@@ -181,9 +183,6 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
     .banner { overflow-wrap: anywhere; }
     @media (max-width: 768px) {
       .spacer { display: none; }
-    }
-    @media (pointer: coarse), (max-width: 768px) {
-      .setup summary { display: flex; align-items: center; min-block-size: 44px; }
     }
   `,
 })

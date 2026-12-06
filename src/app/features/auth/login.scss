@@ -60,29 +60,15 @@
 
 .link {
   align-self: flex-start;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
   color: var(--c-emerald-700);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
-.demo-btn {
+.demo-action {
   min-height: 44px;
 }
 
 @media (max-width: 480px) {
   .head {
     flex-wrap: wrap;
-  }
-}
-
-@media (pointer: coarse), (max-width: 768px) {
-  .link {
-    min-height: 44px;
   }
 }

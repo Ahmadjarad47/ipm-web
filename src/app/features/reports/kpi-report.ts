@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -41,7 +44,7 @@ const HELP_DEPENDENCY = 'محجوب: عمل مفتوح يحجبه رابط من 
 /** KPI report: metrics, distribution by stable category, per-project progress, overdue items, export. */
 @Component({
   selector: 'app-kpi-report',
-  imports: [RouterLink, KpiCard, EmptyState, ErrorState, HelpTip, Skeleton, Icon, StatusBadge, TypeChip, AvatarStack, AppDatePipe, UserNamesPipe],
+  imports: [RouterLink, MatButtonModule, MatProgressBarModule, MatTableModule, KpiCard, EmptyState, ErrorState, HelpTip, Skeleton, Icon, StatusBadge, TypeChip, AvatarStack, AppDatePipe, UserNamesPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kpi-report.html',
   styleUrl: './kpi-report.scss',
@@ -64,6 +67,9 @@ export class KpiReport {
   protected readonly helpLeaf = HELP_LEAF_ITEMS;
   protected readonly helpDeps = HELP_DEPENDENCY;
   protected readonly categories = STATUS_CATEGORIES.map((key) => ({ key, label: STATUS_CATEGORY_LABELS[key] }));
+  protected readonly matrixColumns = ['type', ...STATUS_CATEGORIES.map((_, i) => 'c' + i), 'total', 'percent'];
+  protected readonly projectColumns = ['code', 'name', 'status', 'progress', 'counted', 'overdue'];
+  protected readonly overdueColumns = ['ref', 'title', 'project', 'assignees', 'due'];
   protected readonly generatedAt = new Date().toISOString();
 
   /** Calendar "today" in the organisation zone (NFR-10). */

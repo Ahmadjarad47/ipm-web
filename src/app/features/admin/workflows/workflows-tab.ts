@@ -1,3 +1,9 @@
+import { MatButton } from '@angular/material/button';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
 import { PERMISSION_LABELS } from '@core/auth/permission-labels';
@@ -23,7 +29,7 @@ import { TransitionRuleData, TransitionRuleDialog } from './transition-rule-dial
 
 @Component({
   selector: 'app-workflows-tab',
-  imports: [Badge, Icon, EmptyState, AdminNotice, TransitionMatrix, HelpTip, Skeleton, ErrorState],
+  imports: [MatButton, MatCard, MatCardContent, MatChipsModule, MatFormFieldModule, MatSelectModule, Badge, Icon, EmptyState, AdminNotice, TransitionMatrix, HelpTip, Skeleton, ErrorState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './workflows-tab.scss',
   template: `
@@ -37,60 +43,65 @@ import { TransitionRuleData, TransitionRuleDialog } from './transition-rule-dial
       } @else if (!workflows.items().length) {
         <app-empty-state icon="flow" title="لا توجد مسارات عمل" text="تُنشأ المسارات مع بيانات النظام الأولية؛ تواصل مع مدير النظام إن كنت تتوقع مسارًا هنا." />
       } @else if (workflow(); as wf) {
-        <div class="card"><div class="card-body stack">
+        <mat-card appearance="outlined"><mat-card-content class="stack">
           <div class="form-grid">
-            <div class="field">
-              <label for="wf-pick">سير العمل <app-help-tip [text]="scopeHelp" /></label>
-              <select id="wf-pick" class="select" [value]="wf.id" (change)="select($event)">
+            <mat-form-field>
+              <mat-label>سير العمل</mat-label>
+              <mat-select id="wf-pick" #pick [value]="wf.id" (selectionChange)="select($event.value, pick)">
                 @for (w of workflows.items(); track w.id) {
-                  <option [value]="w.id" [selected]="w.id === wf.id">{{ w.name }}</option>
+                  <mat-option [value]="w.id">{{ w.name }}</mat-option>
                 }
-              </select>
-              <span class="hint"><span class="ltr">{{ wf.key }}</span> · {{ wf.scope === 'project' ? 'للمشاريع' : 'للأعمال' }}</span>
-            </div>
-            <div class="field">
-              <label for="wf-init">الحالة الابتدائية (واحدة بالضبط)</label>
-              <select id="wf-init" class="select" [disabled]="!canManage()" (change)="setInitial($event)">
+              </mat-select>
+              <mat-hint><span class="ltr">{{ wf.key }}</span> · {{ wf.scope === 'project' ? 'للمشاريع' : 'للأعمال' }}</mat-hint>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>الحالة الابتدائية (واحدة بالضبط)</mat-label>
+              <mat-select id="wf-init" [disabled]="!canManage()" [value]="initialId()" [errorStateMatcher]="initialMatcher" (selectionChange)="setInitial($event.value)">
                 @for (s of members(); track s.id) {
-                  <option [value]="s.id" [selected]="s.id === initialId()">{{ s.name }}</option>
+                  <mat-option [value]="s.id">{{ s.name }}</mat-option>
                 }
-              </select>
-              @if (serverErrors()['initialStatusId']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
-            </div>
+              </mat-select>
+              <mat-error>{{ serverErrors()['initialStatusId'] }}</mat-error>
+            </mat-form-field>
           </div>
+          <app-help-tip [text]="scopeHelp" />
 
           <div>
             <h3 class="sub">حالات هذا المسار <app-help-tip [text]="categoryHelp" /></h3>
             <div class="chips">
-              @for (s of members(); track s.id) {
-                <span class="chip" [style.--sw]="s.color">
-                  <span class="dot"></span>{{ s.name }}
-                  @if (s.id === initialId()) {
-                    <app-badge tone="gold">ابتدائية</app-badge>
-                  } @else if (canManage()) {
-                    <button type="button" class="x" (click)="removeStatus(s.id)" [attr.aria-label]="'إزالة ' + s.name"><app-icon name="close" [size]="12" /></button>
-                  }
-                </span>
-              }
+              <mat-chip-set aria-label="حالات هذا المسار">
+                @for (s of members(); track s.id) {
+                  <mat-chip [style.--sw]="s.color" (removed)="removeStatus(s.id)">
+                    <span class="dot"></span>{{ s.name }}
+                    @if (s.id === initialId()) {
+                      <app-badge tone="gold">ابتدائية</app-badge>
+                    } @else if (canManage()) {
+                      <button type="button" matChipRemove [attr.aria-label]="'إزالة ' + s.name"><app-icon name="close" [size]="12" /></button>
+                    }
+                  </mat-chip>
+                }
+              </mat-chip-set>
               @if (canManage() && available().length) {
-                <select class="select add" aria-label="إضافة حالة" (change)="addStatus($event)">
-                  <option value="">+ إضافة حالة…</option>
-                  @for (s of available(); track s.id) {
-                    <option [value]="s.id">{{ s.name }}</option>
-                  }
-                </select>
+                <mat-form-field class="add" subscriptSizing="dynamic">
+                  <mat-label>إضافة حالة</mat-label>
+                  <mat-select #add aria-label="إضافة حالة" (selectionChange)="addStatus($event.value, add)">
+                    @for (s of available(); track s.id) {
+                      <mat-option [value]="s.id">{{ s.name }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
               }
             </div>
           </div>
-        </div></div>
+        </mat-card-content></mat-card>
 
-        <section class="card" aria-labelledby="mx-title"><div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="mx-title"><mat-card-content class="stack">
           <h3 class="section-title" id="mx-title">مصفوفة الانتقالات <app-help-tip [text]="blockedHelp" label="شرح قواعد الانتقال" /></h3>
           <app-transition-matrix [statuses]="members()" [transitions]="visibleTransitions()" [readonly]="!canManage()"
             (toggled)="toggle($event)" (editRule)="editRule($event)" />
-        </div></section>
+        </mat-card-content></mat-card>
 
-        <section class="card" aria-labelledby="list-title"><div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="list-title"><mat-card-content class="stack">
           <h3 class="section-title" id="list-title">الانتقالات المسموحة ({{ visibleTransitions().length }})</h3>
           <ul class="tlist">
             @for (t of visibleTransitions(); track t.fromStatusId + t.toStatusId) {
@@ -104,12 +115,12 @@ import { TransitionRuleData, TransitionRuleDialog } from './transition-rule-dial
               <li class="muted">لا توجد انتقالات مسموحة بعد.</li>
             }
           </ul>
-        </div></section>
+        </mat-card-content></mat-card>
 
         @if (canManage()) {
           <div class="row">
-            <button type="button" class="btn btn--primary" [disabled]="!dirty() || saving()" [attr.aria-busy]="saving() ? 'true' : null" (click)="save(wf.id, wf.version)">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ سير العمل' }}</button>
-            <button type="button" class="btn btn--outline" [disabled]="!dirty()" (click)="reset()">تراجع عن التغييرات</button>
+            <button type="button" mat-flat-button [disabled]="!dirty() || saving()" [attr.aria-busy]="saving() ? 'true' : null" (click)="save(wf.id, wf.version)">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ سير العمل' }}</button>
+            <button type="button" mat-stroked-button [disabled]="!dirty()" (click)="reset()">تراجع عن التغييرات</button>
             @if (dirty()) {
               <span class="muted">توجد تغييرات غير محفوظة.</span>
             }
@@ -117,7 +128,7 @@ import { TransitionRuleData, TransitionRuleDialog } from './transition-rule-dial
         }
 
         @if (serverMessage() || errorList().length) {
-          <section class="card err-box" role="alert" aria-label="أخطاء الحفظ"><div class="card-body stack">
+          <mat-card appearance="outlined" class="err-box" role="alert" aria-label="أخطاء الحفظ"><mat-card-content class="stack">
             @if (serverMessage(); as m) { <strong>{{ m }}</strong> }
             @if (errorList().length) {
               <ul>
@@ -130,7 +141,7 @@ import { TransitionRuleData, TransitionRuleDialog } from './transition-rule-dial
               </ul>
               <p>انقل الأعمال أولًا إلى حالة أخرى باقية في المسار (من لوحة كانبان أو الإجراءات الجماعية)، ثم أعد حفظ المسار.</p>
             }
-          </div></section>
+          </mat-card-content></mat-card>
         }
       }
     </div>
@@ -187,6 +198,8 @@ export class WorkflowsTab {
     return this.transitions().filter((t) => ids.has(t.fromStatusId) && ids.has(t.toStatusId));
   });
 
+  protected readonly initialMatcher: ErrorStateMatcher = { isErrorState: () => !!this.serverErrors()['initialStatusId'] };
+
   protected nameOf(id: string): string {
     return this.statuses.get(id)?.name ?? '—';
   }
@@ -200,16 +213,14 @@ export class WorkflowsTab {
     ];
   }
 
-  protected select(event: Event): void {
-    const select = event.target as HTMLSelectElement;
+  protected select(value: string, source: MatSelect): void {
     const current = this.workflow()?.id ?? '';
-    if (select.value === current) return;
+    if (value === current) return;
     if (!this.dirty()) {
-      this.selectedId.set(select.value);
+      this.selectedId.set(value);
       return;
     }
     // Switching workflows resets the draft: ask first, and put the select back when the admin keeps editing.
-    const next = select.value;
     this.confirm
       .confirm({
         title: 'تغييرات غير محفوظة',
@@ -218,23 +229,22 @@ export class WorkflowsTab {
         danger: true,
       })
       .subscribe((ok) => {
-        if (ok) this.selectedId.set(next);
-        else select.value = current;
+        if (ok) this.selectedId.set(value);
+        else source.value = current;
       });
   }
 
-  protected setInitial(event: Event): void {
-    this.initialId.set((event.target as HTMLSelectElement).value);
+  protected setInitial(id: string): void {
+    this.initialId.set(id);
     this.dirty.set(true);
   }
 
-  protected addStatus(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    if (select.value) {
-      this.statusIds.update((ids) => [...ids, select.value]);
+  protected addStatus(id: string, source: MatSelect): void {
+    if (id) {
+      this.statusIds.update((ids) => [...ids, id]);
       this.dirty.set(true);
     }
-    select.value = '';
+    source.value = null;
   }
 
   /** Preview the impact first, then drop the status (and its transitions) from the draft. */

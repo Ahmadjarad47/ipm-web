@@ -7,7 +7,7 @@ export function focusFirstInvalid(formId: string): void {
   const form = document.getElementById(formId);
   if (!form) return;
   const control = form.querySelector<HTMLElement>(
-    'input.ng-invalid:not(:disabled), select.ng-invalid:not(:disabled), textarea.ng-invalid:not(:disabled), [aria-invalid="true"]:not(:disabled)',
+    'input.ng-invalid:not(:disabled), select.ng-invalid:not(:disabled), mat-select.ng-invalid:not(.mat-mdc-select-disabled), textarea.ng-invalid:not(:disabled), [aria-invalid="true"]:not(:disabled)',
   );
   if (control) {
     control.focus();

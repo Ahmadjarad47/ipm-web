@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AuthService } from '@core/auth/auth.service';
 import { correlationIdInterceptor, errorInterceptor } from '@core/http/interceptors';
 import { DepartmentLookup } from '@domain/departments/department.api';
+import { chooseOption, offeredValues, selectValue } from '../shared/select-test';
 import { DepartmentField } from './department-field';
 
 const GENERAL = { id: 'general', name: 'General', isActive: true, isDefault: true };
@@ -59,8 +60,7 @@ describe('DepartmentField', () => {
   }
 
   const lookup = () => http.expectOne((r) => r.url.endsWith('/departments/lookup'));
-  const offered = (el: HTMLElement) =>
-    [...el.querySelectorAll<HTMLOptionElement>('option:not([value=""])')].map((o) => o.value);
+  const offered = (fixture: ComponentFixture<DepartmentField>) => offeredValues(fixture);
 
   async function reload(fixture: ComponentFixture<DepartmentField>, answer: unknown[]) {
     TestBed.inject(DepartmentLookup).reload();
@@ -69,10 +69,8 @@ describe('DepartmentField', () => {
     await settle(fixture);
   }
 
-  function choose(el: HTMLElement, id: string): void {
-    const select = el.querySelector('select')!;
-    select.value = id;
-    select.dispatchEvent(new Event('change'));
+  function choose(fixture: ComponentFixture<DepartmentField>, id: string): void {
+    chooseOption(fixture, id);
   }
 
   it('offers the active departments and chooses none by itself, not even the default', async () => {
@@ -80,9 +78,9 @@ describe('DepartmentField', () => {
     lookup().flush(DEPARTMENTS);
     await settle(fixture);
 
-    expect(offered(el)).toEqual(['general', 'it']);
+    expect(offered(fixture)).toEqual(['general', 'it']);
     expect(control.value).toBe('');
-    expect(el.querySelector('select')?.value).toBe('');
+    expect(selectValue(fixture)).toBe('');
   });
 
   it('takes the only active department of the first load, when asked to', async () => {
@@ -91,7 +89,7 @@ describe('DepartmentField', () => {
     await settle(fixture);
 
     expect(control.value).toBe('it');
-    expect(el.querySelector('select')?.value).toBe('it');
+    expect(selectValue(fixture)).toBe('it');
   });
 
   it('does not take a department that becomes the only one later', async () => {
@@ -107,15 +105,15 @@ describe('DepartmentField', () => {
     const { fixture, control, el } = await render();
     lookup().flush(DEPARTMENTS);
     await settle(fixture);
-    choose(el, 'it');
+    choose(fixture, 'it');
 
     await reload(fixture, [GENERAL, { ...IT, isActive: false }]);
 
     expect(control.value).toBe('');
     expect(el.textContent).toContain('لم يعد متاحًا');
-    expect(el.querySelector('select')?.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('mat-select')?.getAttribute('aria-invalid')).toBe('true');
 
-    choose(el, 'general');
+    choose(fixture, 'general');
     await settle(fixture);
     expect(el.textContent).not.toContain('لم يعد متاحًا');
   });
@@ -125,9 +123,9 @@ describe('DepartmentField', () => {
     lookup().flush(DEPARTMENTS);
     await settle(fixture);
 
-    expect(offered(el)).toEqual(['general', 'it', 'old']);
+    expect(offered(fixture)).toEqual(['general', 'it', 'old']);
     expect(control.value).toBe('old');
-    expect(el.querySelector('select')?.value).toBe('old');
+    expect(selectValue(fixture)).toBe('old');
     expect(el.textContent).toContain('القسم الحالي معطّل');
   });
 
@@ -136,10 +134,10 @@ describe('DepartmentField', () => {
 
     expect(el.textContent).toContain('انتظر حتى يكتمل تحميل الأقسام');
     expect(el.textContent).not.toContain('القسم مطلوب');
-    expect(el.querySelector('label')?.hasAttribute('for')).toBe(false);
+    expect(el.querySelector('mat-select')).toBeNull();
     lookup().flush(DEPARTMENTS);
     await settle(fixture);
-    expect(el.querySelector('label')?.getAttribute('for')).toBe('f');
+    expect(el.querySelector('mat-select')?.id).toBe('f');
   });
 
   it('shows the failure with its trace id and a retry that loads the list again', async () => {
@@ -149,8 +147,7 @@ describe('DepartmentField', () => {
     failed.flush(null, { status: 500, statusText: 'Server Error' });
     await settle(fixture);
 
-    expect(el.querySelector('select')).toBeNull();
-    expect(el.querySelector('label')?.hasAttribute('for')).toBe(false);
+    expect(el.querySelector('mat-select')).toBeNull();
     expect(el.textContent).toContain('تعذّر تحميل الأقسام');
     expect(el.textContent).toContain(traceId);
 
@@ -158,7 +155,7 @@ describe('DepartmentField', () => {
     await settle(fixture);
     lookup().flush(DEPARTMENTS);
     await settle(fixture);
-    expect(offered(el)).toEqual(['general', 'it']);
+    expect(offered(fixture)).toEqual(['general', 'it']);
   });
 
   it('gives a next step and a retry when there is no active department', async () => {
@@ -171,6 +168,6 @@ describe('DepartmentField', () => {
     await settle(fixture);
     lookup().flush(DEPARTMENTS);
     await settle(fixture);
-    expect(offered(el)).toEqual(['general', 'it']);
+    expect(offered(fixture)).toEqual(['general', 'it']);
   });
 });

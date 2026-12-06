@@ -9,70 +9,76 @@
       }
     </p>
     <div class="hero__actions">
-      <a class="btn btn--gold" routerLink="/approvals">الموافقات</a>
-      <a class="btn btn--on-dark" routerLink="/work-items">الأعمال</a>
+      <a mat-flat-button class="mat-gold" routerLink="/approvals">الموافقات</a>
+      <a mat-stroked-button class="hero-outline" routerLink="/work-items">الأعمال</a>
     </div>
   </div>
 </section>
 
-<form class="card card-body fbar" aria-label="مرشحات لوحة القيادة" (submit)="$event.preventDefault()">
-  <div class="field">
-    <label for="db-project">المشروع</label>
-    <select id="db-project" class="select" [ngModel]="filters().projectId" name="project" (ngModelChange)="patch({ projectId: $event })">
-      <option value="">كل المشاريع المتاحة لي</option>
-      @for (p of projects.items(); track p.id) {
-        @if (!p.archived) {
-          <option [value]="p.id">{{ p.name }}</option>
-        }
+<mat-card appearance="outlined" class="fbar-card">
+  <mat-card-content>
+    <form class="fbar" aria-label="مرشحات لوحة القيادة" (submit)="$event.preventDefault()">
+      <mat-form-field>
+        <mat-label>المشروع</mat-label>
+        <mat-select id="db-project" [ngModel]="filters().projectId" name="project" (ngModelChange)="patch({ projectId: $event })">
+          <mat-option value="">كل المشاريع المتاحة لي</mat-option>
+          @for (p of projects.items(); track p.id) {
+            @if (!p.archived) {
+              <mat-option [value]="p.id">{{ p.name }}</mat-option>
+            }
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>الفترة</mat-label>
+        <mat-select id="db-period" [ngModel]="filters().period" name="period" (ngModelChange)="patch({ period: asPeriod($event) })">
+          @for (p of periods; track p.key) {
+            <mat-option [value]="p.key">{{ p.label }}</mat-option>
+          }
+        </mat-select>
+        <app-help-tip matSuffix [text]="periodHelp" label="شرح احتساب الفترة" />
+      </mat-form-field>
+      @if (filters().period === 'custom') {
+        <mat-form-field>
+          <mat-label>من</mat-label>
+          <input matInput id="db-from" dir="ltr" [matDatepicker]="fromPicker" [max]="toDate()" [value]="fromDate()" (dateChange)="patch({ from: iso($event.value) })" />
+          <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+          <mat-datepicker #fromPicker />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>إلى</mat-label>
+          <input matInput id="db-to" dir="ltr" [matDatepicker]="toPicker" [min]="fromDate()" [value]="toDate()" (dateChange)="patch({ to: iso($event.value) })" />
+          <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+          <mat-datepicker #toPicker />
+        </mat-form-field>
       }
-    </select>
-  </div>
-  <div class="field">
-    <div class="lbl-row">
-      <label for="db-period">الفترة</label>
-      <app-help-tip [text]="periodHelp" label="شرح احتساب الفترة" />
-    </div>
-    <select id="db-period" class="select" [ngModel]="filters().period" name="period" (ngModelChange)="patch({ period: asPeriod($event) })">
-      @for (p of periods; track p.key) {
-        <option [value]="p.key">{{ p.label }}</option>
-      }
-    </select>
-  </div>
-  @if (filters().period === 'custom') {
-    <div class="field">
-      <label for="db-from">من</label>
-      <input id="db-from" type="date" class="input" dir="ltr" name="from" [ngModel]="filters().from" [max]="filters().to || null" (ngModelChange)="patch({ from: $event })" />
-    </div>
-    <div class="field">
-      <label for="db-to">إلى</label>
-      <input id="db-to" type="date" class="input" dir="ltr" name="to" [ngModel]="filters().to" [min]="filters().from || null" (ngModelChange)="patch({ to: $event })" />
-    </div>
-  }
-  <div class="field">
-    <label for="db-cat">فئة الحالة</label>
-    <select id="db-cat" class="select" [ngModel]="filters().category" name="category" (ngModelChange)="patch({ category: asCategory($event) })">
-      <option value="">كل الفئات</option>
-      @for (c of categories; track c.key) {
-        <option [value]="c.key">{{ c.label }}</option>
-      }
-    </select>
-  </div>
-  <div class="field">
-    <label for="db-user">المكلّف</label>
-    <select id="db-user" class="select" [ngModel]="filters().assigneeId" name="assignee" (ngModelChange)="patch({ assigneeId: $event })">
-      <option value="">الجميع</option>
-      @for (u of users.items(); track u.id) {
-        <option [value]="u.id">{{ u.name }}</option>
-      }
-    </select>
-  </div>
-  <button type="button" class="btn btn--ghost btn--sm reset" [disabled]="!filtersActive()" (click)="resetFilters()">إعادة ضبط</button>
-</form>
+      <mat-form-field>
+        <mat-label>فئة الحالة</mat-label>
+        <mat-select id="db-cat" [ngModel]="filters().category" name="category" (ngModelChange)="patch({ category: asCategory($event) })">
+          <mat-option value="">كل الفئات</mat-option>
+          @for (c of categories; track c.key) {
+            <mat-option [value]="c.key">{{ c.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>المكلّف</mat-label>
+        <mat-select id="db-user" [ngModel]="filters().assigneeId" name="assignee" (ngModelChange)="patch({ assigneeId: $event })">
+          <mat-option value="">الجميع</mat-option>
+          @for (u of users.items(); track u.id) {
+            <mat-option [value]="u.id">{{ u.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button type="button" mat-button class="reset" [disabled]="!filtersActive()" (click)="resetFilters()">إعادة ضبط</button>
+    </form>
+  </mat-card-content>
+</mat-card>
 
 @if (stats.error()) {
-  <section class="card" aria-label="المؤشرات">
+  <mat-card appearance="outlined" role="region" aria-label="المؤشرات">
     <app-error-state title="تعذّر تحميل المؤشرات" (retry)="stats.reload()" />
-  </section>
+  </mat-card>
 } @else if (stats.isLoading() && !statsValue()) {
   <app-skeleton variant="card" [count]="5" />
 } @else {
@@ -89,7 +95,8 @@
       hint="أحداث Git (دفع، طلبات دمج) خلال الفترة. لا يُعدّ مقياس إنجاز." />
   </section>
 
-  <section class="card card-body deps" aria-labelledby="db-deps">
+  <mat-card appearance="outlined" role="region" class="deps" aria-labelledby="db-deps">
+    <mat-card-content>
     <h2 class="section-title" id="db-deps">
       الاعتماديات
       <app-help-tip text="«محجوب»: عمل مفتوح يحجبه رابط من عمل آخر لم يكتمل. «حاجب»: عمل مفتوح يحجب غيره. النسبة = الأعمال ذات اعتمادية مفتوحة ÷ أعمال النطاق." label="تعريف الاعتماديات" />
@@ -99,11 +106,13 @@
       <div><dt>أعمال حاجبة</dt><dd>{{ statsValue()?.dependencies?.blockingItems ?? 0 }}</dd></div>
       <div><dt>أعمال باعتمادية مفتوحة</dt><dd>{{ statsValue()?.dependencies?.itemsWithOpenDependencyPct ?? 0 }}%</dd></div>
     </dl>
-  </section>
+    </mat-card-content>
+  </mat-card>
 }
 
 <div class="layout">
-  <section class="card card-body" aria-labelledby="db-dist" [attr.aria-busy]="stats.isLoading()" [class.busy]="stats.isLoading()">
+  <mat-card appearance="outlined" role="region" aria-labelledby="db-dist" [attr.aria-busy]="stats.isLoading()" [class.busy]="stats.isLoading()">
+    <mat-card-content>
     <h2 class="section-title" id="db-dist">
       توزيع الأعمال حسب الفئة
       <app-help-tip text="يشمل كل الأعمال في النطاق (الأب والطرفية) حسب فئة الحالة الثابتة. نسبة الإنجاز في الأسفل تخص الأعمال الطرفية فقط." label="تعريف التوزيع" />
@@ -163,12 +172,14 @@
         </ul>
       }
     }
-  </section>
+    </mat-card-content>
+  </mat-card>
 
-  <section class="card card-body" aria-labelledby="db-proj">
+  <mat-card appearance="outlined" role="region" aria-labelledby="db-proj">
+    <mat-card-content>
     <h2 class="section-title" id="db-proj">
       تقدّم المشاريع
-      <a routerLink="/projects" class="btn btn--ghost btn--sm">عرض الكل</a>
+      <a routerLink="/projects" mat-button>عرض الكل</a>
     </h2>
     @if (projects.error()) {
       <app-error-state title="تعذّر تحميل المشاريع" (retry)="projects.reload()" />
@@ -187,9 +198,9 @@
             </div>
             <div class="row prog">
               @if (p.progress.percent !== null) {
-                <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="p.progress.percent" [attr.aria-label]="'تقدّم ' + p.name"><span [style.width.%]="p.progress.percent"></span></span>
+                <mat-progress-bar class="pbar" mode="determinate" [value]="p.progress.percent" [attr.aria-label]="'تقدّم ' + p.name" />
               } @else {
-                <span class="progress" aria-hidden="true"></span>
+                <mat-progress-bar class="pbar" mode="determinate" [value]="0" aria-hidden="true" />
               }
               <strong class="pct">{{ p.progress.percent === null ? 'لا توجد بيانات' : p.progress.percent + '%' }}</strong>
             </div>
@@ -204,12 +215,14 @@
       <p class="muted more">يُعرض أقرب {{ topProjects().length }} مشاريع انتهاءً من أصل {{ liveProjects().length }}. <a routerLink="/projects">عرض الكل</a></p>
     }
     }
-  </section>
+    </mat-card-content>
+  </mat-card>
 
-  <section class="card card-body" aria-labelledby="db-mine">
+  <mat-card appearance="outlined" role="region" aria-labelledby="db-mine">
+    <mat-card-content>
     <h2 class="section-title" id="db-mine">
       أعمالي
-      <a routerLink="/my-tasks" class="btn btn--ghost btn--sm">عرض الكل</a>
+      <a routerLink="/my-tasks" mat-button>عرض الكل</a>
     </h2>
     @if (myItems.error()) {
       <app-error-state title="تعذّر تحميل أعمالك" (retry)="myItems.reload()" />
@@ -231,17 +244,19 @@
           </li>
         } @empty {
           <app-empty-state icon="checkCircle" title="لا توجد أعمال مكلَّف بها" text="ستظهر هنا الأعمال المكلَّف بها.">
-            <a class="btn btn--primary" routerLink="/work-items">استعرض كل الأعمال</a>
+            <a mat-flat-button routerLink="/work-items">استعرض كل الأعمال</a>
           </app-empty-state>
         }
       </ul>
     }
-  </section>
+    </mat-card-content>
+  </mat-card>
 
-  <section class="card card-body" aria-labelledby="db-appr">
+  <mat-card appearance="outlined" role="region" aria-labelledby="db-appr">
+    <mat-card-content>
     <h2 class="section-title" id="db-appr">
       موافقاتي المعلّقة
-      <a routerLink="/approvals" class="btn btn--ghost btn--sm">مركز الموافقات</a>
+      <a routerLink="/approvals" mat-button>مركز الموافقات</a>
     </h2>
     @if (myApprovals.error()) {
       <app-error-state title="تعذّر تحميل الموافقات" (retry)="myApprovals.reload()" />
@@ -264,9 +279,11 @@
         }
       </ul>
     }
-  </section>
+    </mat-card-content>
+  </mat-card>
 
-  <section class="card card-body span-2" aria-labelledby="db-act">
+  <mat-card appearance="outlined" role="region" class="span-2" aria-labelledby="db-act">
+    <mat-card-content>
     <h2 class="section-title" id="db-act">آخر النشاطات</h2>
     @if (activity.error()) {
       <app-error-state title="تعذّر تحميل النشاط" (retry)="activity.reload()" />
@@ -297,5 +314,6 @@
         }
       </ol>
     }
-  </section>
+    </mat-card-content>
+  </mat-card>
 </div>

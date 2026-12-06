@@ -1,5 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltip } from '@angular/material/tooltip';
 import { FilterValue, Sort } from '@core/models/entity.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { WorkItem } from '@domain/work-items/work-item.models';
@@ -88,88 +93,73 @@ const canonical = (s: ViewState): string =>
 /** «العروض المحفوظة»: built-in and per-user saved filter sets. Persisted in localStorage when available. */
 @Component({
   selector: 'app-views-menu',
-  imports: [FormsModule, Icon],
+  imports: [FormsModule, Icon, MatButtonModule, MatFormFieldModule, MatInputModule, MatMenuModule, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:click)': 'onDocumentClick($event)', '(keydown.escape)': 'close(true)' },
   template: `
-    <div class="wrap">
-      <button type="button" class="btn btn--outline" aria-haspopup="dialog" [attr.aria-expanded]="open()" [attr.aria-controls]="open() ? uid + '-panel' : null" (click)="toggle()">
-        <app-icon name="layers" [size]="16" /> العروض المحفوظة
-        @if (dirty()) {
-          <span class="dirty" aria-hidden="true">●</span>
-          <span class="sr-only">(معدّل)</span>
-        }
-        <app-icon name="chevronDown" [size]="14" />
-      </button>
-      @if (open()) {
-        <div class="menu card" role="dialog" aria-label="العروض المحفوظة" [id]="uid + '-panel'">
-          <ul class="list" (keydown)="onKey($event)">
-            @for (v of all(); track v.id) {
-              <li class="item">
-                <button type="button" class="apply" [class.active]="v.id === activeId()" [attr.aria-current]="v.id === activeId() ? 'true' : null" (click)="choose(v)">
-                  {{ v.name }}
-                  @if (v.id === defaultId()) {
-                    <span class="tag">افتراضي</span>
-                  }
-                </button>
-                @if (v.id !== defaultId()) {
-                  <button type="button" class="btn btn--ghost" [attr.aria-label]="'تعيين العرض «' + v.name + '» كافتراضي'" (click)="makeDefault(v)">تعيين كافتراضي</button>
-                } @else {
-                  <button type="button" class="btn btn--ghost" [attr.aria-label]="'إلغاء تعيين العرض «' + v.name + '» كافتراضي'" (click)="clearDefault()">إلغاء الافتراضي</button>
-                }
-                @if (!v.builtIn) {
-                  <button type="button" class="btn btn--ghost btn--icon" [attr.aria-label]="'حذف ' + v.name" (click)="remove(v)">
-                    <app-icon name="trash" [size]="14" />
-                  </button>
-                }
-              </li>
-            }
-          </ul>
-          <div class="save">
-            <label class="sr-only" [attr.for]="uid + '-name'">اسم العرض</label>
-            <input [id]="uid + '-name'" class="input" placeholder="اسم العرض" [(ngModel)]="name" (keydown.enter)="save()" />
-            <button type="button" class="btn btn--primary" [disabled]="!name.trim()" (click)="save()">حفظ العرض الحالي</button>
-          </div>
-        </div>
+    <button type="button" mat-stroked-button [matMenuTriggerFor]="menu" #trigger="matMenuTrigger">
+      <app-icon name="layers" [size]="16" /> العروض المحفوظة
+      @if (dirty()) {
+        <span class="dirty" aria-hidden="true">●</span>
+        <span class="sr-only">(معدّل)</span>
       }
-    </div>
+      <app-icon name="chevronDown" [size]="14" />
+    </button>
+    <mat-menu #menu="matMenu" class="views-menu" aria-label="العروض المحفوظة">
+      <div class="panel" (click)="$event.stopPropagation()" (keydown)="keep($event)">
+        <ul class="list">
+          @for (v of all(); track v.id) {
+            <li class="item">
+              <button type="button" mat-button class="apply" [class.active]="v.id === activeId()" [attr.aria-current]="v.id === activeId() ? 'true' : null" (click)="choose(v); trigger.closeMenu()">
+                {{ v.name }}
+                @if (v.id === defaultId()) {
+                  <span class="tag">افتراضي</span>
+                }
+              </button>
+              @if (v.id !== defaultId()) {
+                <button type="button" mat-button [attr.aria-label]="'تعيين العرض «' + v.name + '» كافتراضي'" (click)="makeDefault(v)">تعيين كافتراضي</button>
+              } @else {
+                <button type="button" mat-button [attr.aria-label]="'إلغاء تعيين العرض «' + v.name + '» كافتراضي'" (click)="clearDefault()">إلغاء الافتراضي</button>
+              }
+              @if (!v.builtIn) {
+                <button type="button" mat-icon-button [attr.aria-label]="'حذف ' + v.name" [matTooltip]="'حذف ' + v.name" (click)="remove(v); trigger.closeMenu()">
+                  <app-icon name="trash" [size]="14" />
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        <div class="save">
+          <mat-form-field class="name">
+            <mat-label>اسم العرض</mat-label>
+            <input matInput [id]="uid + '-name'" [(ngModel)]="name" (keydown.enter)="save()" />
+          </mat-form-field>
+          <button type="button" mat-flat-button [disabled]="!name.trim()" (click)="save()">حفظ العرض الحالي</button>
+        </div>
+      </div>
+    </mat-menu>
   `,
   styles: `
-    .wrap { position: relative; }
-    .menu { position: absolute; inset-inline-start: 0; inset-block-start: calc(100% + 4px); z-index: 20; min-inline-size: 320px; padding: var(--s-2); box-shadow: var(--shadow-md, 0 4px 16px rgb(0 0 0 / 0.12)); }
+    :host { display: inline-block; }
+    .panel { padding: var(--s-2); }
     .list { list-style: none; margin: 0; padding: 0; }
-    .item { display: flex; align-items: center; gap: var(--s-1); }
-    .apply { flex: 1; text-align: start; padding: var(--s-2); background: none; border: 0; border-radius: var(--r-sm); cursor: pointer; font: inherit; color: var(--c-text); }
-    .apply:hover, .apply:focus-visible { background: var(--c-emerald-50); }
+    .item { display: flex; align-items: center; gap: var(--s-1); flex-wrap: wrap; }
+    .apply { flex: 1; justify-content: flex-start; text-align: start; overflow-wrap: anywhere; }
     .apply.active { font-weight: 700; }
     .tag { margin-inline-start: var(--s-2); font-size: var(--fs-xs); color: var(--c-muted); }
     .dirty { color: var(--c-gold-600); }
-    .save { display: flex; gap: var(--s-2); padding-top: var(--s-2); margin-top: var(--s-2); border-top: 1px solid var(--c-border); }
-    .save .input { min-inline-size: 0; flex: 1; }
-    .save { flex-wrap: wrap; }
-    .menu { max-inline-size: calc(100vw - 16px); max-block-size: 70vh; overflow-y: auto; }
-    .apply { overflow-wrap: anywhere; }
-    @media (max-width: 768px) {
-      .menu { min-inline-size: 0; inline-size: calc(100vw - 16px); }
-      .item { flex-wrap: wrap; }
-    }
-    @media (pointer: coarse), (max-width: 768px) {
-      .apply, .item .btn, .save .input, .save .btn { min-block-size: 44px; }
-      .item .btn--icon { min-inline-size: 44px; }
-    }
+    .save { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding-top: var(--s-2); margin-top: var(--s-2); border-top: 1px solid var(--c-border); }
+    .name { min-inline-size: 0; flex: 1; }
   `,
 })
 export class ViewsMenu {
   private readonly statuses = inject(StatusLookup);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly userId = input.required<string>();
   readonly current = input.required<ViewState>();
   readonly apply = output<ViewState>();
 
-  protected readonly open = signal(false);
   protected name = '';
   protected readonly uid = `views-menu-${++nextId}`;
   private readonly saved = signal<readonly SavedView[] | null>(null);
@@ -199,19 +189,14 @@ export class ViewsMenu {
     return [...builtIns, ...this.stored().map((v) => ({ ...v, builtIn: false }))];
   });
 
-  protected toggle(): void {
-    if (this.open()) {
-      this.close(false);
-      return;
-    }
-    this.open.set(true);
-    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.list .apply')?.focus());
+  /** Keys typed inside the panel must not drive the menu's own navigation; Escape still closes it. */
+  protected keep(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') event.stopPropagation();
   }
 
   protected choose(v: NamedView): void {
     this.applied.set({ id: v.id, state: v.state });
     this.apply.emit(v.state);
-    this.close(false);
   }
 
   protected save(): void {
@@ -269,26 +254,6 @@ export class ViewsMenu {
           if (wasDefault) this.makeDefault(v);
         });
       });
-  }
-
-  protected close(restoreFocus: boolean): void {
-    if (!this.open()) return;
-    this.open.set(false);
-    if (restoreFocus) this.host.nativeElement.querySelector<HTMLElement>('button')?.focus();
-  }
-
-  protected onDocumentClick(event: Event): void {
-    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) this.close(false);
-  }
-
-  protected onKey(event: KeyboardEvent): void {
-    const items = [...this.host.nativeElement.querySelectorAll<HTMLElement>('.list button:not(:disabled)')];
-    const index = items.indexOf(document.activeElement as HTMLElement);
-    const next = event.key === 'ArrowDown' ? (index + 1) % items.length : event.key === 'ArrowUp' ? (index - 1 + items.length) % items.length : -1;
-    if (next >= 0) {
-      event.preventDefault();
-      items[next]?.focus();
-    }
   }
 
   private persist(views: readonly SavedView[]): void {

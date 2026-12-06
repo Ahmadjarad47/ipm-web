@@ -1,5 +1,8 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { ApiError } from '@core/models/api-error.model';
@@ -13,7 +16,7 @@ interface DemoAccount {
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.html',
   styleUrls: ['./auth-shell.scss', './login.scss'],
@@ -48,22 +51,6 @@ export class Login {
 
   constructor() {
     afterNextRender(() => this.usernameInput().nativeElement.focus());
-  }
-
-  /** Space-separated ids of the messages that describe a field (login error first), or `null` when there are none. */
-  protected describedBy(invalid: boolean, errorId: string, extraId = ''): string | null {
-    const ids = [this.error() ? 'login-error' : '', extraId, invalid ? errorId : ''].filter(Boolean);
-    return ids.length ? ids.join(' ') : null;
-  }
-
-  protected usernameInvalid(): boolean {
-    const c = this.form.controls.username;
-    return c.touched && c.invalid;
-  }
-
-  protected passwordInvalid(): boolean {
-    const c = this.form.controls.password;
-    return c.touched && c.invalid;
   }
 
   protected onPasswordKey(event: KeyboardEvent): void {

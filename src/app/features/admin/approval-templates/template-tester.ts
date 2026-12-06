@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { FormsModule } from '@angular/forms';
+import { MatButton } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { ApprovalTemplatesApi } from '@domain/approvals/approval.api';
 import { ApprovalAction, ApprovalEvent, ApprovalSubject, ApprovalTemplate, APPROVAL_EVENT_LABELS } from '@domain/approvals/approval.models';
 import { ProjectLookup } from '@domain/projects/project.api';
@@ -22,10 +25,11 @@ const DEFAULT_ACTION: Record<ApprovalEvent, ApprovalAction> = {
 /** «اختبر القالب»: asks the server which saved, active template would govern a real project / work item. */
 @Component({
   selector: 'app-template-tester',
-  imports: [FormsModule],
+  imports: [FormsModule, MatButton, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: grid; gap: var(--s-3); }
+    mat-form-field { width: 100%; }
     .result { padding: var(--s-3); border-radius: var(--r-md); background: var(--c-surface-2); display: grid; gap: var(--s-1); }
     .result.ok { background: var(--c-success-bg); color: var(--c-success); }
     .result.other { background: var(--c-warning-bg); color: var(--c-warning); }
@@ -34,37 +38,37 @@ const DEFAULT_ACTION: Record<ApprovalEvent, ApprovalAction> = {
   template: `
     <p class="muted">يختبر القوالب <strong>المحفوظة والنشطة</strong> على الخادم؛ احفظ التعديلات أولًا لاختبارها.</p>
     <div class="form-grid">
-      <div class="field">
-        <label for="tt-project">المشروع</label>
-        <select id="tt-project" class="select" [ngModel]="projectId()" (ngModelChange)="projectId.set($event); workItemId.set(''); result.set(null)">
-          <option value="">— اختر مشروعًا —</option>
+      <mat-form-field>
+        <mat-label>المشروع</mat-label>
+        <mat-select id="tt-project" [ngModel]="projectId()" (ngModelChange)="projectId.set($event); workItemId.set(''); result.set(null)">
+          <mat-option value="">— اختر مشروعًا —</mat-option>
           @for (p of projects.items(); track p.id) {
-            <option [value]="p.id">{{ p.code }} — {{ p.name }}</option>
+            <mat-option [value]="p.id">{{ p.code }} — {{ p.name }}</mat-option>
           }
-        </select>
-      </div>
+        </mat-select>
+      </mat-form-field>
       @if (subject() === 'work-item') {
-        <div class="field">
-          <label for="tt-item">العمل</label>
-          <select id="tt-item" class="select" [ngModel]="workItemId()" (ngModelChange)="workItemId.set($event); result.set(null)" [disabled]="!projectId()">
-            <option value="">— اختر عملًا —</option>
+        <mat-form-field>
+          <mat-label>العمل</mat-label>
+          <mat-select id="tt-item" [ngModel]="workItemId()" (ngModelChange)="workItemId.set($event); result.set(null)" [disabled]="!projectId()">
+            <mat-option value="">— اختر عملًا —</mat-option>
             @for (w of items.value().items; track w.id) {
-              <option [value]="w.id">{{ w.ref }} — {{ w.title }}</option>
+              <mat-option [value]="w.id">{{ w.ref }} — {{ w.title }}</mat-option>
             }
-          </select>
-        </div>
+          </mat-select>
+        </mat-form-field>
       }
-      <div class="field">
-        <label for="tt-action">الإجراء</label>
-        <select id="tt-action" class="select" [ngModel]="effectiveAction()" (ngModelChange)="action.set($event); result.set(null)">
+      <mat-form-field>
+        <mat-label>الإجراء</mat-label>
+        <mat-select id="tt-action" [ngModel]="effectiveAction()" (ngModelChange)="action.set($event); result.set(null)">
           @for (a of actions; track a) {
-            <option [value]="a">{{ actionLabels[a] }}</option>
+            <mat-option [value]="a">{{ actionLabels[a] }}</mat-option>
           }
-        </select>
-      </div>
+        </mat-select>
+      </mat-form-field>
     </div>
     <div>
-      <button type="button" class="btn btn--outline" [disabled]="!subjectId() || testing()" (click)="run()">{{ testing() ? 'جارٍ الاختبار…' : 'اختبر القالب' }}</button>
+      <button type="button" mat-stroked-button [disabled]="!subjectId() || testing()" (click)="run()">{{ testing() ? 'جارٍ الاختبار…' : 'اختبر القالب' }}</button>
     </div>
     @if (outcome(); as o) {
       <div [class]="'result ' + o.tone" role="status">

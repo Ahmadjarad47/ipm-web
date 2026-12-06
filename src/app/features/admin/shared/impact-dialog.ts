@@ -3,6 +3,7 @@ import { catchError, map, Observable, of, switchMap } from 'rxjs';
 import { ImpactInfo } from '@domain/work-items/work-item.models';
 import { DIALOG_DATA, DIALOG_WIDTH, DialogRef, DialogService } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
+import { MatButtonModule } from '@angular/material/button';
 import { Icon } from '@shared/ui/icon/icon';
 import { hasImpact, impactSummary, ImpactKind } from './impact';
 
@@ -22,7 +23,7 @@ export interface ImpactDialogData {
 /** Confirm dialog with the server-computed impact, or the list of conflicts that block the change. */
 @Component({
   selector: 'app-impact-dialog',
-  imports: [DialogShell, Icon],
+  imports: [DialogShell, Icon, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .sum { display: flex; gap: var(--s-3); align-items: flex-start; margin: 0; padding: var(--s-3); border-radius: var(--r-sm); background: var(--c-warning-bg); color: var(--c-warning); font-weight: 600; line-height: 1.7; }
@@ -53,10 +54,10 @@ export interface ImpactDialogData {
       </div>
       <ng-container dialog-actions>
         @if (data.confirmText) {
-          <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-          <button type="button" class="btn btn--danger" (click)="ref.close(true)">{{ data.confirmText }}</button>
+          <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+          <button type="button" mat-flat-button class="mat-danger" (click)="ref.close(true)">{{ data.confirmText }}</button>
         } @else {
-          <button type="button" class="btn btn--primary" (click)="ref.close()">فهمت</button>
+          <button type="button" mat-flat-button (click)="ref.close()">فهمت</button>
         }
       </ng-container>
     </app-dialog-shell>

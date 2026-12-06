@@ -4,11 +4,11 @@
     <span class="spacer"></span>
     @if (exportProgress() !== null) {
       <span class="muted" role="status">جارٍ التصدير {{ exportProgress() }}%…</span>
-      <button type="button" class="btn btn--ghost btn--sm" (click)="cancelExport()">إلغاء</button>
+      <button type="button" mat-button (click)="cancelExport()">إلغاء</button>
     } @else {
-      <button type="button" class="btn btn--outline btn--sm" (click)="exportCsv()"><app-icon name="download" [size]="16" /> تصدير CSV</button>
+      <button type="button" mat-stroked-button (click)="exportCsv()"><app-icon name="download" [size]="16" /> تصدير CSV</button>
     }
-    <button type="button" class="btn btn--outline btn--sm" (click)="print()">طباعة / PDF</button>
+    <button type="button" mat-stroked-button (click)="print()">طباعة / PDF</button>
   }
 </div>
 
@@ -58,7 +58,7 @@
         @for (b of categoryBars(); track b.key) {
           <li>
             <span class="lbl"><i [style.background]="b.color"></i>{{ b.label }}</span>
-            <span class="bar" aria-hidden="true"><span [style.width.%]="b.percent" [style.background]="b.color"></span></span>
+            <mat-progress-bar class="bar" mode="determinate" [value]="b.percent" [style.--mat-progress-bar-active-indicator-color]="b.color" [attr.aria-label]="b.label + ': ' + b.percent + '%'" />
             <span class="num">{{ b.count }} <small class="muted">({{ b.percent }}%)</small></span>
           </li>
         }
@@ -78,7 +78,7 @@
         @for (t of typeRows(); track t.typeId) {
           <li>
             <app-type-chip [typeId]="t.typeId" />
-            <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="t.percent" [attr.aria-label]="t.name + ': ' + t.percent + '%'"><span [style.width.%]="t.percent"></span></span>
+            <mat-progress-bar class="prog" mode="determinate" [value]="t.percent" [attr.aria-label]="t.name + ': ' + t.percent + '%'" />
             <span class="num">{{ t.done }}/{{ t.total }}</span>
           </li>
         }
@@ -98,30 +98,28 @@
     <app-skeleton variant="table" [count]="4" />
   } @else if (typeRows().length) {
     <div class="table-wrap" tabindex="0" role="region" aria-label="جدول الإنجاز حسب النوع والفئة (قابل للتمرير أفقيًا)">
-      <table class="tbl">
+      <table mat-table class="tbl" [dataSource]="typeRows()">
         <caption class="sr-only">الإنجاز حسب النوع والفئة</caption>
-        <thead>
-          <tr>
-            <th scope="col">النوع</th>
-            @for (c of categories; track c.key) {
-              <th scope="col">{{ c.label }}</th>
-            }
-            <th scope="col">الإجمالي</th>
-            <th scope="col">الإنجاز</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (t of typeRows(); track t.typeId) {
-            <tr>
-              <th scope="row"><app-type-chip [typeId]="t.typeId" /></th>
-              @for (n of t.cells; track $index) {
-                <td class="numc">{{ n }}</td>
-              }
-              <td class="numc">{{ t.total }}</td>
-              <td class="numc">{{ t.percent }}%</td>
-            </tr>
-          }
-        </tbody>
+        <ng-container matColumnDef="type">
+          <th mat-header-cell *matHeaderCellDef scope="col">النوع</th>
+          <th mat-cell *matCellDef="let t" scope="row"><app-type-chip [typeId]="t.typeId" /></th>
+        </ng-container>
+        @for (c of categories; track c.key; let i = $index) {
+          <ng-container [matColumnDef]="'c' + i">
+            <th mat-header-cell *matHeaderCellDef scope="col">{{ c.label }}</th>
+            <td mat-cell *matCellDef="let t" class="numc">{{ t.cells[i] }}</td>
+          </ng-container>
+        }
+        <ng-container matColumnDef="total">
+          <th mat-header-cell *matHeaderCellDef scope="col">الإجمالي</th>
+          <td mat-cell *matCellDef="let t" class="numc">{{ t.total }}</td>
+        </ng-container>
+        <ng-container matColumnDef="percent">
+          <th mat-header-cell *matHeaderCellDef scope="col">الإنجاز</th>
+          <td mat-cell *matCellDef="let t" class="numc">{{ t.percent }}%</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="matrixColumns"></tr>
+        <tr mat-row *matRowDef="let t; columns: matrixColumns"></tr>
       </table>
     </div>
   } @else {
@@ -152,29 +150,40 @@
     <app-skeleton variant="table" [count]="4" />
   } @else if (projectRows().length) {
     <div class="table-wrap" tabindex="0" role="region" aria-label="جدول تقدّم المشاريع (قابل للتمرير أفقيًا)">
-      <table class="tbl">
+      <table mat-table class="tbl" [dataSource]="projectRows()">
         <caption class="sr-only">تقدّم المشاريع</caption>
-        <thead>
-          <tr><th scope="col">الرمز</th><th scope="col">المشروع</th><th scope="col">الحالة</th><th scope="col">التقدّم</th><th scope="col">الأعمال المحسوبة</th><th scope="col">متأخرة</th></tr>
-        </thead>
-        <tbody>
-          @for (p of projectRows(); track p.id) {
-            <tr>
-              <td dir="ltr" class="code">{{ p.code }}</td>
-              <td><a [routerLink]="['/projects', p.id]">{{ p.name }}</a></td>
-              <td><app-status-badge [statusId]="p.statusId" /></td>
-              <td>
-                @if (p.progress.percent !== null) {
-                  <span class="pct"><span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="p.progress.percent" [attr.aria-label]="'تقدّم ' + p.name"><span [style.width.%]="p.progress.percent"></span></span>{{ p.progress.percent }}%</span>
-                } @else {
-                  <span class="muted">لا توجد بيانات</span>
-                }
-              </td>
-              <td>{{ p.progress.doneLeaves }}/{{ p.progress.countedLeaves }}</td>
-              <td [class.danger]="p.overdueCount > 0">{{ p.overdueCount }}</td>
-            </tr>
-          }
-        </tbody>
+        <ng-container matColumnDef="code">
+          <th mat-header-cell *matHeaderCellDef scope="col">الرمز</th>
+          <td mat-cell *matCellDef="let p" dir="ltr" class="code">{{ p.code }}</td>
+        </ng-container>
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef scope="col">المشروع</th>
+          <td mat-cell *matCellDef="let p"><a [routerLink]="['/projects', p.id]">{{ p.name }}</a></td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef scope="col">الحالة</th>
+          <td mat-cell *matCellDef="let p"><app-status-badge [statusId]="p.statusId" /></td>
+        </ng-container>
+        <ng-container matColumnDef="progress">
+          <th mat-header-cell *matHeaderCellDef scope="col">التقدّم</th>
+          <td mat-cell *matCellDef="let p">
+            @if (p.progress.percent !== null) {
+              <span class="pct"><mat-progress-bar class="prog" mode="determinate" [value]="p.progress.percent" [attr.aria-label]="'تقدّم ' + p.name" />{{ p.progress.percent }}%</span>
+            } @else {
+              <span class="muted">لا توجد بيانات</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="counted">
+          <th mat-header-cell *matHeaderCellDef scope="col">الأعمال المحسوبة</th>
+          <td mat-cell *matCellDef="let p">{{ p.progress.doneLeaves }}/{{ p.progress.countedLeaves }}</td>
+        </ng-container>
+        <ng-container matColumnDef="overdue">
+          <th mat-header-cell *matHeaderCellDef scope="col">متأخرة</th>
+          <td mat-cell *matCellDef="let p" [class.danger]="p.overdueCount > 0">{{ p.overdueCount }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="projectColumns"></tr>
+        <tr mat-row *matRowDef="let p; columns: projectColumns"></tr>
       </table>
     </div>
   } @else {
@@ -191,28 +200,36 @@
     <app-skeleton variant="table" [count]="4" />
   } @else if (overdueRows().length) {
     <div class="table-wrap" tabindex="0" role="region" aria-label="جدول الأعمال المتأخرة (قابل للتمرير أفقيًا)">
-      <table class="tbl">
+      <table mat-table class="tbl" [dataSource]="overdueRows()">
         <caption class="sr-only">الأعمال المتأخرة</caption>
-        <thead>
-          <tr><th scope="col">المرجع</th><th scope="col">العنوان</th><th scope="col">المشروع</th><th scope="col">المكلّفون</th><th scope="col">الاستحقاق</th></tr>
-        </thead>
-        <tbody>
-          @for (r of overdueRows(); track r.item.id) {
-            <tr>
-              <td dir="ltr" class="code"><a [routerLink]="['/work-items', r.item.id]">{{ r.item.ref }}</a></td>
-              <td>{{ r.item.title }}</td>
-              <td>{{ r.project?.name ?? '—' }}</td>
-              <td>
-                @if (r.item.assigneeIds.length) {
-                  <app-avatar-stack [names]="r.item.assigneeIds | userNames" />
-                } @else {
-                  <span class="muted">—</span>
-                }
-              </td>
-              <td class="danger">{{ r.item.dueDate | appDate }}</td>
-            </tr>
-          }
-        </tbody>
+        <ng-container matColumnDef="ref">
+          <th mat-header-cell *matHeaderCellDef scope="col">المرجع</th>
+          <td mat-cell *matCellDef="let r" dir="ltr" class="code"><a [routerLink]="['/work-items', r.item.id]">{{ r.item.ref }}</a></td>
+        </ng-container>
+        <ng-container matColumnDef="title">
+          <th mat-header-cell *matHeaderCellDef scope="col">العنوان</th>
+          <td mat-cell *matCellDef="let r">{{ r.item.title }}</td>
+        </ng-container>
+        <ng-container matColumnDef="project">
+          <th mat-header-cell *matHeaderCellDef scope="col">المشروع</th>
+          <td mat-cell *matCellDef="let r">{{ r.project?.name ?? '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="assignees">
+          <th mat-header-cell *matHeaderCellDef scope="col">المكلّفون</th>
+          <td mat-cell *matCellDef="let r">
+            @if (r.item.assigneeIds.length) {
+              <app-avatar-stack [names]="r.item.assigneeIds | userNames" />
+            } @else {
+              <span class="muted">—</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="due">
+          <th mat-header-cell *matHeaderCellDef scope="col">الاستحقاق</th>
+          <td mat-cell *matCellDef="let r" class="danger">{{ r.item.dueDate | appDate }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="overdueColumns"></tr>
+        <tr mat-row *matRowDef="let r; columns: overdueColumns"></tr>
       </table>
     </div>
   } @else {

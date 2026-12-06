@@ -4,6 +4,8 @@ import { ToastService } from '@core/notifications/toast.service';
 import { ProjectLookup } from '@domain/projects/project.api';
 import { RoleLookup, RolesApi } from '@domain/users/user.api';
 import { Role } from '@domain/users/user.models';
+import { MatButton } from '@angular/material/button';
+import { MatCard, MatCardContent } from '@angular/material/card';
 import { Badge } from '@shared/ui/badge/badge';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
@@ -16,13 +18,13 @@ import { RoleDialog, RoleDialogData } from './role-dialog';
 
 @Component({
   selector: 'app-roles-tab',
-  imports: [Badge, Icon, EmptyState, AdminNotice, Skeleton, ErrorState],
+  imports: [MatButton, MatCard, MatCardContent, Badge, Icon, EmptyState, AdminNotice, Skeleton, ErrorState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
       <div class="row">
         <app-admin-notice class="grow">المنع الصريح يتغلّب على المنح. أدوار المشروع تسري فقط داخل المشاريع التي أُسندت فيها.</app-admin-notice>
-        <button type="button" class="btn btn--primary" (click)="open(null)"><app-icon name="plus" [size]="16" /> دور جديد</button>
+        <button type="button" mat-flat-button (click)="open(null)"><app-icon name="plus" [size]="16" /> دور جديد</button>
       </div>
       @if (roles.error()) {
         <app-error-state title="تعذّر تحميل الأدوار" (retry)="roles.reload()" />
@@ -33,14 +35,14 @@ import { RoleDialog, RoleDialogData } from './role-dialog';
       } @else {
         <div class="grid grid--3">
           @for (r of roles.items(); track r.id) {
-            <article class="card role">
-              <div class="card-body stack">
+            <mat-card appearance="outlined" class="role">
+              <mat-card-content class="stack">
                 <div class="row">
                   <h3>{{ r.name }}</h3>
                   <span class="spacer"></span>
-                  <button type="button" class="btn btn--ghost btn--sm" (click)="open(r)" [disabled]="opening() === r.id" [attr.aria-busy]="opening() === r.id ? 'true' : null"
+                  <button type="button" mat-button (click)="open(r)" [disabled]="opening() === r.id" [attr.aria-busy]="opening() === r.id ? 'true' : null"
                     [attr.aria-label]="'تعديل الدور ' + r.name"><app-icon name="edit" [size]="15" /> تعديل</button>
-                  <button type="button" class="btn btn--ghost btn--sm" [attr.aria-disabled]="deleteBlock(r) ? 'true' : null"
+                  <button type="button" mat-button class="del" [attr.aria-disabled]="deleteBlock(r) ? 'true' : null"
                     [attr.aria-describedby]="deleteBlock(r) ? 'del-hint-' + r.id : null" (click)="remove(r)" [attr.aria-label]="'حذف الدور ' + r.name">
                     <app-icon [name]="deleteBlock(r) ? 'lock' : 'trash'" [size]="15" /> حذف
                   </button>
@@ -63,8 +65,8 @@ import { RoleDialog, RoleDialogData } from './role-dialog';
                     <app-badge tone="danger">{{ r.denied.length }} ممنوعة</app-badge>
                   }
                 </div>
-              </div>
-            </article>
+              </mat-card-content>
+            </mat-card>
           }
         </div>
       }
@@ -76,7 +78,7 @@ import { RoleDialog, RoleDialogData } from './role-dialog';
     .role .stack { gap: var(--s-2); }
     .stack > .row { flex-wrap: wrap; }
     .why { font-size: var(--fs-xs); }
-    .btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+    .del[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
   `,
 })
 export class RolesTab {

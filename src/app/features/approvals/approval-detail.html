@@ -1,10 +1,10 @@
 @if (request(); as r) {
   <app-page-header [title]="r.title" [crumbs]="[{ label: 'مركز الموافقات', link: '/approvals' }, { label: 'تفاصيل الطلب' }]">
     @if (canRemind()) {
-      <button type="button" class="btn btn--outline" [disabled]="busy()" (click)="remind()">تذكير المعتمد</button>
+      <button type="button" mat-stroked-button [disabled]="busy()" (click)="remind()">تذكير المعتمد</button>
     }
     @if (showResubmit()) {
-      <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="resubmit()">إعادة التقديم</button>
+      <button type="button" mat-flat-button [disabled]="busy()" (click)="resubmit()">إعادة التقديم</button>
     }
   </app-page-header>
 
@@ -42,7 +42,7 @@
         }
       </span>
       @if (showResubmit()) {
-        <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="resubmit()">إعادة التقديم</button>
+        <button type="button" mat-flat-button [disabled]="busy()" (click)="resubmit()">إعادة التقديم</button>
       }
       <a class="banner-link" [routerLink]="subjectLink()">عرض {{ r.subjectType === 'project' ? 'المشروع' : 'العمل' }}</a>
     </div>
@@ -71,7 +71,7 @@
               </div>
               <small class="muted">{{ s.kindLabel }}: {{ s.approver }}</small>
               @if (s.state === 'active' && canReassign()) {
-                <button type="button" class="btn btn--outline btn--sm reassign" (click)="reassign(s.stage)">إعادة تعيين المعتمد</button>
+                <button type="button" mat-stroked-button class="reassign" (click)="reassign(s.stage)">إعادة تعيين المعتمد</button>
               }
               @if (s.decision; as d) {
                 <div class="decision" [class.bad]="d.decision !== 'approve'">
@@ -93,8 +93,8 @@
       </ol>
 
       @if (pastDecisions().length) {
-        <details class="past">
-          <summary>قرارات الإصدارات السابقة ({{ pastDecisions().length }})</summary>
+        <mat-accordion class="past"><mat-expansion-panel>
+          <mat-expansion-panel-header><mat-panel-title>قرارات الإصدارات السابقة ({{ pastDecisions().length }})</mat-panel-title></mat-expansion-panel-header>
           <ul>
             @for (d of pastDecisions(); track $index) {
               <li>
@@ -109,7 +109,7 @@
               </li>
             }
           </ul>
-        </details>
+        </mat-expansion-panel></mat-accordion>
       }
     </section>
 
@@ -132,24 +132,22 @@
         <section class="card card-body" aria-labelledby="prop-title">
           <h2 class="section-title" id="prop-title">التعديلات المقترحة</h2>
           <div class="scroll">
-            <table class="diff">
+            <table mat-table class="diff" [dataSource]="proposed()">
               <caption class="sr-only">مقارنة القيم الحالية بالمقترحة</caption>
-              <thead>
-                <tr>
-                  <th scope="col">الحقل</th>
-                  <th scope="col">قبل</th>
-                  <th scope="col">بعد</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of proposed(); track row.field) {
-                  <tr [class.same]="!row.changed">
-                    <th scope="row">{{ row.label }}</th>
-                    <td class="before">{{ row.before }}</td>
-                    <td class="after">{{ row.after }}@if (!row.changed) { <small class="muted"> (دون تغيير)</small> }</td>
-                  </tr>
-                }
-              </tbody>
+              <ng-container matColumnDef="label">
+                <th mat-header-cell *matHeaderCellDef scope="col">الحقل</th>
+                <th mat-cell *matCellDef="let row" scope="row">{{ row.label }}</th>
+              </ng-container>
+              <ng-container matColumnDef="before">
+                <th mat-header-cell *matHeaderCellDef scope="col">قبل</th>
+                <td mat-cell *matCellDef="let row" class="before">{{ row.before }}</td>
+              </ng-container>
+              <ng-container matColumnDef="after">
+                <th mat-header-cell *matHeaderCellDef scope="col">بعد</th>
+                <td mat-cell *matCellDef="let row" class="after">{{ row.after }}@if (!row.changed) { <small class="muted"> (دون تغيير)</small> }</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="diffColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: diffColumns" [class.same]="!row.changed"></tr>
             </table>
           </div>
           <p class="muted note"><app-icon name="info" [size]="14" /> تُطبَّق تلقائيًا عند اكتمال الموافقة.</p>
@@ -159,15 +157,15 @@
       @if (showDecisionPanel()) {
         <section class="card card-body decide" aria-labelledby="decide-title">
           <h2 class="section-title" id="decide-title">قرارك</h2>
-          <div class="field">
-            <label for="decision-comment">تعليق (اختياري عند الموافقة)</label>
-            <textarea id="decision-comment" class="textarea" [ngModel]="comment()" (ngModelChange)="comment.set($event)"></textarea>
-            <span class="hint">التعليق إلزامي عند الرفض أو الإرجاع، وسيُطلب منك في نافذة التأكيد.</span>
-          </div>
+          <mat-form-field class="full">
+            <mat-label>تعليق (اختياري عند الموافقة)</mat-label>
+            <textarea matInput id="decision-comment" rows="3" [ngModel]="comment()" (ngModelChange)="comment.set($event)"></textarea>
+            <mat-hint>التعليق إلزامي عند الرفض أو الإرجاع، وسيُطلب منك في نافذة التأكيد.</mat-hint>
+          </mat-form-field>
           <div class="row">
-            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="approve()">موافقة</button>
-            <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="openDecision('reject')">رفض…</button>
-            <button type="button" class="btn btn--outline" [disabled]="busy()" (click)="openDecision('return')">إرجاع للتعديل…</button>
+            <button type="button" mat-flat-button [disabled]="busy()" (click)="approve()">موافقة</button>
+            <button type="button" mat-flat-button class="mat-danger" [disabled]="busy()" (click)="openDecision('reject')">رفض…</button>
+            <button type="button" mat-stroked-button [disabled]="busy()" (click)="openDecision('return')">إرجاع للتعديل…</button>
           </div>
         </section>
       }
@@ -177,8 +175,8 @@
           <h2 class="section-title" id="override-title">قرار مدير النظام</h2>
           <p class="muted note"><app-icon name="info" [size]="14" /> قرار نهائي يتخطى بقية المراحل (حتى لو كنت مقدّم الطلب) ويُسجَّل في التدقيق.</p>
           <div class="row">
-            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="overrideDecision('approve')">اعتماد نهائي…</button>
-            <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="overrideDecision('reject')">رفض نهائي…</button>
+            <button type="button" mat-flat-button [disabled]="busy()" (click)="overrideDecision('approve')">اعتماد نهائي…</button>
+            <button type="button" mat-flat-button class="mat-danger" [disabled]="busy()" (click)="overrideDecision('reject')">رفض نهائي…</button>
           </div>
         </section>
       }
@@ -188,7 +186,7 @@
   <!-- Comments on approval requests are not offered by the API (comments belong to projects and work items). -->
 } @else if (notFound()) {
   <app-empty-state icon="alert" title="الطلب غير موجود" text="قد يكون محذوفًا أو لا تملك صلاحية الاطلاع عليه.">
-    <a class="btn btn--outline" routerLink="/approvals">العودة إلى مركز الموافقات</a>
+    <a mat-stroked-button routerLink="/approvals">العودة إلى مركز الموافقات</a>
   </app-empty-state>
 } @else if (resource.error()) {
   <app-error-state title="تعذّر تحميل الطلب" (retry)="resource.reload()" />

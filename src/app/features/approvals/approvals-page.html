@@ -1,18 +1,19 @@
 <app-page-header title="مركز الموافقات" subtitle="قرارات الموافقة والمراجعة على المشاريع والأعمال">
-  <a class="btn btn--outline" routerLink="/approvals/delegations">تفويضاتي</a>
+  <a mat-stroked-button routerLink="/approvals/delegations">تفويضاتي</a>
 </app-page-header>
 
 <div class="card approvals">
   <app-tabs [tabs]="tabs()" [active]="box()" (activeChange)="setBox($event)" />
   <div class="toolbar">
-    <div class="search-box">
-      <input #searchInput type="search" class="input" placeholder="بحث في الطلبات…" aria-label="بحث في الطلبات" [value]="store.query().search ?? ''" (input)="onSearch($event)" />
+    <mat-form-field class="search-box" subscriptSizing="dynamic">
+      <mat-label>بحث في الطلبات…</mat-label>
+      <input #searchInput matInput type="search" aria-label="بحث في الطلبات" [value]="store.query().search ?? ''" (input)="onSearch($event)" />
       @if (store.query().search) {
-        <button type="button" class="btn btn--ghost btn--icon clear" aria-label="مسح البحث" (click)="clearSearch(searchInput)"><app-icon name="x" [size]="14" /></button>
+        <button matSuffix type="button" mat-icon-button aria-label="مسح البحث" matTooltip="مسح البحث" (click)="clearSearch(searchInput)"><app-icon name="x" [size]="14" /></button>
       }
-    </div>
+    </mat-form-field>
     @if (bulkEnabled() && selectableOnPage()) {
-      <button type="button" class="btn btn--ghost btn--sm" (click)="selectAllOnPage()">تحديد كل ما يمكنني الموافقة عليه ({{ selectableOnPage() }})</button>
+      <button type="button" mat-button (click)="selectAllOnPage()">تحديد كل ما يمكنني الموافقة عليه ({{ selectableOnPage() }})</button>
     }
   </div>
 
@@ -46,22 +47,20 @@
 @if (bulkEnabled() && selectedCount()) {
   <div class="bulkbar" role="region" aria-label="إجراءات جماعية">
     <strong>تم تحديد {{ selectedLabel() }}</strong>
-    <button type="button" class="btn btn--primary" [disabled]="bulking()" (click)="bulkApprove()">موافقة على المحدد ({{ selectedCount() }})</button>
-    <button type="button" class="btn btn--ghost" (click)="clearSelection()">إلغاء التحديد</button>
+    <button type="button" mat-flat-button [disabled]="bulking()" (click)="bulkApprove()">موافقة على المحدد ({{ selectedCount() }})</button>
+    <button type="button" mat-button (click)="clearSelection()">إلغاء التحديد</button>
     <small class="note">الرفض والإرجاع غير متاحين جماعيًا لأن التعليق إلزامي؛ افتح الطلب لاتخاذ هذا القرار.</small>
   </div>
 }
 
 <ng-template #selectCell let-row>
-  <input
-    type="checkbox"
-    class="chk"
+  <mat-checkbox
     [checked]="isSelected(row)"
     [disabled]="!isSelectable(row)"
     [attr.aria-label]="'تحديد ' + row.title"
     [attr.title]="isSelectable(row) ? null : 'لا يمكنك اتخاذ قرار على هذا الطلب الآن'"
     (click)="$event.stopPropagation()"
-    (change)="toggle(row, $any($event.target).checked)"
+    (change)="toggle(row, $event.checked)"
   />
 </ng-template>
 <ng-template #titleCell let-row>

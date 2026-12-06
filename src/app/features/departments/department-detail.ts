@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { PageTitle } from '@core/layout/title-strategy';
@@ -55,6 +56,7 @@ function sameValue<T>(a: T, b: T): boolean {
 @Component({
   selector: 'app-department-detail',
   imports: [
+    MatButtonModule,
     RouterLink,
     PageHeader,
     Badge,
@@ -73,7 +75,7 @@ function sameValue<T>(a: T, b: T): boolean {
   template: `
     @if (failure()?.status === 404) {
       <app-empty-state icon="users" title="غير موجود" text="القسم المطلوب غير موجود.">
-        <a class="btn btn--outline" routerLink="/departments">العودة إلى الأقسام</a>
+        <a mat-stroked-button routerLink="/departments">العودة إلى الأقسام</a>
       </app-empty-state>
     } @else if (department(); as d) {
       <app-page-header [title]="d.name" [crumbs]="crumbs()">
@@ -84,15 +86,14 @@ function sameValue<T>(a: T, b: T): boolean {
           d.active ? 'نشط' : 'معطّل'
         }}</app-badge>
         @if (canManage()) {
-          <button type="button" class="btn btn--outline" (click)="edit(d)">
+          <button type="button" mat-stroked-button (click)="edit(d)">
             <app-icon name="edit" [size]="16" /> تعديل
           </button>
           @if (!d.isDefault || !d.active) {
             <button
               type="button"
-              class="btn"
-              [class.btn--danger]="d.active"
-              [class.btn--primary]="!d.active"
+              mat-flat-button
+              [class.mat-danger]="d.active"
               [disabled]="actions.busy() || resource.isLoading()"
               [attr.aria-busy]="actions.busy()"
               (click)="toggle(d)"
@@ -108,7 +109,7 @@ function sameValue<T>(a: T, b: T): boolean {
           <app-icon class="alert__icon" name="alert" [size]="18" />
           <div class="alert__text">
             تعذّر تحديث بيانات القسم؛ ما تراه قد لا يكون الأحدث.
-            <button type="button" class="btn btn--ghost btn--sm" (click)="resource.reload()">
+            <button type="button" mat-button (click)="resource.reload()">
               إعادة المحاولة
             </button>
           </div>

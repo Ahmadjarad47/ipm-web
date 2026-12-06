@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuthService } from '@core/auth/auth.service';
 import { DepartmentLookup } from '@domain/departments/department.api';
+import { chooseOption, matSelectOf } from '../shared/select-test';
 import { UsersTab } from './users-tab';
 
 describe('UsersTab department filter', () => {
@@ -45,9 +46,8 @@ describe('UsersTab department filter', () => {
     await settle();
 
     const el = fixture.nativeElement as HTMLElement;
-    const select = el.querySelector<HTMLSelectElement>('select[aria-label="تصفية بالقسم"]')!;
-    select.value = 'it';
-    select.dispatchEvent(new Event('change'));
+    const dept = 'mat-select[aria-label="تصفية بالقسم"]';
+    chooseOption(fixture, 'it', dept);
     await settle();
     expect(users().at(-1)?.request.params.get('departmentId')).toBe('it');
 
@@ -56,14 +56,15 @@ describe('UsersTab department filter', () => {
     lookup().flush(null, { status: 500, statusText: 'Server Error' });
     await settle();
 
-    expect(select.value).toBe('it');
+    expect(matSelectOf(fixture, dept)!.value).toBe('it');
     expect(el.textContent).toContain('تعذّر تحميل الأقسام');
 
     el.querySelector<HTMLButtonElement>('app-department-load-error button')!.click();
     await settle();
     lookup().flush(departments);
     await settle();
-    expect(select.value).toBe('it');
-    expect(select.selectedOptions[0].textContent?.trim()).toBe('IT');
+    expect(matSelectOf(fixture, dept)!.value).toBe('it');
+    expect(matSelectOf(fixture, dept)!.selected).toBeTruthy();
+    expect(el.querySelector(dept)?.textContent).toContain('IT');
   });
 });

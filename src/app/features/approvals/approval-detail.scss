@@ -22,9 +22,10 @@
 .decision { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: 8px; background: var(--c-surface-2); font-size: var(--fs-sm); }
 .decision.bad { background: var(--c-danger-bg); }
 .decision p { margin: 4px 0 0; white-space: pre-wrap; }
-.past { margin-top: var(--s-5); border-top: 1px solid var(--c-border); padding-top: var(--s-3); }
-.past summary { cursor: pointer; font-weight: 600; color: var(--c-gold-600); }
-.past ul { list-style: none; padding: 0; display: grid; gap: var(--s-3); margin-top: var(--s-3); font-size: var(--fs-sm); }
+.past { display: block; margin-top: var(--s-5); }
+.past .mat-expansion-panel-header-title { font-weight: 600; color: var(--c-gold-600); }
+.past ul { list-style: none; padding: 0; display: grid; gap: var(--s-3); margin-block: 0; font-size: var(--fs-sm); }
+.full { display: block; width: 100%; }
 .past p { margin: 2px 0 0; }
 .decide { border-inline-start: 4px solid var(--c-gold-500); }
 .side { display: grid; gap: var(--s-4); }
@@ -35,9 +36,10 @@
 .banner-link { color: inherit; text-decoration: underline; font-weight: 600; }
 .step.active { background: color-mix(in srgb, var(--c-gold-100) 55%, transparent); border-radius: var(--r-sm); }
 .scroll { overflow-x: auto; }
-.diff { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.diff th, .diff td { padding: var(--s-2) var(--s-3); text-align: start; border-bottom: 1px solid var(--c-border); vertical-align: top; }
-.diff thead th { color: var(--c-muted); font-size: var(--fs-xs); background: var(--c-surface-2); }
+.diff { width: 100%; font-size: var(--fs-sm); background: transparent; }
+.diff th.mat-mdc-cell, .diff td.mat-mdc-cell { padding: var(--s-2) var(--s-3); vertical-align: top; font-size: var(--fs-sm); }
+.diff th.mat-mdc-header-cell { color: var(--c-muted); font-size: var(--fs-xs); background: var(--c-surface-2); }
+.diff tr.mat-mdc-row, .diff tr.mat-mdc-header-row { height: auto; }
 .diff .before { background: var(--c-danger-bg); color: var(--c-danger); }
 .diff .after { background: var(--c-success-bg); color: var(--c-success); font-weight: 600; }
 .diff tr.same .before, .diff tr.same .after { background: transparent; color: inherit; font-weight: 400; }
@@ -48,5 +50,4 @@
   .subject { margin-inline-start: 0; flex-basis: 100%; }
   .head { gap: var(--s-2); }
   .decision, .body { overflow-wrap: anywhere; }
-  .past summary { min-block-size: 44px; display: flex; align-items: center; }
 }

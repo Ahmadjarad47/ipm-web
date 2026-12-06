@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { Icon } from '@shared/ui/icon/icon';
@@ -19,85 +25,78 @@ export interface RepositoryConnectData {
 
 @Component({
   selector: 'app-repository-connect-dialog',
-  imports: [ReactiveFormsModule, DialogShell, Icon],
+  imports: [ReactiveFormsModule, MatButtonModule, MatExpansionModule, MatFormFieldModule, MatInputModule, MatSelectModule, DialogShell, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `.secret-row { display: flex; gap: var(--s-2); align-items: center; } .secret-row .input { flex: 1; min-width: 0; } .setup { margin-block-start: var(--s-4); } .setup summary { cursor: pointer; font-weight: 600; } .steps { margin: var(--s-2) 0; padding-inline-start: var(--s-5); display: grid; gap: var(--s-2); } .code { background: var(--c-surface-2); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+  styles: `
     :host { display: block; max-inline-size: calc(100vw - 32px); }
-    .input, .code { overflow-wrap: anywhere; }
-    @media (max-width: 640px) { .secret-row { flex-wrap: wrap; } .secret-row .input { flex-basis: 100%; } }
-    @media (pointer: coarse), (max-width: 768px) { .setup summary { display: flex; align-items: center; min-block-size: 44px; } }`,
+    mat-form-field { width: 100%; }
+    .secret-row { display: flex; gap: var(--s-2); align-items: flex-start; }
+    .secret-row mat-form-field { flex: 1; min-width: 0; }
+    .secret-row button { margin-block-start: 4px; }
+    .setup { margin-block-start: var(--s-4); box-shadow: none; border: 1px solid var(--c-border); }
+    .steps { margin: var(--s-2) 0; padding-inline-start: var(--s-5); display: grid; gap: var(--s-2); }
+    .code { background: var(--c-surface-2); padding: 2px 6px; border-radius: 4px; word-break: break-all; overflow-wrap: anywhere; }
+    @media (max-width: 640px) { .secret-row { flex-wrap: wrap; } .secret-row mat-form-field { flex-basis: 100%; } }
+  `,
   template: `
     <app-dialog-shell title="ربط مستودع">
       <form [id]="uid" [formGroup]="form" (ngSubmit)="submit()" novalidate class="form-grid">
-        <div class="field">
-          <label [attr.for]="uid + '-provider'">المزوّد <span class="req" aria-hidden="true">*</span></label>
-          <select [id]="uid + '-provider'" class="select" formControlName="provider" aria-required="true">
+        <mat-form-field>
+          <mat-label>المزوّد</mat-label>
+          <mat-select [id]="uid + '-provider'" formControlName="provider" required>
             @for (p of providers; track p.value) {
-              <option [value]="p.value">{{ p.label }}</option>
+              <mat-option [value]="p.value">{{ p.label }}</mat-option>
             }
-          </select>
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-name'">اسم المستودع <span class="req" aria-hidden="true">*</span></label>
-          <input [id]="uid + '-name'" class="input ltr" formControlName="name" placeholder="owner/repository" autocomplete="off" aria-required="true" [attr.aria-invalid]="showError('name')"
-            [attr.aria-describedby]="showError('name') ? uid + '-name-err' : null" />
-          @if (showError('name')) {
-            <span [id]="uid + '-name-err'" class="error" role="alert">{{ serverErrors()['name'] || 'الصيغة: owner/repository' }}</span>
-          }
-        </div>
-        <div class="field span-2">
-          <label [attr.for]="uid + '-url'">الرابط <span class="req" aria-hidden="true">*</span></label>
-          <input [id]="uid + '-url'" class="input ltr" type="url" inputmode="url" formControlName="url" placeholder="https://git.example.com/owner/repository" autocomplete="off" aria-required="true"
-            [attr.aria-invalid]="showError('url')" [attr.aria-describedby]="showError('url') ? uid + '-url-err' : null" />
-          @if (showError('url')) {
-            <span [id]="uid + '-url-err'" class="error" role="alert">{{ serverErrors()['url'] || 'أدخل رابط https صالحًا' }}</span>
-          }
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-branch'">الفرع الافتراضي <span class="req" aria-hidden="true">*</span></label>
-          <input [id]="uid + '-branch'" class="input ltr" formControlName="defaultBranch" autocomplete="off" aria-required="true" [attr.aria-invalid]="showError('defaultBranch')"
-            [attr.aria-describedby]="showError('defaultBranch') ? uid + '-branch-err' : null" />
-          @if (showError('defaultBranch')) {
-            <span [id]="uid + '-branch-err'" class="error" role="alert">{{ serverErrors()['defaultBranch'] || 'الفرع مطلوب' }}</span>
-          }
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-token'">رمز الوصول <span class="req" aria-hidden="true">*</span></label>
-          <input [id]="uid + '-token'" class="input ltr" type="password" formControlName="accessToken" autocomplete="new-password" aria-required="true" [attr.aria-invalid]="showError('accessToken')"
-            [attr.aria-describedby]="showError('accessToken') ? uid + '-token-hint ' + uid + '-token-err' : uid + '-token-hint'" />
-          <span [id]="uid + '-token-hint'" class="hint">يُحفظ في مخزن الأسرار ولا يُعرض مرة أخرى</span>
-          @if (showError('accessToken')) {
-            <span [id]="uid + '-token-err'" class="error" role="alert">{{ serverErrors()['accessToken'] || 'رمز الوصول مطلوب' }}</span>
-          }
-        </div>
-        <div class="field span-2">
-          <label [attr.for]="uid + '-secret'">سر توقيع Webhook <span class="req" aria-hidden="true">*</span></label>
-          <div class="secret-row">
-            <input #secretInput [id]="uid + '-secret'" class="input ltr" [type]="secretVisible() ? 'text' : 'password'" formControlName="webhookSecret" autocomplete="new-password" aria-required="true"
-              [attr.aria-invalid]="showError('webhookSecret')" [attr.aria-describedby]="showError('webhookSecret') ? uid + '-secret-hint ' + uid + '-secret-err' : uid + '-secret-hint'" />
-            <button type="button" class="btn btn--outline btn--sm" (click)="generate()">توليد</button>
-            <button type="button" class="btn btn--ghost btn--sm" [disabled]="!form.controls.webhookSecret.value" (click)="copySecret()">
-              <app-icon name="copy" [size]="14" /> نسخ
-            </button>
-          </div>
-          <span [id]="uid + '-secret-hint'" class="hint">أدخله نفسه في إعدادات Webhook لدى مزوّد Git؛ لن يُعرض مرة أخرى</span>
-          @if (showError('webhookSecret')) {
-            <span [id]="uid + '-secret-err'" class="error" role="alert">{{ serverErrors()['webhookSecret'] || 'السر مطلوب (16 حرفًا على الأقل)' }}</span>
-          }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>اسم المستودع</mat-label>
+          <input matInput [id]="uid + '-name'" class="ltr" dir="ltr" formControlName="name" placeholder="owner/repository" autocomplete="off" required [errorStateMatcher]="matcher('name')" />
+          <mat-error>{{ serverErrors()['name'] || 'الصيغة: owner/repository' }}</mat-error>
+        </mat-form-field>
+        <mat-form-field class="span-2">
+          <mat-label>الرابط</mat-label>
+          <input matInput [id]="uid + '-url'" class="ltr" dir="ltr" type="url" inputmode="url" formControlName="url" placeholder="https://git.example.com/owner/repository" autocomplete="off" required [errorStateMatcher]="matcher('url')" />
+          <mat-error>{{ serverErrors()['url'] || 'أدخل رابط https صالحًا' }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الفرع الافتراضي</mat-label>
+          <input matInput [id]="uid + '-branch'" class="ltr" dir="ltr" formControlName="defaultBranch" autocomplete="off" required [errorStateMatcher]="matcher('defaultBranch')" />
+          <mat-error>{{ serverErrors()['defaultBranch'] || 'الفرع مطلوب' }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>رمز الوصول</mat-label>
+          <input matInput [id]="uid + '-token'" class="ltr" dir="ltr" type="password" formControlName="accessToken" autocomplete="new-password" required [errorStateMatcher]="matcher('accessToken')" />
+          <mat-hint>يُحفظ في مخزن الأسرار ولا يُعرض مرة أخرى</mat-hint>
+          <mat-error>{{ serverErrors()['accessToken'] || 'رمز الوصول مطلوب' }}</mat-error>
+        </mat-form-field>
+        <div class="span-2 secret-row">
+          <mat-form-field>
+            <mat-label>سر توقيع Webhook</mat-label>
+            <input matInput #secretInput [id]="uid + '-secret'" class="ltr" dir="ltr" [type]="secretVisible() ? 'text' : 'password'" formControlName="webhookSecret" autocomplete="new-password" required [errorStateMatcher]="matcher('webhookSecret')" />
+            <mat-hint>أدخله نفسه في إعدادات Webhook لدى مزوّد Git؛ لن يُعرض مرة أخرى</mat-hint>
+            <mat-error>{{ serverErrors()['webhookSecret'] || 'السر مطلوب (16 حرفًا على الأقل)' }}</mat-error>
+          </mat-form-field>
+          <button type="button" mat-stroked-button (click)="generate()">توليد</button>
+          <button type="button" mat-button [disabled]="!form.controls.webhookSecret.value" (click)="copySecret()">
+            <app-icon name="copy" [size]="14" /> نسخ
+          </button>
         </div>
       </form>
-      <details class="setup">
-        <summary>خطوات إعداد Webhook في {{ providerName() }}</summary>
+      <mat-expansion-panel class="setup" appearance="flat">
+        <mat-expansion-panel-header>
+          <mat-panel-title>خطوات إعداد Webhook في {{ providerName() }}</mat-panel-title>
+        </mat-expansion-panel-header>
         <ol class="steps">
           @for (s of steps(); track $index) {
             <li>{{ s.text }} @if (s.code) { <span class="ltr code">{{ s.code }}</span> }</li>
           }
         </ol>
         <p class="muted">رابط الحمولة يظهر في تبويب Git بعد الربط. السر يُعرض لك الآن فقط ولا يمكن استرجاعه؛ يمكن تدويره لاحقًا.</p>
-      </details>
+      </mat-expansion-panel>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" [attr.form]="uid" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()">{{ saving() ? 'جارٍ الربط…' : 'ربط' }}</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="submit" [attr.form]="uid" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving()">{{ saving() ? 'جارٍ الربط…' : 'ربط' }}</button>
       </ng-container>
     </app-dialog-shell>
   `,
@@ -152,6 +151,18 @@ export class RepositoryConnectDialog {
           el?.select();
         });
       });
+  }
+
+  private readonly matchers = new Map<string, ErrorStateMatcher>();
+
+  /** Shows a field's error for client validation and for errors the server returned for it. */
+  protected matcher(name: keyof typeof this.form.controls): ErrorStateMatcher {
+    let m = this.matchers.get(name);
+    if (!m) {
+      m = { isErrorState: () => this.showError(name) };
+      this.matchers.set(name, m);
+    }
+    return m;
   }
 
   protected showError(name: keyof typeof this.form.controls): boolean {

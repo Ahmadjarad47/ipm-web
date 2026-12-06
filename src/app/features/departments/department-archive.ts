@@ -13,6 +13,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { debounceTime, filter as when, Subject } from 'rxjs';
 import { DEFAULT_PAGE_SIZE, Sort } from '@core/models/entity.model';
@@ -69,6 +72,9 @@ function people(assignees: readonly DepartmentArchiveAssignee[]): readonly Archi
   selector: 'app-department-archive',
   imports: [
     RouterLink,
+    MatCheckbox,
+    MatFormFieldModule,
+    MatInputModule,
     DataTable,
     Badge,
     StatusBadge,
@@ -84,18 +90,19 @@ function people(assignees: readonly DepartmentArchiveAssignee[]): readonly Archi
   template: `
     <section class="card" aria-label="أرشيف أعمال القسم">
       <div class="toolbar">
-        <input
-          class="input"
-          type="search"
-          placeholder="بحث في أعمال القسم…"
-          aria-label="بحث في أرشيف القسم"
-          [value]="search()"
-          (input)="onSearch($event)"
-        />
-        <label class="checkbox">
-          <input type="checkbox" [checked]="!hideArchived()" (change)="onArchived($event)" />
+        <mat-form-field class="search" subscriptSizing="dynamic">
+          <mat-label>بحث في أعمال القسم…</mat-label>
+          <input
+            matInput
+            type="search"
+            aria-label="بحث في أرشيف القسم"
+            [value]="search()"
+            (input)="onSearch($event)"
+          />
+        </mat-form-field>
+        <mat-checkbox [checked]="!hideArchived()" (change)="changed.emit({ hideArchived: !$event.checked })">
           يشمل الأعمال المؤرشفة
-        </label>
+        </mat-checkbox>
         <span class="spacer"></span>
         <span class="muted" aria-live="polite">{{ countLabel() }}</span>
       </div>
@@ -338,10 +345,6 @@ export class DepartmentArchive {
   protected onSearch(event: Event): void {
     // Not trimmed: the box shows this value back; the request trims it.
     this.search$.next((event.target as HTMLInputElement).value);
-  }
-
-  protected onArchived(event: Event): void {
-    this.changed.emit({ hideArchived: !(event.target as HTMLInputElement).checked });
   }
 
   protected setSort(sort: Sort<DepartmentArchiveRow> | undefined): void {

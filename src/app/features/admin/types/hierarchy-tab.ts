@@ -1,3 +1,6 @@
+import { MatButton } from '@angular/material/button';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { AuthService } from '@core/auth/auth.service';
@@ -18,7 +21,7 @@ import { diffSets, PairSet, pairsToSet, sameSet, setToPairs, toggleCell, pairKey
 /** Parent × child matrix of allowed hierarchy rules; saved as the full pair list. */
 @Component({
   selector: 'app-hierarchy-tab',
-  imports: [AdminNotice, EmptyState, ErrorState, HelpTip, Icon, Skeleton],
+  imports: [MatButton, MatCard, MatCardContent, MatCheckbox, AdminNotice, EmptyState, ErrorState, HelpTip, Icon, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../shared/matrix.scss'],
   styles: `
@@ -29,18 +32,18 @@ import { diffSets, PairSet, pairsToSet, sameSet, setToPairs, toggleCell, pairKey
     @if (rules.isLoading() && !rules.hasValue()) {
       <app-skeleton variant="table" [count]="5" />
     } @else if (rules.error()) {
-      <section class="card"><app-error-state title="تعذّر تحميل قواعد التسلسل الهرمي" (retry)="rules.reload()" /></section>
+      <mat-card appearance="outlined"><app-error-state title="تعذّر تحميل قواعد التسلسل الهرمي" (retry)="rules.reload()" /></mat-card>
     } @else if (!types().length) {
-      <section class="card">
+      <mat-card appearance="outlined">
         <app-empty-state icon="layers" title="لا توجد أنواع بعد" text="أنشئ نوعين على الأقل لتحديد قواعد التسلسل بينهما." actionLabel="نوع جديد" (action)="createType.emit()" />
-      </section>
+      </mat-card>
     } @else {
       <div class="stack">
         <app-admin-notice>
           حدّد لكل نوع (صف) الأنواع المسموح أن تكون أبناءً مباشرين له (أعمدة). تُحفظ القواعد كاملة دفعة واحدة، ولا تُغيّر الأعمال القائمة.
         </app-admin-notice>
 
-        <section class="card" aria-labelledby="hr-title"><div class="card-body stack">
+        <mat-card appearance="outlined" aria-labelledby="hr-title"><mat-card-content class="stack">
           <h2 class="section-title ttl" id="hr-title">قواعد التسلسل الهرمي <app-help-tip [text]="help" /></h2>
 
           <div class="mx-scroll" tabindex="0" role="region" aria-labelledby="hr-title">
@@ -60,11 +63,9 @@ import { diffSets, PairSet, pairsToSet, sameSet, setToPairs, toggleCell, pairKey
                     <th scope="row" [style.--sw]="p.color"><span class="dot"></span>{{ p.name }}@if (!p.active) { <span class="muted"> (معطّل)</span> }</th>
                     @for (c of types(); track c.id) {
                       <td [class.on]="has(p.id, c.id)" [class.self]="p.id === c.id && !has(p.id, c.id)">
-                        <label class="hit">
-                          <input type="checkbox" [checked]="has(p.id, c.id)" [disabled]="!canManage() || saving()"
-                            [attr.aria-label]="'السماح للنوع ' + c.name + ' بأن يكون ابنًا مباشرًا للنوع ' + p.name"
-                            (change)="toggle(p.id, c.id, $any($event.target).checked)" />
-                        </label>
+                        <mat-checkbox class="hit" [checked]="has(p.id, c.id)" [disabled]="!canManage() || saving()"
+                          [aria-label]="'السماح للنوع ' + c.name + ' بأن يكون ابنًا مباشرًا للنوع ' + p.name"
+                          (change)="toggle(p.id, c.id, $event.checked)" />
                       </td>
                     }
                   </tr>
@@ -86,14 +87,14 @@ import { diffSets, PairSet, pairsToSet, sameSet, setToPairs, toggleCell, pairKey
               }
             </ul>
           }
-        </div></section>
+        </mat-card-content></mat-card>
 
         @if (dirty()) {
           <div class="savebar" role="region" aria-label="حفظ القواعد">
             <span class="muted">تغييرات غير محفوظة: {{ diff().added }} قاعدة مضافة، {{ diff().removed }} قاعدة محذوفة.</span>
             <span class="spacer"></span>
-            <button type="button" class="btn btn--outline" [disabled]="saving()" (click)="undo()"><app-icon name="refresh" [size]="14" /> تراجع</button>
-            <button type="button" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ القواعد' }}</button>
+            <button type="button" mat-stroked-button [disabled]="saving()" (click)="undo()"><app-icon name="refresh" [size]="14" /> تراجع</button>
+            <button type="button" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ القواعد' }}</button>
           </div>
         }
       </div>

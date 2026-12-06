@@ -1,5 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProjectsApi } from '@domain/projects/project.api';
@@ -12,24 +17,23 @@ let nextId = 0;
 /** The project's work item reference pattern with a live tester. Shown to `git.manage` holders. */
 @Component({
   selector: 'app-git-ref-pattern',
-  imports: [FormsModule],
+  imports: [FormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card card-body" [attr.aria-labelledby]="uid + '-title'">
+    <mat-card appearance="outlined" [attr.aria-labelledby]="uid + '-title'">
+     <mat-card-content>
       <h2 class="section-title" [id]="uid + '-title'">نمط رمز العمل في Git</h2>
       <p class="muted">يُربط كل إيداع أو فرع أو طلب دمج برمز العمل الذي يطابق هذا النمط (مجموعة التقاط واحدة).</p>
-      <div class="field">
-        <label [attr.for]="uid + '-pattern'">النمط (تعبير نمطي)</label>
-        <input [id]="uid + '-pattern'" class="input ltr" dir="ltr" autocomplete="off" spellcheck="false" [ngModel]="draft()" (ngModelChange)="draft.set($event); serverError.set('')" [attr.aria-invalid]="!!shownError()" [attr.aria-describedby]="uid + '-hint'" />
-        <span [id]="uid + '-hint'" class="hint">الافتراضي: <span class="ltr">{{ defaultPattern() }}</span></span>
-        @if (shownError(); as e) {
-          <span class="error" role="alert">{{ e }}</span>
-        }
-      </div>
-      <div class="field">
-        <label [attr.for]="uid + '-sample'">اختبار — الصق رسالة إيداع أو اسم فرع</label>
-        <textarea [id]="uid + '-sample'" class="textarea ltr" dir="ltr" rows="2" [ngModel]="sample()" (ngModelChange)="sample.set($event)" placeholder="feat: login page (ERP-104)"></textarea>
-      </div>
+      <mat-form-field>
+        <mat-label>النمط (تعبير نمطي)</mat-label>
+        <input matInput [id]="uid + '-pattern'" class="ltr" dir="ltr" autocomplete="off" spellcheck="false" [ngModel]="draft()" (ngModelChange)="draft.set($event); serverError.set('')" [errorStateMatcher]="errorMatcher" />
+        <mat-hint>الافتراضي: <span class="ltr">{{ defaultPattern() }}</span></mat-hint>
+        <mat-error>{{ shownError() }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>اختبار — الصق رسالة إيداع أو اسم فرع</mat-label>
+        <textarea matInput [id]="uid + '-sample'" class="ltr" dir="ltr" rows="2" [ngModel]="sample()" (ngModelChange)="sample.set($event)" placeholder="feat: login page (ERP-104)"></textarea>
+      </mat-form-field>
       @if (sample().trim()) {
         <div class="result" role="status" aria-live="polite">
           @if (test().error) {
@@ -52,14 +56,16 @@ let nextId = 0;
         </div>
       }
       <div class="actions">
-        <button type="button" class="btn btn--primary" [disabled]="saving() || !dirty() || !!clientError()" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ النمط' }}</button>
-        <button type="button" class="btn btn--outline" [disabled]="saving() || draft() === defaultPattern()" (click)="reset()">استعادة الافتراضي</button>
+        <button type="button" mat-flat-button [disabled]="saving() || !dirty() || !!clientError()" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ النمط' }}</button>
+        <button type="button" mat-stroked-button [disabled]="saving() || draft() === defaultPattern()" (click)="reset()">استعادة الافتراضي</button>
       </div>
-    </section>
+     </mat-card-content>
+    </mat-card>
   `,
   styles: `
     :host { display: block; margin-block-start: var(--s-6); }
     .error { color: var(--c-danger); font-size: var(--fs-xs); }
+    mat-form-field { display: block; width: 100%; margin-block-end: var(--s-2); }
     .result { display: grid; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-md); background: var(--c-surface-2); margin-block: var(--s-3); }
     .preview { margin: 0; white-space: pre-wrap; word-break: break-all; }
     mark { background: var(--c-gold-100); color: var(--c-text); padding: 0 2px; border-radius: 3px; font-weight: 700; }
@@ -68,10 +74,7 @@ let nextId = 0;
     .result { overflow-wrap: anywhere; min-inline-size: 0; }
     .ref { overflow-wrap: anywhere; }
     @media (max-width: 768px) {
-      .actions .btn { flex: 1 1 100%; }
-    }
-    @media (pointer: coarse), (max-width: 768px) {
-      .actions .btn { min-block-size: 44px; }
+      .actions button { flex: 1 1 100%; }
     }
   `,
 })
@@ -89,6 +92,7 @@ export class GitRefPattern {
   protected readonly sample = signal('');
   protected readonly saving = signal(false);
   protected readonly serverError = signal('');
+  protected readonly errorMatcher: ErrorStateMatcher = { isErrorState: () => !!this.shownError() };
 
   protected readonly dirty = computed(() => this.draft().trim() !== this.saved());
   protected readonly test = computed(() => testRefPattern(this.draft().trim(), this.project().code, this.sample()));

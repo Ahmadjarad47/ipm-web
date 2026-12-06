@@ -1,11 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { UserLookup } from '@domain/users/user.api';
 import { BulkAction, BulkResult } from '@domain/work-items/work-item.api';
 import { Priority } from '@domain/work-items/work-item.models';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { Icon } from '@shared/ui/icon/icon';
+import { dateToIso } from '@shared/util/date-field';
 import { pluralAr } from '@shared/util/plural-ar';
 import { AssigneePicker } from './assignee-picker';
 import { newAssigneeDepartments, PRIORITY_OPTIONS, WORK_ITEM_COUNT } from './work-item-utils';
@@ -36,7 +41,7 @@ let nextId = 0;
 /** Collects the parameters of one bulk action. Closes with the `BulkAction` to run. */
 @Component({
   selector: 'app-bulk-action-dialog',
-  imports: [FormsModule, DialogShell, Icon, AssigneePicker],
+  imports: [FormsModule, DialogShell, Icon, AssigneePicker, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell [title]="title" [subtitle]="subtitle">
@@ -54,44 +59,45 @@ let nextId = 0;
           }
         }
         @case ('priority') {
-          <div class="field">
-            <label [attr.for]="uid + '-bk-priority'">الأولوية</label>
-            <select [id]="uid + '-bk-priority'" class="select" [(ngModel)]="priority">
+          <mat-form-field class="full">
+            <mat-label>الأولوية</mat-label>
+            <mat-select [id]="uid + '-bk-priority'" [(ngModel)]="priority">
               @for (o of priorities; track o.value) {
-                <option [value]="o.value">{{ o.label }}</option>
+                <mat-option [value]="o.value">{{ o.label }}</mat-option>
               }
-            </select>
-          </div>
+            </mat-select>
+          </mat-form-field>
         }
         @case ('transition') {
-          <div class="field">
-            <label [attr.for]="uid + '-bk-status'">الحالة الجديدة</label>
-            <select [id]="uid + '-bk-status'" class="select" [(ngModel)]="statusId">
-              <option value="">اختر…</option>
+          <mat-form-field class="full">
+            <mat-label>الحالة الجديدة</mat-label>
+            <mat-select [id]="uid + '-bk-status'" [(ngModel)]="statusId">
+              <mat-option value="">اختر…</mat-option>
               @for (s of data.statuses; track s.id) {
-                <option [value]="s.id">{{ s.name }}</option>
+                <mat-option [value]="s.id">{{ s.name }}</mat-option>
               }
-            </select>
+            </mat-select>
             @if (!data.statuses.length) {
-              <span class="muted">لا توجد حالة مشتركة بين سير عمل الأعمال المحددة.</span>
+              <mat-hint>لا توجد حالة مشتركة بين سير عمل الأعمال المحددة.</mat-hint>
             }
-          </div>
+          </mat-form-field>
         }
         @case ('dueDate') {
-          <div class="field">
-            <label [attr.for]="uid + '-bk-due'">تاريخ الاستحقاق</label>
-            <input [id]="uid + '-bk-due'" class="input" type="date" [(ngModel)]="dueDate" />
-            <span class="muted">اتركه فارغًا لإزالة التاريخ.</span>
-          </div>
+          <mat-form-field class="full">
+            <mat-label>تاريخ الاستحقاق</mat-label>
+            <input matInput [id]="uid + '-bk-due'" [matDatepicker]="duePicker" [(ngModel)]="dueDate" />
+            <mat-datepicker-toggle matIconSuffix [for]="duePicker" />
+            <mat-datepicker #duePicker />
+            <mat-hint>اتركه فارغًا لإزالة التاريخ.</mat-hint>
+          </mat-form-field>
         }
       }
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
         <button
           type="button"
-          class="btn"
-          [class.btn--primary]="!confirmClear()"
-          [class.btn--danger]="confirmClear()"
+          mat-flat-button
+          [class.mat-danger]="confirmClear()"
           [disabled]="!valid()"
           (click)="confirm()"
         >
@@ -105,6 +111,7 @@ let nextId = 0;
     .opts legend { margin-bottom: var(--s-2); font-weight: 600; }
     :host { display: block; max-inline-size: calc(100vw - 32px); }
     .clear-warning { margin-block-start: var(--s-3); }
+    .full { width: 100%; }
   `,
 })
 export class BulkActionDialog {
@@ -122,7 +129,7 @@ export class BulkActionDialog {
   protected readonly confirmClear = signal(false);
   protected priority: Priority = 'medium';
   protected statusId = '';
-  protected dueDate = '';
+  protected dueDate: Date | null = null;
 
   protected valid(): boolean {
     return this.data.kind !== 'transition' || !!this.statusId;
@@ -150,7 +157,7 @@ export class BulkActionDialog {
         if (this.statusId) this.ref.close({ kind: 'transition', toStatusId: this.statusId });
         break;
       case 'dueDate':
-        this.ref.close({ kind: 'dueDate', dueDate: this.dueDate || null });
+        this.ref.close({ kind: 'dueDate', dueDate: dateToIso(this.dueDate) });
         break;
     }
   }
@@ -159,7 +166,7 @@ export class BulkActionDialog {
 /** Per-item outcome of a bulk action: successes and rejection reasons (never all-or-nothing silently). */
 @Component({
   selector: 'app-bulk-result-dialog',
-  imports: [DialogShell],
+  imports: [DialogShell, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="نتيجة الإجراء الجماعي" [subtitle]="'تمّ ' + okCount + ' · تعذّر ' + failed.length">
@@ -182,7 +189,7 @@ export class BulkActionDialog {
       }
       </div>
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--primary" (click)="ref.close()">إغلاق</button>
+        <button type="button" mat-flat-button (click)="ref.close()">إغلاق</button>
       </ng-container>
     </app-dialog-shell>
   `,

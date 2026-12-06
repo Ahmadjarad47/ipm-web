@@ -14,6 +14,9 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
 import { isApiError } from '@core/models/api-error.model';
@@ -61,7 +64,7 @@ const notBlank = (control: AbstractControl<string>): ValidationErrors | null =>
 /** Create or edit a department. Editing reads the current record first, so the save carries its version. */
 @Component({
   selector: 'app-department-dialog',
-  imports: [ReactiveFormsModule, DialogShell, ErrorState, Skeleton],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, DialogShell, ErrorState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell [title]="editing ? 'تعديل القسم' : 'قسم جديد'">
@@ -75,53 +78,43 @@ const notBlank = (control: AbstractControl<string>): ValidationErrors | null =>
         <app-skeleton variant="lines" [count]="4" />
       } @else {
         <form id="department-form" [formGroup]="form" (ngSubmit)="save()" class="stack">
-          <div class="field">
-            <label for="dep-name">الاسم <span class="req" aria-hidden="true">*</span></label>
+          <mat-form-field>
+            <mat-label>الاسم</mat-label>
             <input
+              matInput
               id="dep-name"
-              class="input"
               formControlName="name"
               autocomplete="off"
-              aria-required="true"
+              required
               [attr.maxlength]="nameMax"
-              [attr.aria-invalid]="nameError() ? 'true' : null"
-              [attr.aria-describedby]="nameError() ? 'dep-name-hint dep-name-err' : 'dep-name-hint'"
+              [errorStateMatcher]="nameMatcher"
             />
-            <span id="dep-name-hint" class="hint">{{ nameLength() }} من {{ nameMax }} حرف</span>
-            @if (nameError(); as text) {
-              <span id="dep-name-err" class="error-text" role="alert">{{ text }}</span>
-            }
-          </div>
-          <div class="field">
-            <label for="dep-desc">الوصف</label>
+            <mat-hint id="dep-name-hint">{{ nameLength() }} من {{ nameMax }} حرف</mat-hint>
+            <mat-error id="dep-name-err" role="alert">{{ nameError() }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>الوصف</mat-label>
             <textarea
+              matInput
               id="dep-desc"
-              class="textarea"
               formControlName="description"
               [attr.maxlength]="descriptionMax"
-              [attr.aria-invalid]="descriptionError() ? 'true' : null"
-              [attr.aria-describedby]="
-                descriptionError() ? 'dep-desc-hint dep-desc-err' : 'dep-desc-hint'
-              "
+              [errorStateMatcher]="descriptionMatcher"
             ></textarea>
-            <span id="dep-desc-hint" class="hint"
-              >{{ descriptionLength() }} من {{ descriptionMax }} حرف</span
-            >
-            @if (descriptionError(); as text) {
-              <span id="dep-desc-err" class="error-text" role="alert">{{ text }}</span>
-            }
-          </div>
+            <mat-hint id="dep-desc-hint">{{ descriptionLength() }} من {{ descriptionMax }} حرف</mat-hint>
+            <mat-error id="dep-desc-err" role="alert">{{ descriptionError() }}</mat-error>
+          </mat-form-field>
           @for (d of details(); track d) {
             <p class="error-text" role="alert">{{ d }}</p>
           }
         </form>
       }
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
         <button
           type="submit"
           form="department-form"
-          class="btn btn--primary"
+          mat-flat-button
           [disabled]="saving() || (editing && !ready())"
           [attr.aria-busy]="saving() ? 'true' : null"
         >
@@ -190,6 +183,9 @@ export class DepartmentDialog {
     if (!c.touched || !c.invalid) return null;
     return c.hasError('required') ? 'الاسم مطلوب.' : `الاسم أطول من ${NAME_MAX} حرف.`;
   }
+
+  protected readonly nameMatcher = { isErrorState: () => !!this.nameError() };
+  protected readonly descriptionMatcher = { isErrorState: () => !!this.descriptionError() };
 
   protected descriptionError(): string | null {
     const c = this.form.controls.description;

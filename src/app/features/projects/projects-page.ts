@@ -1,5 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -22,6 +32,7 @@ import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Paginator } from '@shared/ui/paginator/paginator';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { ProjectForm, ProjectFormData } from './project-form/project-form';
 import { ActiveFilter, parseSort, queryToParams } from './project-list-query';
 import { PROJECTS_TABLE_ID, ProjectListStore } from './project-list-store';
@@ -51,6 +62,7 @@ function loadView(): ViewMode {
 @Component({
   selector: 'app-projects-page',
   imports: [
+    MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltip,
     CanDirective, DataTable, PageHeader, Icon, StatusBadge, Badge, Avatar, AppDatePipe, UserNamePipe,
     ProjectProgress, EmptyState, ErrorState, Skeleton, Paginator, RouterLink,
   ],
@@ -102,6 +114,8 @@ export class ProjectsPage {
   protected readonly projectStatuses = computed(() => this.statuses.items().filter((s) => s.scope === 'project'));
   protected readonly activeUsers = computed(() => this.users.items().filter((u) => u.active));
   protected readonly filters = computed(() => (this.store.query().filters ?? {}) as Readonly<Record<string, string | boolean | undefined>>);
+  protected readonly endFromDate = computed(() => isoToDate(this.filters()['endFrom'] as string | undefined));
+  protected readonly startToDate = computed(() => isoToDate(this.filters()['startTo'] as string | undefined));
   protected readonly search = computed(() => this.store.query().search ?? '');
   protected readonly showArchived = computed(() => this.filters()['archived'] !== false);
   protected readonly firstLoad = computed(() => this.store.loading() && this.store.items().length === 0);
@@ -145,24 +159,28 @@ export class ProjectsPage {
   ]);
 
   protected value(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+    return (event.target as HTMLInputElement).value;
   }
 
   protected onSearch(event: Event): void {
     this.search$.next(this.value(event));
   }
 
-  protected onSort(event: Event): void {
-    this.store.setSort(parseSort(this.value(event) || null));
+  protected onSort(value: string): void {
+    this.store.setSort(parseSort(value || null));
   }
 
-  protected onFilter(key: 'statusId' | 'ownerId' | 'memberId' | 'endFrom' | 'startTo', event: Event): void {
-    this.store.setProjectFilter(key, this.value(event) || undefined);
+  protected onFilter(key: 'statusId' | 'ownerId' | 'memberId' | 'endFrom' | 'startTo', value: string): void {
+    this.store.setProjectFilter(key, value || undefined);
+  }
+
+  protected onDateFilter(key: 'endFrom' | 'startTo', date: Date | null): void {
+    this.onFilter(key, dateToIso(date) ?? '');
   }
 
   /** Checked = show archived too (filter removed); unchecked = active projects only. */
-  protected onArchived(event: Event): void {
-    this.store.setProjectFilter('archived', (event.target as HTMLInputElement).checked ? undefined : false);
+  protected onArchived(checked: boolean): void {
+    this.store.setProjectFilter('archived', checked ? undefined : false);
   }
 
   protected removeFilter(filter: ActiveFilter): void {

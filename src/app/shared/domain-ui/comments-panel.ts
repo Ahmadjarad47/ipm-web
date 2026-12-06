@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { rxResource } from '@core/state/safe-resource';
 import { FormsModule } from '@angular/forms';
 import { filter, switchMap } from 'rxjs';
@@ -21,7 +24,7 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
 /** Comments for any subject (FR-COL-01/02/06/07). `@username` mentions notify that user. */
 @Component({
   selector: 'app-comments-panel',
-  imports: [FormsModule, Avatar, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, Avatar, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (comments.error()) {
@@ -38,23 +41,26 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
                 <strong>{{ c.authorId | userName }}</strong>
                 <small class="muted">{{ c.createdAt | relativeTime }}</small>
                 @if (c.edited) {
-                  <button type="button" class="edited" aria-haspopup="dialog" (click)="showRevisions(c)">معدّل</button>
+                  <button type="button" mat-button class="edited" aria-haspopup="dialog" (click)="showRevisions(c)">معدّل</button>
                 }
                 <span class="spacer"></span>
                 @if (!c.deleted && canEdit(c)) {
-                  <button type="button" class="btn btn--ghost btn--sm" (click)="startEdit(c)">تعديل</button>
+                  <button type="button" mat-button (click)="startEdit(c)">تعديل</button>
                 }
                 @if (!c.deleted && c.authorId === me()) {
-                  <button type="button" class="btn btn--ghost btn--sm" (click)="remove(c)">حذف</button>
+                  <button type="button" mat-button (click)="remove(c)">حذف</button>
                 }
               </header>
               @if (c.deleted) {
                 <p class="muted deleted">حُذف هذا التعليق.</p>
               } @else if (editingId() === c.id) {
-                <textarea class="textarea" [(ngModel)]="editText" aria-label="تعديل التعليق"></textarea>
+                <mat-form-field class="edit-field" subscriptSizing="dynamic">
+                  <mat-label>تعديل التعليق</mat-label>
+                  <textarea matInput [(ngModel)]="editText" aria-label="تعديل التعليق"></textarea>
+                </mat-form-field>
                 <div class="row end">
-                  <button type="button" class="btn btn--outline btn--sm" (click)="editingId.set(null)">إلغاء</button>
-                  <button type="button" class="btn btn--primary btn--sm" [disabled]="!editText.trim()" (click)="saveEdit(c)">حفظ</button>
+                  <button type="button" mat-stroked-button (click)="editingId.set(null)">إلغاء</button>
+                  <button type="button" mat-flat-button [disabled]="!editText.trim()" (click)="saveEdit(c)">حفظ</button>
                 </div>
               } @else {
                 <p class="body">{{ c.body }}</p>
@@ -72,9 +78,12 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
     @if (canComment()) {
       <form class="composer" (ngSubmit)="add()">
         <div class="mention-wrap">
-          <textarea #composer class="textarea" name="body" [(ngModel)]="draft" placeholder="اكتب تعليقًا… اكتب @ للإشارة إلى عضو" aria-label="تعليق جديد"
-            (input)="onComposerInput(composer)" (keydown)="onComposerKey($event, composer)" (blur)="closeMentions()"
-            role="combobox" aria-autocomplete="list" [attr.aria-expanded]="mentionOptions().length > 0" aria-controls="mention-list"></textarea>
+          <mat-form-field class="full" subscriptSizing="dynamic">
+            <mat-label>تعليق جديد</mat-label>
+            <textarea #composer matInput name="body" [(ngModel)]="draft" placeholder="اكتب تعليقًا… اكتب @ للإشارة إلى عضو" aria-label="تعليق جديد"
+              (input)="onComposerInput(composer)" (keydown)="onComposerKey($event, composer)" (blur)="closeMentions()"
+              role="combobox" aria-autocomplete="list" [attr.aria-expanded]="mentionOptions().length > 0" aria-controls="mention-list"></textarea>
+          </mat-form-field>
           @if (mentionOptions().length) {
             <ul id="mention-list" class="mentions" role="listbox" aria-label="أعضاء المشروع">
               @for (u of mentionOptions(); track u.id; let i = $index) {
@@ -87,7 +96,7 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
           }
         </div>
         <div class="row end">
-          <button type="submit" class="btn btn--primary" [disabled]="!draft.trim() || posting()">إضافة تعليق</button>
+          <button type="submit" mat-flat-button [disabled]="!draft.trim() || posting()">إضافة تعليق</button>
         </div>
       </form>
     }
@@ -98,12 +107,12 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
     .bubble { flex: 1; min-width: 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--c-surface-2); border: 1px solid var(--c-border); }
     header { display: flex; align-items: center; gap: var(--s-2); margin-bottom: 4px; flex-wrap: wrap; }
     .body { white-space: pre-wrap; }
-    .edited { padding: 0 var(--s-2); min-height: 24px; border: 0; background: transparent; color: var(--c-emerald-700); font-size: var(--fs-xs); text-decoration: underline; cursor: pointer; }
-    .edited:focus-visible { outline: 2px solid var(--c-emerald-600); outline-offset: 1px; }
+    .edited { font-size: var(--fs-xs); text-decoration: underline; }
+    .full, .edit-field { display: block; width: 100%; }
     .deleted { font-style: italic; }
     .composer { margin-top: var(--s-4); display: grid; gap: var(--s-2); }
     .end { justify-content: flex-end; }
-    .bubble .textarea { margin-bottom: var(--s-2); }
+    .edit-field { margin-bottom: var(--s-2); }
     .mention-wrap { position: relative; }
     .mentions { position: absolute; inset-inline-start: 0; top: 100%; z-index: 5; margin: 4px 0 0; padding: 4px; list-style: none; min-width: 240px; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); box-shadow: var(--shadow-md); }
     .mentions li { display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-2); border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-sm); }
@@ -235,7 +244,7 @@ export class CommentsPanel {
 /** Edit history of one comment (FR-COL-02), newest first. */
 @Component({
   selector: 'app-comment-revisions-dialog',
-  imports: [DialogShell, ErrorState, Skeleton, AppDatePipe],
+  imports: [DialogShell, MatButtonModule, ErrorState, Skeleton, AppDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="سجل التعديلات">
@@ -256,7 +265,7 @@ export class CommentsPanel {
         </ol>
       }
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إغلاق</button>
+        <button type="button" mat-stroked-button (click)="ref.close()">إغلاق</button>
       </ng-container>
     </app-dialog-shell>
   `,

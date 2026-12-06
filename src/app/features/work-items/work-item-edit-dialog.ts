@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '@core/auth/auth.service';
 import { UpdateDto } from '@core/models/entity.model';
 import { ToastService } from '@core/notifications/toast.service';
@@ -11,6 +17,7 @@ import { FieldValue, Priority, WorkItem } from '@domain/work-items/work-item.mod
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DynamicFields, DynamicFieldsGroup, syncDynamicControls } from '@shared/ui/dynamic-field/dynamic-fields';
+import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { Icon } from '@shared/ui/icon/icon';
 import { AssigneePicker } from './assignee-picker';
 import { asApiError, dateInputValue, isAssigneeDepartmentError, ltr, newAssigneeDepartments, noMembersText, notBlank, PRIORITY_OPTIONS } from './work-item-utils';
@@ -30,57 +37,46 @@ let nextId = 0;
 /** Edit dialog. statusId / typeId / parentId are never sent: they have dedicated actions. */
 @Component({
   selector: 'app-work-item-edit-dialog',
-  imports: [ReactiveFormsModule, DialogShell, DynamicFields, AssigneePicker, Icon],
+  imports: [ReactiveFormsModule, DialogShell, DynamicFields, AssigneePicker, Icon, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell [title]="'تعديل ' + ltr(item.ref)">
       <form [id]="uid + '-wi-edit'" class="form-grid" [formGroup]="form" (ngSubmit)="submit()">
         @if (!canEdit && canAssign) {
-          <p class="field span-2 muted">لديك صلاحية التكليف فقط، لذلك يمكنك تعديل المكلّفين دون بقية الحقول.</p>
+          <p class="span-2 muted">لديك صلاحية التكليف فقط، لذلك يمكنك تعديل المكلّفين دون بقية الحقول.</p>
         }
-        <div class="field span-2">
-          <label [attr.for]="uid + '-we-title'">العنوان <span class="req" aria-hidden="true">*</span></label>
-          <input
-            [id]="uid + '-we-title'"
-            class="input"
-            type="text"
-            formControlName="title"
-            maxlength="200"
-            aria-required="true"
-            [attr.aria-invalid]="titleError() ? true : null"
-            [attr.aria-describedby]="titleError() ? uid + '-we-title-err' : null"
-          />
-          @if (titleError(); as message) {
-            <span class="error" role="alert" [id]="uid + '-we-title-err'">{{ message }}</span>
-          }
-        </div>
-        <div class="field span-2">
-          <label [attr.for]="uid + '-we-desc'">الوصف</label>
-          <textarea [id]="uid + '-we-desc'" class="textarea" rows="4" formControlName="description"></textarea>
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-we-priority'">الأولوية</label>
-          <select [id]="uid + '-we-priority'" class="select" formControlName="priority">
+        <mat-form-field class="span-2">
+          <mat-label>العنوان</mat-label>
+          <input matInput [id]="uid + '-we-title'" type="text" formControlName="title" maxlength="200" required [errorStateMatcher]="matcher('title')" />
+          <mat-error>{{ titleError() }}</mat-error>
+        </mat-form-field>
+        <mat-form-field class="span-2">
+          <mat-label>الوصف</mat-label>
+          <textarea matInput [id]="uid + '-we-desc'" rows="4" formControlName="description"></textarea>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الأولوية</mat-label>
+          <mat-select [id]="uid + '-we-priority'" formControlName="priority">
             @for (o of priorities; track o.value) {
-              <option [value]="o.value">{{ o.label }}</option>
+              <mat-option [value]="o.value">{{ o.label }}</mat-option>
             }
-          </select>
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-we-start'">تاريخ البدء</label>
-          <input [id]="uid + '-we-start'" class="input" type="date" formControlName="startDate" />
-          @if (errors()['startDate']) {
-            <span class="error" role="alert">{{ errors()['startDate'] }}</span>
-          }
-        </div>
-        <div class="field">
-          <label [attr.for]="uid + '-we-due'">تاريخ الاستحقاق</label>
-          <input [id]="uid + '-we-due'" class="input" type="date" formControlName="dueDate" />
-          @if (errors()['dueDate']) {
-            <span class="error" role="alert">{{ errors()['dueDate'] }}</span>
-          }
-        </div>
-        <div class="field span-2">
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>تاريخ البدء</mat-label>
+          <input matInput [id]="uid + '-we-start'" [matDatepicker]="startPicker" [value]="dateOf('startDate')" [disabled]="form.controls.startDate.disabled" [errorStateMatcher]="matcher('startDate')" (dateChange)="setDate('startDate', $event.value)" />
+          <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+          <mat-datepicker #startPicker />
+          <mat-error>{{ errors()['startDate'] }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>تاريخ الاستحقاق</mat-label>
+          <input matInput [id]="uid + '-we-due'" [matDatepicker]="duePicker" [value]="dateOf('dueDate')" [disabled]="form.controls.dueDate.disabled" [errorStateMatcher]="matcher('dueDate')" (dateChange)="setDate('dueDate', $event.value)" />
+          <mat-datepicker-toggle matIconSuffix [for]="duePicker" />
+          <mat-datepicker #duePicker />
+          <mat-error>{{ errors()['dueDate'] }}</mat-error>
+        </mat-form-field>
+        <div class="span-2 assignees">
           <span class="label">المكلّفون</span>
           <app-assignee-picker
             [userIds]="memberIds()"
@@ -102,7 +98,7 @@ let nextId = 0;
           <div class="alert__text">
             <strong>هذا التعديل حساس</strong>
             <span>{{ need.message }}</span>
-            <button type="button" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="requestSensitiveChange(need)">
+            <button type="button" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving()" (click)="requestSensitiveChange(need)">
               إرسال طلب تعديل حساس
             </button>
           </div>
@@ -115,8 +111,8 @@ let nextId = 0;
         }
       }
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="submit" [attr.form]="uid + '-wi-edit'" class="btn btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()">
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="submit" [attr.form]="uid + '-wi-edit'" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving()">
           {{ saving() ? 'جارٍ الحفظ…' : 'حفظ' }}
         </button>
       </ng-container>
@@ -127,7 +123,8 @@ let nextId = 0;
     .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
     .form-grid .span-2 { grid-column: 1 / -1; }
     .fields-title { margin-block: var(--s-4) var(--s-2); }
-    .field > .label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
+    mat-form-field { min-inline-size: 0; }
+    .assignees > .label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
     .sensitive { margin-block-start: var(--s-3); }
     .sensitive .alert__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
   `,
@@ -193,6 +190,28 @@ export class WorkItemEditDialog {
   protected titleError(): string {
     const control = this.form.controls.title;
     return this.errors()['title'] || (control.invalid && control.touched ? 'العنوان مطلوب' : '');
+  }
+
+  /** Error state follows the message shown (server errors, or touched-and-invalid for the title). */
+  private readonly matchers = new Map<string, ErrorStateMatcher>();
+  protected matcher(name: string): ErrorStateMatcher {
+    let m = this.matchers.get(name);
+    if (!m) {
+      m = { isErrorState: () => (name === 'title' ? !!this.titleError() : !!this.errors()[name]) };
+      this.matchers.set(name, m);
+    }
+    return m;
+  }
+
+  protected dateOf(name: 'startDate' | 'dueDate'): Date | null {
+    return isoToDate(this.form.controls[name].value);
+  }
+
+  protected setDate(name: 'startDate' | 'dueDate', date: Date | null): void {
+    const control = this.form.controls[name];
+    control.setValue(dateToIso(date));
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   protected submit(): void {
