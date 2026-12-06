@@ -13,6 +13,10 @@ import { AppErrorHandler } from '@core/layout/app-error-handler';
 import { AppTitleStrategy } from '@core/layout/title-strategy';
 import { AuthService } from '@core/auth/auth.service';
 import { authTokenInterceptor, correlationIdInterceptor, errorInterceptor, invalidationInterceptor, refreshInterceptor } from '@core/http/interceptors';
+import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
+import { MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog';
+import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
+import { MAT_TOOLTIP_DEFAULT_OPTIONS } from '@angular/material/tooltip';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -32,6 +36,13 @@ export const appConfig: ApplicationConfig = {
         return new RedirectCommand(router.parseUrl(navigator.onLine ? '/error' : '/offline'));
       }),
     ),
+    // Angular Material defaults (theme lives in src/styles/_material.scss).
+    provideNativeDateAdapter(),
+    // Arabic month/day names with Latin digits, matching the YYYY-MM-DD dates used across the app.
+    { provide: MAT_DATE_LOCALE, useValue: 'ar-u-nu-latn' },
+    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } },
+    { provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: { showDelay: 300, hideDelay: 0, touchendHideDelay: 1000 } },
+    { provide: MAT_DIALOG_DEFAULT_OPTIONS, useValue: { autoFocus: 'first-tabbable', restoreFocus: true, hasBackdrop: true } },
     provideHttpClient(
       withInterceptors([
         correlationIdInterceptor,
