@@ -1,43 +1,40 @@
 <div class="tb">
   @if (tableId()) {
-    <div class="chooser">
-      <button type="button" class="btn btn--ghost btn--sm chooser-btn" aria-haspopup="true" [attr.aria-expanded]="chooserOpen()"
-        (click)="chooserOpen.set(!chooserOpen())">
-        <app-icon name="filter" [size]="14" /> الأعمدة
-      </button>
-      @if (chooserOpen()) {
-        <div class="chooser-panel card" role="group" aria-label="اختيار الأعمدة">
-          @for (c of chooserColumns(); track c.key) {
-            <label class="checkbox">
-              <input type="checkbox" [checked]="isVisible(c)" (change)="toggleColumn(c)" />
-              {{ c.header || c.srHeader || c.mobileLabel }}
-            </label>
-          }
-          <button type="button" class="btn btn--ghost btn--sm" (click)="resetColumns()">استعادة الافتراضي</button>
-        </div>
+    <button type="button" mat-button class="chooser-btn" [matMenuTriggerFor]="chooser" aria-label="اختيار الأعمدة">
+      <app-icon name="filter" [size]="14" /> الأعمدة
+    </button>
+    <mat-menu #chooser="matMenu" class="chooser-panel" xPosition="after">
+      @for (c of chooserColumns(); track c.key) {
+        <button type="button" mat-menu-item role="menuitemcheckbox" [attr.aria-checked]="isVisible(c)" (click)="toggleColumn(c); $event.stopPropagation()">
+          <mat-checkbox class="chooser-check" [checked]="isVisible(c)" tabindex="-1" aria-hidden="true" disableRipple />
+          <span>{{ c.header || c.srHeader || c.mobileLabel }}</span>
+        </button>
       }
-    </div>
-    <div class="density" role="group" aria-label="كثافة الجدول">
-      <button type="button" class="btn btn--ghost btn--sm" [attr.aria-pressed]="prefs().density === 'comfortable'" (click)="setDensity('comfortable')">مريح</button>
-      <button type="button" class="btn btn--ghost btn--sm" [attr.aria-pressed]="prefs().density === 'compact'" (click)="setDensity('compact')">مضغوط</button>
-    </div>
+      <button type="button" mat-menu-item (click)="resetColumns(); $event.stopPropagation()">استعادة الافتراضي</button>
+    </mat-menu>
+    <mat-button-toggle-group class="density" aria-label="كثافة الجدول" hideSingleSelectionIndicator [value]="prefs().density" (change)="setDensity($event.value)">
+      <mat-button-toggle value="comfortable">مريح</mat-button-toggle>
+      <mat-button-toggle value="compact">مضغوط</mat-button-toggle>
+    </mat-button-toggle-group>
   }
   <ng-content select="[toolbar]" />
 </div>
 
 @if (!error() && sortableColumns().length) {
   <div class="sort-mobile">
-    <label class="sort-label" for="dt-sort-{{ uid }}">ترتيب حسب</label>
-    <select class="select" id="dt-sort-{{ uid }}" [value]="sort()?.field ?? ''" (change)="onSortField($event)">
-      <option value="" [selected]="!sort()">بدون ترتيب</option>
-      @for (c of sortableColumns(); track c.key) {
-        <option [value]="c.key" [selected]="sort()?.field === c.key">{{ sortLabel(c) }}</option>
-      }
-      @if (unlistedSort(); as field) {
-        <option [value]="field" selected>{{ field }}</option>
-      }
-    </select>
-    <button type="button" class="btn btn--outline btn--icon" [disabled]="!sort()" (click)="flipDirection()"
+    <mat-form-field class="sort-field" subscriptSizing="fixed">
+      <mat-label>ترتيب حسب</mat-label>
+      <mat-select [value]="sort()?.field ?? ''" (selectionChange)="onSortField($event.value)">
+        <mat-option value="">بدون ترتيب</mat-option>
+        @for (c of sortableColumns(); track c.key) {
+          <mat-option [value]="c.key">{{ sortLabel(c) }}</mat-option>
+        }
+        @if (unlistedSort(); as field) {
+          <mat-option [value]="field">{{ field }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button type="button" mat-icon-button [disabled]="!sort()" (click)="flipDirection()"
       [attr.aria-label]="sort()?.direction === 'desc' ? 'الاتجاه: تنازلي. اضغط للتبديل إلى تصاعدي' : 'الاتجاه: تصاعدي. اضغط للتبديل إلى تنازلي'">
       <span aria-hidden="true">{{ sort()?.direction === 'desc' ? '▼' : '▲' }}</span>
     </button>
@@ -50,69 +47,40 @@
   </div>
 } @else {
 <div class="table-wrap" [class.is-loading]="loading() && rows().length" [class.compact]="prefs().density === 'compact'">
-  <table role="table" [attr.aria-rowcount]="rowCount()" [attr.aria-busy]="loading()">
+  <table mat-table matSort [matSortActive]="sort()?.field ?? ''" [matSortDirection]="sort()?.direction ?? ''" (matSortChange)="onSortChange($event)"
+    [dataSource]="tableRows()" [trackBy]="trackRow" [attr.aria-rowcount]="rowCount()" [attr.aria-busy]="loading()">
     @if (caption()) {
       <caption class="sr-only">{{ caption() }}</caption>
     }
-    <thead role="rowgroup">
-      <tr role="row">
-        @for (col of visibleColumns(); track col.key) {
-          <th
-            scope="col"
-            role="columnheader"
-            [style.width]="col.width"
-            [class]="'align-' + (col.align ?? 'start')"
-            [class.hide-mobile]="col.hideOnMobile"
-            [attr.aria-sort]="ariaSort(col)"
-          >
-            @if (col.sortable) {
-              <button type="button" class="sort-btn" (click)="toggleSort(col)">
-                {{ col.header }}
-                <span class="sort-ind" aria-hidden="true" [class.active]="sort()?.field === col.key">
-                  @if (sort()?.field === col.key && sort()?.direction === 'desc') { ▼ } @else { ▲ }
-                </span>
-              </button>
-            } @else if (col.header) {
-              {{ col.header }}
-            } @else if (col.srHeader) {
-              <span class="sr-only">{{ col.srHeader }}</span>
-            }
-          </th>
-        }
-      </tr>
-    </thead>
-    <tbody role="rowgroup">
-      @if (loading() && !rows().length) {
-        @for (i of skeletonRows(); track i) {
-          <tr class="skeleton-row" role="row">
-            @for (col of visibleColumns(); track col.key) {
-              <td role="cell" [class.hide-mobile]="col.hideOnMobile"><span class="skeleton"></span></td>
-            }
-          </tr>
-        }
-      } @else {
-        @for (row of rows(); track row.id; let i = $index) {
-          <tr
-            role="row"
-            [attr.aria-rowindex]="rowOffset() + i + 2"
-            [class.clickable]="clickable()"
-            [attr.tabindex]="clickable() ? 0 : null"
-            (click)="onRowClick($event, row)"
-            (keydown)="clickable() && onRowKey($event, row)"
-          >
-            @for (col of visibleColumns(); track col.key) {
-              <td role="cell" [class]="'align-' + (col.align ?? 'start')" [class.hide-mobile]="col.hideOnMobile" [attr.data-label]="label(col)">
-                @if (col.template) {
-                  <ng-container *ngTemplateOutlet="col.template; context: context(row, col, i)" />
-                } @else {
-                  {{ text(row, col) }}
-                }
-              </td>
-            }
-          </tr>
-        }
-      }
-    </tbody>
+    @for (col of columns(); track col.key) {
+      <ng-container [matColumnDef]="col.key">
+        <th mat-header-cell *matHeaderCellDef scope="col" mat-sort-header [disabled]="!col.sortable" [style.width]="col.width"
+          [class]="'align-' + (col.align ?? 'start')" [class.hide-mobile]="col.hideOnMobile">
+          @if (col.header) {
+            {{ col.header }}
+          } @else if (col.srHeader) {
+            <span class="sr-only">{{ col.srHeader }}</span>
+          }
+        </th>
+        <td mat-cell *matCellDef="let row; let i = index" [class]="'align-' + (col.align ?? 'start')" [class.hide-mobile]="col.hideOnMobile" [attr.data-label]="label(col)">
+          @if (skeleton()) {
+            <span class="skeleton"></span>
+          } @else if (col.template) {
+            <ng-container *ngTemplateOutlet="col.template; context: context(row, col, i)" />
+          } @else {
+            {{ text(row, col) }}
+          }
+        </td>
+      </ng-container>
+    }
+    <tr mat-header-row *matHeaderRowDef="displayedColumns(); sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; let i = index; columns: displayedColumns()"
+      [attr.aria-rowindex]="rowOffset() + i + 2"
+      [class.clickable]="clickable() && !skeleton()"
+      [class.skeleton-row]="skeleton()"
+      [attr.tabindex]="clickable() && !skeleton() ? 0 : null"
+      (click)="onRowClick($event, row)"
+      (keydown)="clickable() && onRowKey($event, row)"></tr>
   </table>
 
   @if (!loading() && !rows().length) {

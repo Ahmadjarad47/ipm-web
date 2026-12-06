@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MatButton } from '@angular/material/button';
 import { Icon } from '../icon/icon';
 
 @Component({
   selector: 'app-empty-state',
-  imports: [Icon],
+  imports: [Icon, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="empty" role="status">
@@ -13,7 +14,7 @@ import { Icon } from '../icon/icon';
         <p class="muted">{{ text() }}</p>
       }
       @if (actionLabel()) {
-        <button type="button" class="btn btn--primary" (click)="action.emit()">{{ actionLabel() }}</button>
+        <button type="button" mat-flat-button (click)="action.emit()">{{ actionLabel() }}</button>
       }
       <ng-content />
     </div>

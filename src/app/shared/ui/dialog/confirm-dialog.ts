@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, Injectable } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { map, Observable } from 'rxjs';
 import { DialogShell } from './dialog-shell';
 import { DIALOG_DATA, DIALOG_WIDTH, DialogRef, DialogService, uniqueDialogId } from './dialog.service';
@@ -15,30 +18,30 @@ export interface ConfirmOptions {
 
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [DialogShell, FormsModule],
+  imports: [DialogShell, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell [title]="data.title">
       <p [id]="messageId" data-dialog-desc>{{ data.message }}</p>
       @if (data.requireReason) {
-        <div class="field reason">
-          <label for="confirm-reason">{{ data.requireReason }} <span class="req">*</span></label>
-          <textarea id="confirm-reason" class="textarea" [(ngModel)]="reason" required [attr.aria-describedby]="reasonMissing() ? hintId : null"></textarea>
+        <mat-form-field class="reason">
+          <mat-label>{{ data.requireReason }}</mat-label>
+          <textarea matInput id="confirm-reason" rows="3" [(ngModel)]="reason" required></textarea>
           @if (reasonMissing()) {
-            <span class="hint" [id]="hintId">اكتب السبب لتفعيل زر التأكيد.</span>
+            <mat-hint [id]="hintId">اكتب السبب لتفعيل زر التأكيد.</mat-hint>
           }
-        </div>
+        </mat-form-field>
       }
       <ng-container dialog-actions>
-        <button type="button" class="btn btn--outline" (click)="ref.close()">إلغاء</button>
-        <button type="button" class="btn" [class.btn--danger]="data.danger" [class.btn--primary]="!data.danger"
+        <button type="button" mat-stroked-button (click)="ref.close()">إلغاء</button>
+        <button type="button" mat-flat-button [class.mat-danger]="data.danger"
           [disabled]="reasonMissing()" (click)="ref.close(data.requireReason ? reason.trim() : true)">
           {{ data.confirmText ?? 'تأكيد' }}
         </button>
       </ng-container>
     </app-dialog-shell>
   `,
-  styles: `.reason { margin-top: var(--s-4); }`,
+  styles: `.reason { display: block; width: 100%; margin-top: var(--s-4); }`,
 })
 export class ConfirmDialog {
   protected readonly data = inject(DIALOG_DATA) as ConfirmOptions;

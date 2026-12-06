@@ -30,7 +30,7 @@
         <strong>{{ user.name }}</strong>
         <small>{{ user.title }}</small>
       </div>
-      <button type="button" class="icon-btn" (click)="auth.logout()" aria-label="تسجيل الخروج" title="تسجيل الخروج">
+      <button type="button" mat-icon-button class="icon-btn" (click)="auth.logout()" aria-label="تسجيل الخروج" matTooltip="تسجيل الخروج">
         <app-icon name="logout" />
       </button>
     </div>
@@ -44,8 +44,8 @@
 <div class="main-col" [attr.inert]="drawerOpen() ? '' : null">
   <div class="top">
     <app-offline-banner />
-    <header class="topbar">
-      <button #menuBtn type="button" class="btn btn--ghost btn--icon menu-btn" (click)="sidebarOpen.set(true)" aria-label="فتح القائمة"
+    <mat-toolbar class="topbar">
+      <button #menuBtn type="button" mat-icon-button class="menu-btn" (click)="sidebarOpen.set(true)" aria-label="فتح القائمة" matTooltip="فتح القائمة"
         [attr.aria-expanded]="sidebarOpen()" aria-controls="sidebar">
         <app-icon name="menu" />
       </button>
@@ -56,81 +56,80 @@
       </button>
       <div class="spacer"></div>
       <span class="today"><app-icon name="calendar" [size]="16" />{{ today() }}</span>
-      <button type="button" class="btn btn--ghost btn--icon" (click)="toggleTheme()" [attr.aria-label]="isDark() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'" [title]="isDark() ? 'الوضع الفاتح' : 'الوضع الداكن'">
+      <button type="button" mat-icon-button (click)="toggleTheme()" [attr.aria-label]="isDark() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'" [matTooltip]="isDark() ? 'الوضع الفاتح' : 'الوضع الداكن'">
         <app-icon [name]="isDark() ? 'sun' : 'moon'" />
       </button>
 
       <div class="notif">
-        <button #notifBtn type="button" class="btn btn--ghost btn--icon" (click)="toggleNotif()"
-          [attr.aria-expanded]="notifOpen()" aria-haspopup="dialog" aria-controls="notif-panel"
-          [attr.aria-label]="notifications.unread() ? 'الإشعارات، ' + notifications.unread() + ' غير مقروء' : 'الإشعارات'">
+        <button #notifBtn type="button" mat-icon-button [matMenuTriggerFor]="notifMenu"
+          [attr.aria-label]="notifications.unread() ? 'الإشعارات، ' + notifications.unread() + ' غير مقروء' : 'الإشعارات'"
+          [matTooltip]="'الإشعارات'">
           <app-icon name="bell" />
           @if (notifications.unread()) {
             <span class="dot" aria-hidden="true">{{ notifications.unread() }}</span>
           }
         </button>
-        @if (notifOpen()) {
-          <div id="notif-panel" class="notif-panel card" role="dialog" aria-label="الإشعارات">
-            <header>
-              <div class="head-title">
-                <strong>الإشعارات</strong>
+        <mat-menu #notifMenu="matMenu" class="notif-menu" xPosition="before" aria-label="الإشعارات">
+          <ng-template matMenuContent>
+            <div id="notif-panel" class="notif-panel">
+              <header (click)="$event.stopPropagation()">
+                <div class="head-title">
+                  <strong>الإشعارات</strong>
+                  @if (notifications.unread()) {
+                    <span class="head-count">{{ notifications.unread() }} جديد</span>
+                  }
+                </div>
                 @if (notifications.unread()) {
-                  <span class="head-count">{{ notifications.unread() }} جديد</span>
+                  <button type="button" mat-button class="mark-all" (click)="notifications.markAllRead()"><app-icon name="check" [size]="14" /> تعليم الكل كمقروء</button>
                 }
-              </div>
-              @if (notifications.unread()) {
-                <button type="button" class="mark-all" (click)="notifications.markAllRead()"><app-icon name="check" [size]="14" /> تعليم الكل كمقروء</button>
-              }
-            </header>
-            <app-tabs [tabs]="notifTabs()" [(active)]="notifTab" idPrefix="notif-tab-" />
-            <ul aria-live="polite">
-              @for (n of visibleNotifications(); track n.id) {
-                <li [appNotificationSeen]="n">
-                  <button type="button" class="item" [class.unread]="!n.read" (click)="openNotification(n)">
-                    <span class="ico tone-{{ visual(n.kind).tone }}"><app-icon [name]="visual(n.kind).icon" [size]="16" /></span>
-                    <span class="txt">
-                      <strong>{{ n.title }}</strong>
-                      <span class="body">{{ n.body }}</span>
-                      <small>{{ n.createdAt | relativeTime }}</small>
-                    </span>
-                    @if (!n.read) {
-                      <span class="pip" role="img" aria-label="غير مقروء"></span>
-                    }
-                  </button>
-                </li>
-              } @empty {
-                <li class="empty muted">{{ notifTab() === 'unread' ? 'لا توجد إشعارات غير مقروءة' : 'لا توجد إشعارات' }}</li>
-              }
-            </ul>
-            <footer>
-              <a routerLink="/notifications" (click)="notifOpen.set(false)">عرض كل الإشعارات <app-icon name="chevronLeft" [size]="14" /></a>
-            </footer>
-          </div>
-        }
+              </header>
+              <app-tabs [tabs]="notifTabs()" [(active)]="notifTab" idPrefix="notif-tab-" (click)="$event.stopPropagation()" />
+              <ul aria-live="polite">
+                @for (n of visibleNotifications(); track n.id) {
+                  <li [appNotificationSeen]="n">
+                    <button type="button" class="item" [class.unread]="!n.read" (click)="openNotification(n)">
+                      <span class="ico tone-{{ visual(n.kind).tone }}"><app-icon [name]="visual(n.kind).icon" [size]="16" /></span>
+                      <span class="txt">
+                        <strong>{{ n.title }}</strong>
+                        <span class="body">{{ n.body }}</span>
+                        <small>{{ n.createdAt | relativeTime }}</small>
+                      </span>
+                      @if (!n.read) {
+                        <span class="pip" role="img" aria-label="غير مقروء"></span>
+                      }
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="empty muted" (click)="$event.stopPropagation()">{{ notifTab() === 'unread' ? 'لا توجد إشعارات غير مقروءة' : 'لا توجد إشعارات' }}</li>
+                }
+              </ul>
+              <footer>
+                <a routerLink="/notifications">عرض كل الإشعارات <app-icon name="chevronLeft" [size]="14" /></a>
+              </footer>
+            </div>
+          </ng-template>
+        </mat-menu>
       </div>
 
       @if (auth.user(); as user) {
         <div class="user-menu">
-          <button #userBtn type="button" class="avatar-btn" (click)="toggleUserMenu()" aria-haspopup="menu"
-            [attr.aria-expanded]="userMenuOpen()" aria-controls="user-menu-list" [attr.aria-label]="'قائمة المستخدم: ' + user.name">
+          <button #userBtn type="button" class="avatar-btn" [matMenuTriggerFor]="userMenu" [attr.aria-label]="'قائمة المستخدم: ' + user.name">
             <app-avatar [name]="user.name" [size]="34" />
             <span class="who"><strong>{{ user.name }}</strong><small>{{ user.title }}</small></span>
           </button>
-          @if (userMenuOpen()) {
-            <div id="user-menu-list" class="menu card" role="menu" aria-label="قائمة المستخدم" (keydown)="onMenuKey($event)">
-              <div class="menu-head" role="presentation">
-                <strong>{{ user.name }}</strong>
-                <small class="muted">{{ user.email }}</small>
-              </div>
-              <a role="menuitem" routerLink="/profile" (click)="userMenuOpen.set(false)"><app-icon name="user" [size]="16" /> الملف الشخصي</a>
-              <a role="menuitem" routerLink="/profile" fragment="preferences" (click)="userMenuOpen.set(false)"><app-icon name="settings" [size]="16" /> التفضيلات</a>
-              <button type="button" role="menuitem" (click)="openShortcuts()"><app-icon name="info" [size]="16" /> اختصارات لوحة المفاتيح</button>
-              <button type="button" role="menuitem" class="danger" (click)="logout()"><app-icon name="logout" [size]="16" /> تسجيل الخروج</button>
+          <mat-menu #userMenu="matMenu" class="user-menu-panel" xPosition="before" aria-label="قائمة المستخدم">
+            <div class="menu-head" role="presentation">
+              <strong>{{ user.name }}</strong>
+              <small class="muted">{{ user.email }}</small>
             </div>
-          }
+            <a mat-menu-item routerLink="/profile"><app-icon name="user" [size]="16" /> الملف الشخصي</a>
+            <a mat-menu-item routerLink="/profile" fragment="preferences"><app-icon name="settings" [size]="16" /> التفضيلات</a>
+            <button type="button" mat-menu-item (click)="openShortcuts()"><app-icon name="info" [size]="16" /> اختصارات لوحة المفاتيح</button>
+            <button type="button" mat-menu-item class="danger" (click)="logout()"><app-icon name="logout" [size]="16" /> تسجيل الخروج</button>
+          </mat-menu>
         </div>
       }
-    </header>
+    </mat-toolbar>
   </div>
 
   @if (crumbs.crumbs().length > 1 && !crumbs.pageOwned()) {
