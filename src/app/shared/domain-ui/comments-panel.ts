@@ -1,7 +1,9 @@
+import { HttpEventType } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { rxResource } from '@core/state/safe-resource';
 import { FormsModule } from '@angular/forms';
 import { filter, switchMap } from 'rxjs';
@@ -16,6 +18,10 @@ import { UserLookup } from '@domain/users/user.api';
 import { AuthService } from '@core/auth/auth.service';
 import { CommentsApi } from '@domain/activity/activity.api';
 import { Comment } from '@domain/activity/activity.models';
+import { addToSelection, MAX_COMMENT_FILES } from '@domain/activity/comment-attachments';
+import { formatBytes } from '@domain/attachments/attachment.models';
+import { Icon } from '@shared/ui/icon/icon';
+import { CommentAttachmentsView } from './comment-attachments-view';
 import { AppDatePipe, RelativeTimePipe, UserNamePipe } from '@shared/pipes/pipes';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
@@ -24,7 +30,7 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
 /** Comments for any subject (FR-COL-01/02/06/07). `@username` mentions notify that user. */
 @Component({
   selector: 'app-comments-panel',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, Avatar, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, Icon, CommentAttachmentsView, Avatar, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (comments.error()) {
@@ -63,7 +69,10 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
                   <button type="button" mat-flat-button [disabled]="!editText.trim()" (click)="saveEdit(c)">حفظ</button>
                 </div>
               } @else {
-                <p class="body">{{ c.body }}</p>
+                @if (c.body) {
+                  <p class="body">{{ c.body }}</p>
+                }
+                <app-comment-attachments [commentId]="c.id" [attachments]="c.attachments" [canDownload]="canDownload()" />
               }
             </div>
           </li>
@@ -76,7 +85,8 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
     }
 
     @if (canComment()) {
-      <form class="composer" (ngSubmit)="add()">
+      <form class="composer" [class.over]="dragOver()" (ngSubmit)="add()"
+        (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
         <div class="mention-wrap">
           <mat-form-field class="full" subscriptSizing="dynamic">
             <mat-label>تعليق جديد</mat-label>
@@ -95,8 +105,34 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
             </ul>
           }
         </div>
-        <div class="row end">
-          <button type="submit" mat-flat-button [disabled]="!draft.trim() || posting()">إضافة تعليق</button>
+        @if (files().length) {
+          <ul class="chosen" aria-label="الملفات المختارة">
+            @for (f of files(); track $index) {
+              <li class="chip">
+                <app-icon name="paperclip" [size]="14" />
+                <span class="name" dir="auto">{{ f.name }}</span>
+                <small class="muted">{{ size(f) }}</small>
+                <button type="button" class="rm" (click)="removeFile($index)" [disabled]="posting()" [attr.aria-label]="'إزالة ' + f.name"><app-icon name="close" [size]="12" /></button>
+              </li>
+            }
+          </ul>
+        }
+        @if (fileErrors().length) {
+          <ul class="file-errors" role="alert">
+            @for (e of fileErrors(); track e) { <li>{{ e }}</li> }
+          </ul>
+        }
+        @if (posting() && files().length) {
+          <mat-progress-bar mode="determinate" [value]="progress()" aria-label="جارٍ رفع الملفات" />
+        }
+        <div class="row end actions">
+          @if (canUpload()) {
+            <input #picker type="file" multiple class="sr-only" tabindex="-1" aria-hidden="true" [attr.accept]="accept()" (change)="onPick($event)" />
+            <button type="button" mat-stroked-button [disabled]="posting() || files().length >= maxFiles" (click)="picker.click()">
+              <app-icon name="paperclip" [size]="16" /> إرفاق ملفات
+            </button>
+          }
+          <button type="submit" mat-flat-button [disabled]="!canSend() || posting()">إضافة تعليق</button>
         </div>
       </form>
     }
@@ -112,6 +148,16 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
     .deleted { font-style: italic; }
     .composer { margin-top: var(--s-4); display: grid; gap: var(--s-2); }
     .end { justify-content: flex-end; }
+    .actions { flex-wrap: wrap; align-items: center; }
+    .composer.over { outline: 2px dashed var(--c-primary-fg); outline-offset: 4px; border-radius: var(--r-md); background: var(--c-surface-2); }
+    .chosen, .file-errors { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+    .chosen .chip { display: inline-flex; align-items: center; gap: var(--s-2); max-inline-size: 100%; padding: 4px var(--s-2); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-2); font-size: var(--fs-sm); color: var(--c-primary-fg); }
+    .chosen .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 180px; color: var(--c-text); }
+    .chosen small { font-size: var(--fs-xs); white-space: nowrap; flex-shrink: 0; }
+    .rm { display: grid; place-items: center; inline-size: 24px; block-size: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--c-text-2); cursor: pointer; }
+    .rm:hover { background: var(--c-border); }
+    .rm:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .file-errors { flex-direction: column; gap: 2px; color: var(--c-danger); font-size: var(--fs-sm); }
     .edit-field { margin-bottom: var(--s-2); }
     .mention-wrap { position: relative; }
     .mentions { position: absolute; inset-inline-start: 0; top: 100%; z-index: 5; margin: 4px 0 0; padding: 4px; list-style: none; min-width: 240px; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); box-shadow: var(--shadow-md); }
@@ -141,6 +187,56 @@ export class CommentsPanel {
   protected draft = '';
   protected editText = '';
   protected readonly posting = signal(false);
+
+  // ---------- attachments (module 05d): files go with the comment in one multipart request ----------
+
+  protected readonly maxFiles = MAX_COMMENT_FILES;
+  protected readonly files = signal<readonly File[]>([]);
+  protected readonly fileErrors = signal<readonly string[]>([]);
+  protected readonly dragOver = signal(false);
+  protected readonly progress = signal(0);
+  protected readonly canUpload = computed(() => this.auth.can('files.upload', this.projectId()));
+  protected readonly canDownload = computed(() => this.auth.can('files.download', this.projectId()));
+  protected readonly accept = computed(() => this.settings.value().attachmentExtensions.map((e) => `.${e}`).join(','));
+
+  /** The text is optional once at least one file is chosen. */
+  protected canSend(): boolean {
+    return !!this.draft.trim() || this.files().length > 0;
+  }
+
+  protected size(f: File): string {
+    return formatBytes(f.size);
+  }
+
+  protected onPick(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.addFiles([...(input.files ?? [])]);
+    input.value = '';
+  }
+
+  protected onDragOver(event: DragEvent): void {
+    if (!this.canUpload() || this.posting() || !event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    this.dragOver.set(true);
+  }
+
+  protected onDrop(event: DragEvent): void {
+    this.dragOver.set(false);
+    if (!this.canUpload() || this.posting() || !event.dataTransfer?.files.length) return;
+    event.preventDefault();
+    this.addFiles([...event.dataTransfer.files]);
+  }
+
+  protected removeFile(index: number): void {
+    this.files.update((list) => list.filter((_, i) => i !== index));
+    this.fileErrors.set([]);
+  }
+
+  private addFiles(incoming: File[]): void {
+    const result = addToSelection(this.files(), incoming, this.settings.value());
+    this.files.set(result.files);
+    this.fileErrors.set(result.errors);
+  }
   protected readonly editingId = signal<string | null>(null);
 
   // ---------- @mentions (FR-COL-07): suggest only project members, who can see the resource ----------
@@ -204,8 +300,27 @@ export class CommentsPanel {
 
   protected add(): void {
     const body = this.draft.trim();
-    if (!body) return;
+    const files = this.files();
+    if (!body && !files.length) return;
     this.posting.set(true);
+    if (files.length) {
+      this.progress.set(0);
+      this.api.createWithFiles(this.subjectType(), this.subjectId(), body, files).subscribe({
+        next: (event) => {
+          if (event.type === HttpEventType.UploadProgress && event.total) this.progress.set(Math.round((event.loaded / event.total) * 100));
+          if (event.type === HttpEventType.Response) {
+            this.draft = '';
+            this.files.set([]);
+            this.fileErrors.set([]);
+            this.posting.set(false);
+            this.comments.reload();
+          }
+        },
+        // The error interceptor already shows the server's Arabic message as a toast.
+        error: () => this.posting.set(false),
+      });
+      return;
+    }
     this.api.create({ subjectType: this.subjectType(), subjectId: this.subjectId(), body }).subscribe({
       next: () => {
         this.draft = '';

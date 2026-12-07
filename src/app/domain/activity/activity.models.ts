@@ -94,6 +94,14 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   'workItem.assignment_removed': 'أنهى تكليف موظف',
 };
 
+/** A file attached to a comment (metadata only; bytes come from `CommentsApi.downloadAttachment`). */
+export interface CommentAttachment {
+  readonly id: string;
+  readonly fileName: string;
+  readonly contentType: string;
+  readonly size: number;
+}
+
 export interface Comment extends Entity {
   readonly subjectType: 'project' | 'work-item';
   readonly subjectId: string;
@@ -103,6 +111,8 @@ export interface Comment extends Entity {
   readonly deleted: boolean;
   /** Edit history; the first revision is the original text (FR-COL-02). Empty until the first edit. */
   readonly revisions: readonly CommentRevision[];
+  /** Files attached with the comment; empty for deleted comments. */
+  readonly attachments: readonly CommentAttachment[];
 }
 
 export interface CommentRevision {

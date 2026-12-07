@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AuthService } from '@core/auth/auth.service';
 import { ApprovalRequestsApi } from './approvals/approval.api';
 import { TelegramLinkStore } from './telegram/telegram.api';
-import { NotificationsApi } from './activity/activity.api';
+import { CommentsApi, NotificationsApi } from './activity/activity.api';
 import { ProjectsApi } from './projects/project.api';
 import { WorkReportApi } from './reports/report.api';
 import { UsersApi } from './users/user.api';
@@ -219,5 +219,44 @@ describe('API contract of the domain services', () => {
     TestBed.inject(TelegramLinkStore).unlink().subscribe();
 
     http.expectOne((r) => r.method === 'DELETE' && r.url.endsWith('/telegram/link')).flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('posts a comment with files as multipart to /comments/with-files (files repeated), and downloads an attachment as a blob', () => {
+    const a = new File(['a'], 'a.txt');
+    const b = new File(['b'], 'b.png');
+    const events: unknown[] = [];
+    TestBed.inject(CommentsApi).createWithFiles('work-item', 'w1', 'نص', [a, b]).subscribe((e) => events.push(e));
+
+    const post = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/comments/with-files'));
+    const form = post.request.body as FormData;
+    expect(form).toBeInstanceOf(FormData);
+    expect(form.get('subjectType')).toBe('work-item');
+    expect(form.get('subjectId')).toBe('w1');
+    expect(form.get('body')).toBe('نص');
+    expect(form.getAll('files').map((f) => (f as File).name)).toEqual(['a.txt', 'b.png']);
+    expect(post.request.reportProgress).toBe(true);
+    post.flush({ id: 'c1', attachments: [] });
+
+    const api = TestBed.inject(CommentsApi);
+    api.downloadAttachment('c1', 'f1').subscribe();
+    const plain = http.expectOne(url('/comments/c1/attachments/f1'));
+    expect(plain.request.params.has('inline')).toBe(false);
+    expect(plain.request.responseType).toBe('blob');
+    plain.flush(new Blob(['x']));
+
+    api.downloadAttachment('c1', 'f1', true).subscribe();
+    const inline = http.expectOne((r) => r.url.endsWith('/comments/c1/attachments/f1'));
+    expect(inline.request.params.get('inline')).toBe('true');
+    inline.flush(new Blob(['x']));
+  });
+
+  it('lists comments with their attachments, defaulting to none when the field is missing', () => {
+    let result: readonly { attachments: readonly unknown[] }[] = [];
+    TestBed.inject(CommentsApi).forSubject('project', 'p1').subscribe((r) => (result = r));
+    http.expectOne((r) => r.url.endsWith('/comments')).flush({
+      items: [{ id: 'c1', attachments: [{ id: 'f1', fileName: 'a.png', contentType: 'image/png', size: 3 }] }, { id: 'c2' }],
+      page: 1, pageSize: 200, total: 2,
+    });
+    expect(result.map((c) => c.attachments.length)).toEqual([1, 0]);
   });
 });
