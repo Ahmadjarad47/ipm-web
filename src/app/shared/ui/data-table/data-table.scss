@@ -122,11 +122,6 @@ tr.mat-mdc-row:last-child td {
   }
 }
 
-.chooser-btn {
-  --mat-button-text-container-height: 32px;
-  font-size: var(--fs-sm);
-}
-
 // "Sort by" control: only useful when the header row is hidden (stacked cards).
 .sort-mobile {
   display: none;
@@ -141,9 +136,6 @@ tr.mat-mdc-row:last-child td {
 }
 
 .density {
-  --mat-button-toggle-height: 32px;
-  --mat-button-toggle-shape: var(--r-sm);
-  --mat-button-toggle-label-text-size: var(--fs-sm);
   --mat-button-toggle-selected-state-background-color: var(--c-emerald-50);
   --mat-button-toggle-selected-state-text-color: var(--c-emerald-800);
 }

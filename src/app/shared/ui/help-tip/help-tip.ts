@@ -17,9 +17,8 @@ import { MatTooltip } from '@angular/material/tooltip';
   `,
   styles: `
     :host { display: inline-flex; vertical-align: middle; margin-inline-start: var(--s-1); }
-    .q { --mat-icon-button-state-layer-size: 28px; --mat-icon-button-icon-size: 14px; width: 28px; height: 28px; padding: 0; border: 1px solid var(--c-border-strong); border-radius: 50%; background: var(--c-surface); color: var(--c-emerald-700); font-size: var(--fs-xs); font-weight: 700; cursor: help; }
-    .q:hover { background: var(--c-emerald-50); }
-    @media (pointer: coarse) { .q { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; } }
+    .q { --mat-icon-button-state-layer-size: var(--control-h-sm); --mat-icon-button-icon-size: 14px; width: var(--control-h-sm); height: var(--control-h-sm); padding: 0; border: 1px solid var(--c-border-strong); border-radius: 50%; background: var(--c-surface); color: var(--c-emerald-700); font-size: var(--fs-xs); font-weight: 700; cursor: help; }
+    .q:hover { background: var(--c-emerald-50); }
   `,
 })
 export class HelpTip {

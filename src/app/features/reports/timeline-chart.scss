@@ -131,9 +131,9 @@
 
 .toggle {
   flex: none;
-  --mdc-icon-button-state-layer-size: 28px;
-  width: 28px;
-  height: 28px;
+  --mat-icon-button-state-layer-size: var(--control-h-sm);
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
   padding: 0;
   app-icon { transition: transform 0.15s var(--ease); }
   // Collapsed chevron points toward the inline-end side where the hidden rows would continue (left in RTL).

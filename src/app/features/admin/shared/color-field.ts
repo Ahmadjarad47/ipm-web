@@ -45,12 +45,11 @@ const COLOR_NAMES: Readonly<Record<string, string>> = {
   `,
   styles: `
     .cf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    input[type='color'] { width: 38px; height: 34px; padding: 2px; border: 1px solid var(--c-border-strong); border-radius: var(--r-sm); background: var(--c-surface); cursor: pointer; }
+    input[type='color'] { width: var(--control-h); height: var(--control-h); padding: 2px; border: 1px solid var(--c-border-strong); border-radius: var(--r-sm); background: var(--c-surface); cursor: pointer; }
     .chip { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--c-surface); box-shadow: 0 0 0 1px var(--c-border-strong); cursor: pointer; }
     .chip.on { box-shadow: 0 0 0 2px var(--c-emerald-800); }
     @media (pointer: coarse) {
       .cf { gap: 12px; }
-      input[type='color'] { width: 44px; height: 44px; }
       .chip { width: 32px; height: 32px; }
     }
   `,

@@ -63,13 +63,13 @@ export interface TransitionToggle {
   `,
   styles: `
     .cell { display: inline-flex; align-items: center; gap: 6px; }
-    button.rule { --mat-button-outlined-container-height: 28px; padding-inline: 10px; font-size: var(--fs-xs); }
+    button.rule { --mat-button-outlined-container-height: var(--control-h-sm); padding-inline: 10px; font-size: var(--fs-xs); }
     button.rule.has { --mat-button-outlined-outline-color: var(--c-gold-500); --mat-button-outlined-label-text-color: var(--c-gold-600); background: var(--c-gold-100); font-weight: 700; }
     span.rule { padding: 1px 10px; border: 1px solid var(--c-border-strong); border-radius: var(--r-pill); font-size: var(--fs-xs); }
     span.rule.has { border-color: var(--c-gold-500); background: var(--c-gold-100); color: var(--c-gold-600); font-weight: 700; }
     .legend { margin-block-start: var(--s-3); }
     @media (pointer: coarse) {
-      button.rule { --mat-button-outlined-container-height: 44px; min-inline-size: 44px; padding-inline: var(--s-3); }
+      button.rule { min-inline-size: 44px; padding-inline: var(--s-3); }
     }
   `,
 })
