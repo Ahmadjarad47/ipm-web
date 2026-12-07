@@ -10,46 +10,131 @@
   margin-block-start: var(--s-3);
 }
 
-.layout {
-  display: grid;
-  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
-  gap: var(--s-4);
-  align-items: start;
+.grow {
+  flex: 1;
 }
 
-@media (max-width: 767.98px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
+.danger {
+  color: var(--c-danger);
+}
+
+small {
+  font-size: var(--fs-xs);
+}
+
+// Folder icons: gold outline with a soft fill, so they read as folders and not as outlines.
+.fold {
+  color: var(--c-gold-600);
+
+  ::ng-deep path {
+    fill: color-mix(in srgb, var(--c-gold-500) 35%, transparent);
   }
 }
 
-.pane {
+// --- the explorer: tree on the inline-start side, content filling the rest ---
+
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+  min-block-size: 520px;
+  block-size: clamp(520px, calc(100dvh - 240px), 920px);
+  overflow: hidden;
+}
+
+.tree-pane,
+.content-pane {
   display: flex;
   flex-direction: column;
-  gap: var(--s-3);
   min-inline-size: 0;
-  padding: var(--s-4);
+  min-block-size: 0;
+}
+
+.tree-pane {
+  border-inline-end: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+}
+
+.content-pane {
+  position: relative;
+  background: var(--c-surface);
+}
+
+@media (max-width: 899.98px) {
+  .explorer {
+    grid-template-columns: minmax(0, 1fr);
+    block-size: auto;
+    min-block-size: 0;
+    overflow: visible;
+  }
+
+  .tree-pane {
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--c-border);
+    border-start-start-radius: var(--r-lg);
+    border-start-end-radius: var(--r-lg);
+  }
+
+  .content-pane {
+    min-block-size: 320px;
+  }
 }
 
 // --- tree pane ---
 
-.toolbar {
+.pane-head {
   display: flex;
   align-items: center;
-  gap: var(--s-2);
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-3) var(--s-2) var(--s-3);
 }
 
-.toolbar--actions {
-  flex-wrap: wrap;
+.pane-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.compact {
+  --mat-button-outlined-container-height: 34px;
+}
+
+.tree-toggle {
+  display: none;
+}
+
+@media (max-width: 899.98px) {
+  .tree-toggle {
+    display: inline-grid;
+  }
+}
+
+.tree-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-block-size: 0;
+  padding: 0 var(--s-2) var(--s-3);
+  overflow: hidden auto;
+
+  &.closed {
+    display: none;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .tree-body {
+    max-block-size: 45vh;
+  }
 }
 
 .filter {
   display: flex;
-  flex: 1;
   align-items: center;
   gap: var(--s-2);
+  flex-shrink: 0;
   min-inline-size: 0;
-  min-block-size: 44px;
+  min-block-size: 38px;
+  margin-inline: var(--s-1);
   padding-inline: var(--s-3);
   border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
@@ -69,6 +154,7 @@
   background: transparent;
   color: var(--c-text);
   font: inherit;
+  font-size: var(--fs-md);
 }
 
 .pad {
@@ -76,29 +162,44 @@
 }
 
 .tree {
-  max-block-size: 60vh;
-  // The icon buttons' 48px touch targets stick out of the 44px rows by a few pixels;
-  // without the padding and a hidden x-axis the tree showed a stray scrollbar.
-  overflow: hidden auto;
+  --mat-tree-node-min-height: 38px;
   padding-block: var(--s-1);
   background: transparent;
 }
 
 .node {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--s-1);
-  min-block-size: 44px;
+  gap: 0;
+  inline-size: 100%;
+  min-block-size: 38px;
+  padding: 0;
+  border: 0;
   border-radius: var(--r-sm);
+  background: transparent;
   color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: start;
 
   &:hover {
     background: var(--c-surface-2);
   }
 
   &.selected {
-    background: var(--c-emerald-50);
-    box-shadow: inset 3px 0 0 var(--c-emerald-500);
+    background: color-mix(in srgb, var(--c-primary-fg) 11%, transparent);
+    font-weight: 700;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 6px;
+      inset-inline-start: 0;
+      inline-size: 3px;
+      border-radius: var(--r-pill);
+      background: var(--c-primary-fg);
+    }
   }
 
   &:focus-visible {
@@ -107,19 +208,71 @@
   }
 }
 
+.root-row {
+  flex-shrink: 0;
+  cursor: pointer;
+  gap: var(--s-2);
+  padding-inline-end: var(--s-2);
+  font-weight: 600;
+
+  .node__name {
+    flex: 1;
+  }
+}
+
+// One thin vertical line per nesting level; it sits under the parent's chevron.
+.guide {
+  position: relative;
+  flex-shrink: 0;
+  align-self: stretch;
+  inline-size: 20px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 13px;
+    border-inline-start: 1px solid var(--c-border-strong);
+  }
+}
+
 .toggle {
   flex-shrink: 0;
-  inline-size: 36px;
-  block-size: 36px;
-  // Material keeps its 12px padding when the button is shrunk, which pushed the chevron below the row's centre.
+  inline-size: 24px;
+  block-size: 24px;
+  margin-inline-end: 0;
+  // Material keeps its 12px padding when the button is shrunk, which pushed the chevron off-centre.
   padding: 0;
   display: inline-grid;
   place-items: center;
-  --mat-icon-button-state-layer-size: 36px;
+  --mat-icon-button-state-layer-size: 24px;
+  --mat-icon-button-touch-target-display: none;
 }
 
 .toggle--none {
   display: inline-block;
+}
+
+.root-row .toggle--none {
+  inline-size: 0;
+}
+
+// The chevron (a left-pointing icon) points toward the reading direction when collapsed and down
+// when expanded. Each rule names its own direction so neither outranks the `.open` state.
+.chev {
+  // app-icon is inline by default, and transforms do not apply to inline boxes.
+  display: inline-flex;
+  color: var(--c-muted);
+  transition: transform 0.15s;
+}
+
+:dir(ltr) .chev {
+  transform: rotate(180deg);
+}
+
+:dir(rtl) .chev.open,
+:dir(ltr) .chev.open {
+  transform: rotate(-90deg);
 }
 
 .node__main {
@@ -128,8 +281,8 @@
   align-items: center;
   gap: var(--s-2);
   min-inline-size: 0;
-  min-block-size: 44px;
-  padding: 0;
+  min-block-size: 38px;
+  padding: 0 var(--s-1);
   border: 0;
   background: transparent;
   color: inherit;
@@ -139,7 +292,9 @@
 }
 
 .node__name {
-  flex: 1;
+  // Not flex: 1. The name has dir="auto", so a Latin name filling the row would align to the far
+  // (left) edge, away from its folder icon. Sized to its text, it stays next to the icon.
+  flex: 0 1 auto;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -148,25 +303,53 @@
 
 .count {
   flex-shrink: 0;
-  min-inline-size: 22px;
-  padding: 1px var(--s-2);
-  border-radius: var(--r-pill, 999px);
-  background: var(--c-gold-100);
-  color: var(--c-gold-600);
+  margin-inline-start: auto;
+  color: var(--c-muted);
   font-size: var(--fs-xs);
-  font-weight: 700;
-  text-align: center;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .node__menu {
   flex-shrink: 0;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 4px;
+  opacity: 0;
+  --mat-icon-button-state-layer-size: 32px;
+  --mat-icon-button-touch-target-display: none;
 }
 
-.danger {
-  color: var(--c-danger);
+.node:hover .node__menu,
+.node:focus-within .node__menu,
+.node.selected .node__menu,
+.node__menu[aria-expanded='true'] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .node__menu {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .node,
+  .node__main,
+  .root-row {
+    min-block-size: 44px;
+  }
 }
 
 // --- content pane ---
+
+.content-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-4);
+  border-block-end: 1px solid var(--c-border);
+}
 
 .crumbs {
   display: flex;
@@ -178,12 +361,12 @@
 }
 
 .crumb {
-  min-block-size: 32px;
+  min-block-size: 28px;
   padding: 0 var(--s-1);
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
-  color: var(--c-emerald-600, var(--c-text-2));
+  color: var(--c-primary-fg);
   font: inherit;
   cursor: pointer;
 
@@ -213,106 +396,185 @@
   color: var(--c-muted);
 }
 
-.content-head {
+.title-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
-
-  h3 {
-    margin: 0;
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-  }
 }
 
-.drop {
+.title {
+  margin: 0;
+  min-inline-size: 0;
+  font-size: var(--fs-xl);
+  overflow-wrap: anywhere;
+}
+
+.actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-1);
-  padding: var(--s-5);
-  border: 2px dashed var(--c-border-strong);
-  border-radius: var(--r-md);
-  background: var(--c-surface-2);
-  color: var(--c-text-2);
-  text-align: center;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-
-  &:hover,
-  &.over {
-    border-color: var(--c-emerald-500);
-    background: var(--c-emerald-50);
-  }
-
-  &:focus-within {
-    box-shadow: var(--focus-ring);
-  }
-
-  small {
-    font-size: var(--fs-xs);
-  }
+  gap: var(--s-2);
 }
 
 .upload {
   display: grid;
   gap: var(--s-2);
+  margin: var(--s-3) var(--s-4) 0;
   padding: var(--s-3);
   border-radius: var(--r-sm);
   background: var(--c-emerald-50);
   font-size: var(--fs-sm);
 }
 
-.files {
-  display: grid;
-  gap: var(--s-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.alert {
+  margin: var(--s-3) var(--s-4) 0;
 }
 
-.file {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  min-block-size: 56px;
-  padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-}
-
-.file__icon {
-  flex-shrink: 0;
-  color: var(--c-gold-600);
-}
-
-.file__meta {
+.content-body {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: var(--s-5);
+  min-block-size: 0;
+  padding: var(--s-4);
+  overflow: hidden auto;
+}
+
+.block__title {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-3);
+  color: var(--c-text-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--s-3);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-1);
   min-inline-size: 0;
+  padding: var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &:hover {
+    border-color: var(--c-gold-500);
+    background: var(--c-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.tile__icon {
+  margin-block-end: var(--s-1);
+}
+
+.tile__name {
+  display: -webkit-box;
+  inline-size: 100%;
+  overflow: hidden;
+  font-weight: 700;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.tile__meta {
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+}
+
+// --- files ---
+
+.files {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-md);
+
+  th {
+    padding: var(--s-2) var(--s-3);
+    border-block-end: 1px solid var(--c-border);
+    color: var(--c-muted);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    text-align: start;
+  }
+
+  td {
+    padding: var(--s-1) var(--s-3);
+    border-block-end: 1px solid var(--c-border);
+    vertical-align: middle;
+  }
+
+  .num {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.file {
+  &:hover td,
+  &:focus-within td {
+    background: var(--c-surface-2);
+  }
+}
+
+.file__cell {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-inline-size: 0;
+  min-block-size: 44px;
+}
+
+.file__icon {
+  color: var(--c-gold-600);
 }
 
 .file__name {
   min-block-size: 32px;
+  min-inline-size: 0;
+  max-inline-size: 36ch;
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--c-emerald-600, var(--c-text));
+  color: var(--c-primary-fg);
   font: inherit;
   font-weight: 600;
   text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 3px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 
   &:disabled {
     opacity: 0.6;
@@ -325,6 +587,56 @@
   }
 }
 
-small {
-  font-size: var(--fs-xs);
+.file__actions {
+  inline-size: 1%;
+  white-space: nowrap;
+
+  button {
+    opacity: 0;
+  }
+}
+
+.file:hover .file__actions button,
+.file:focus-within .file__actions button {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .file__actions button {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 699.98px) {
+  .hide-sm {
+    display: none;
+  }
+
+  .file__name {
+    max-inline-size: 22ch;
+  }
+
+  .content-head,
+  .content-body {
+    padding-inline: var(--s-3);
+  }
+}
+
+// --- drag and drop: the whole pane is the target ---
+
+.drop-overlay {
+  position: absolute;
+  inset: var(--s-2);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  border: 2px dashed var(--c-primary-fg);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--c-surface) 88%, var(--c-primary-fg));
+  color: var(--c-primary-fg);
+  text-align: center;
+  pointer-events: none;
 }

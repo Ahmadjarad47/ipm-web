@@ -8,6 +8,13 @@ const PATHS = {
   file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6',
   upload: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
   more: 'M12 12h.01M19 12h.01M5 12h.01',
+  moreVertical: 'M12 5h.01M12 12h.01M12 19h.01',
+  // File type icons (a page outline plus a hint of the content)
+  filePdf: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8.5 18v-5h1.8a1.5 1.5 0 0 1 0 3H8.5M14 18v-5h2M14 15.5h1.6',
+  fileImage: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 12.5h.01M7.5 19l3-3.5 2 2 2-2.5 2 4',
+  fileArchive: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M10 11h2M10 14h2M10 17h2M12 12.5h2M12 15.5h2',
+  fileCode: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M10 13l-2 2.5 2 2.5M14 13l2 2.5-2 2.5',
+  fileExe: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12.5h8v5.5H8zM8 15h8M12 12.5V18',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   board: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',
   check: 'M20 6 9 17l-5-5',

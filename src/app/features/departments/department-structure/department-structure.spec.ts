@@ -76,7 +76,7 @@ describe('DepartmentStructure', () => {
   it('shows the root folders with their file counts, children hidden until expanded', async () => {
     signIn();
     const el = await open();
-    const names = [...el.querySelectorAll('.node__name')].map((n) => n.textContent?.trim());
+    const names = [...el.querySelectorAll('.node__main .node__name')].map((n) => n.textContent?.trim());
     expect(names).toEqual(['Firmware', 'Manuals']);
   });
 
@@ -94,13 +94,53 @@ describe('DepartmentStructure', () => {
     expect(el.querySelector('.node__menu')).toBeNull();
   });
 
-  it('offers management and upload with structure.manage,', async () => {
+  it('offers management and upload with structure.manage', async () => {
     signIn('structure.manage');
     const el = await open();
     expect(el.textContent).toContain('فولدر جديد');
-    expect(el.textContent).toContain('استيراد من zip');
     expect(el.querySelectorAll('.node__menu')).toHaveLength(2);
+    // The zip import lives in the tree's overflow menu.
+    (el.querySelector('[aria-label="المزيد"]') as HTMLButtonElement).click();
+    await settle();
+    expect(document.body.textContent).toContain('استيراد من zip');
+  });
 
+  it('indents nested folders by level and draws one guide per level', async () => {
+    signIn();
+    const el = await open();
+    expect(el.querySelectorAll('.node[data-level="1"]')).toHaveLength(0);
+    (el.querySelector('.toggle:not(.toggle--none)') as HTMLButtonElement).click();
+    await settle();
+    const child = el.querySelector('.node[data-level="1"]') as HTMLElement;
+    expect(child.querySelector('.node__name')?.textContent?.trim()).toBe('Build');
+    expect(child.querySelectorAll('.guide')).toHaveLength(1);
+    const root = el.querySelector('.node[data-level="0"]') as HTMLElement;
+    expect(root.querySelectorAll('.guide')).toHaveLength(0);
+  });
+
+  it('shows the root folders as tiles when nothing is chosen', async () => {
+    signIn();
+    const el = await open();
+    const tiles = [...el.querySelectorAll('.tile .tile__name')].map((n) => n.textContent?.trim());
+    expect(tiles).toEqual(['Firmware', 'Manuals']);
+    expect(el.querySelector('.files')).toBeNull();
+  });
+
+  it('shows the subfolders of the chosen folder as tiles, with their counts', async () => {
+    signIn();
+    const el = await open();
+    (el.querySelector('.node__main') as HTMLButtonElement).click();
+    await settle();
+    matching('/department-folders/fw/files').forEach((r) => r.flush([]));
+    await settle();
+    const tiles = [...el.querySelectorAll('.tile')];
+    expect(tiles).toHaveLength(1);
+    expect(tiles[0].querySelector('.tile__name')?.textContent?.trim()).toBe('Build');
+    expect(tiles[0].querySelector('.tile__meta')?.textContent).toContain('1 ملف');
+    // Opening a tile chooses that folder.
+    (tiles[0] as HTMLButtonElement).click();
+    await settle();
+    expect(el.querySelector('.crumb--current')?.textContent?.trim()).toBe('Build');
   });
 
   it('is read-only for an inactive department', async () => {
