@@ -21,8 +21,10 @@ html {
   );
 
   // Colour roles → Raad tokens
-  --mat-sys-primary: var(--c-primary);
-  --mat-sys-on-primary: var(--c-on-primary);
+  // Material uses primary both as a fill and as text/outline colour; the foreground variant keeps
+  // it readable in dark mode. Filled buttons are pinned back to --c-primary below.
+  --mat-sys-primary: var(--c-primary-fg);
+  --mat-sys-on-primary: var(--c-on-primary-fg);
   --mat-sys-primary-container: var(--c-emerald-100);
   --mat-sys-on-primary-container: var(--c-emerald-900);
   --mat-sys-inverse-primary: var(--c-emerald-600);
@@ -66,10 +68,56 @@ html {
   --mat-sys-corner-large: var(--r-lg);
   --mat-sys-corner-extra-large: var(--r-xl);
 
+  // ---------- One control size (buttons, inputs, selects, date fields, toggles, icon buttons) ----------
+  // --control-h is the height of every interactive control; --control-h-sm only for inline icons inside
+  // rows and matrices. Both become 44px on touch screens (see "Control sizes" further down).
+  @include mat.button-overrides(
+    (
+      filled-container-height: var(--control-h),
+      outlined-container-height: var(--control-h),
+      text-container-height: var(--control-h),
+      protected-container-height: var(--control-h),
+      tonal-container-height: var(--control-h),
+      filled-label-text-size: var(--fs-md),
+      outlined-label-text-size: var(--fs-md),
+      text-label-text-size: var(--fs-md),
+      protected-label-text-size: var(--fs-md),
+      tonal-label-text-size: var(--fs-md),
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      container-height: var(--control-h),
+      container-vertical-padding: calc((var(--control-h) - 24px) / 2),
+      container-text-size: var(--fs-md),
+      outlined-label-text-size: var(--fs-md),
+    )
+  );
+  @include mat.select-overrides(
+    (
+      trigger-text-size: var(--fs-md),
+    )
+  );
+  @include mat.button-toggle-overrides(
+    (
+      // The group draws a 1px border around the toggles: keep the whole group at --control-h.
+      height: calc(var(--control-h) - 2px),
+      label-text-size: var(--fs-md),
+      shape: var(--r-sm),
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      state-layer-size: var(--control-h),
+    )
+  );
+
   // Component-level touches
   @include mat.button-overrides(
     (
       filled-container-shape: var(--r-sm),
+      filled-container-color: var(--c-primary),
+      filled-label-text-color: var(--c-on-primary),
       outlined-container-shape: var(--r-sm),
       text-container-shape: var(--r-sm),
       protected-container-shape: var(--r-sm),
@@ -133,6 +181,22 @@ html {
   font-family: var(--font);
 }
 
+// Floating panels share the surface colour of the page and of dialogs, and Material's shadow is
+// almost invisible on dark surfaces: a border and a stronger shadow keep them apart from what is under them.
+.mat-datepicker-content,
+.mat-mdc-select-panel,
+.mat-mdc-autocomplete-panel,
+.mat-mdc-menu-panel {
+  border: 1px solid var(--c-border-strong);
+  box-shadow: var(--shadow-lg) !important;
+}
+
+// Form fields draw their own (thicker, primary) focus outline; the global :focus-visible ring would
+// add a second box inside it.
+.mat-mdc-form-field :is(input, textarea, select, .mat-mdc-select):focus-visible {
+  box-shadow: none;
+}
+
 // Inline app icons inside Material icon buttons stay centred.
 .mat-mdc-icon-button app-icon {
   display: inline-grid;
@@ -193,16 +257,18 @@ html {
   white-space: normal;
 }
 
+// Menu items put an <app-icon> (or checkbox) inside the item text, not in Material's icon slot:
+// lay them out in a row with a gap so the icon does not touch the label.
+.mat-mdc-menu-item .mat-mdc-menu-item-text {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
 // Data-table column chooser (mat-menu with checkbox items).
 .chooser-panel {
   min-width: 200px;
   max-height: 320px;
-
-  .mat-mdc-menu-item-text {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
-  }
 
   .chooser-check {
     --mat-checkbox-state-layer-size: 28px;
@@ -249,6 +315,13 @@ html {
   }
 }
 
+// Layout helpers used on <mat-card-content>: Material's `.mat-mdc-card-content { display: block }`
+// has the same specificity and loads later, which would drop the flex layout and its gap.
+.mat-mdc-card-content.stack,
+.mat-mdc-card-content.row {
+  display: flex;
+}
+
 // Form fields fill their grid cell / field wrapper.
 .form-grid mat-form-field,
 .field mat-form-field,
@@ -264,18 +337,23 @@ html {
   }
 }
 
-// Touch screens: 44px minimum targets for buttons and icon buttons.
-@media (pointer: coarse) {
-  .mat-mdc-button-base:not(.mat-mdc-icon-button) {
-    min-height: 44px;
-  }
+// Control sizes (used by the overrides at the top). Touch screens: 44px targets for everything.
+:root {
+  --control-h: 40px;
+  --control-h-sm: 32px;
+}
 
-  .mat-mdc-icon-button.mat-mdc-button-base {
-    --mat-icon-button-state-layer-size: 44px;
-    width: 44px;
-    height: 44px;
-    padding: 10px;
+@media (pointer: coarse) {
+  :root {
+    --control-h: 44px;
+    --control-h-sm: 44px;
   }
+}
+
+// Compact inline icon buttons (help tips, timeline/tree rows, matrix cells).
+.mat-mdc-icon-button.icon-sm {
+  --mat-icon-button-state-layer-size: var(--control-h-sm);
+  --mat-icon-button-icon-size: 18px;
 }
 
 // Menus that hold forms (filters, saved views) need more than Material's 280px.

@@ -89,7 +89,7 @@ tr.clickable {
   }
 }
 
-tbody tr:last-child td {
+tr.mat-mdc-row:last-child td {
   border-bottom: 0;
 }
 
@@ -122,11 +122,6 @@ tbody tr:last-child td {
   }
 }
 
-.chooser-btn {
-  --mat-button-text-container-height: 32px;
-  font-size: var(--fs-sm);
-}
-
 // "Sort by" control: only useful when the header row is hidden (stacked cards).
 .sort-mobile {
   display: none;
@@ -141,9 +136,6 @@ tbody tr:last-child td {
 }
 
 .density {
-  --mat-button-toggle-height: 32px;
-  --mat-button-toggle-shape: var(--r-sm);
-  --mat-button-toggle-label-text-size: var(--fs-sm);
   --mat-button-toggle-selected-state-background-color: var(--c-emerald-50);
   --mat-button-toggle-selected-state-text-color: var(--c-emerald-800);
 }
@@ -171,14 +163,19 @@ tbody tr:last-child td {
   }
 
   table,
-  thead,
-  tbody,
   tr,
   td {
     display: block;
   }
 
-  thead {
+  // mat-table creates <thead>/<tbody> at runtime, so they carry no _ngcontent attribute and a plain
+  // `thead`/`tbody` selector here never matches: reach them from the host.
+  :host ::ng-deep tbody {
+    display: block;
+  }
+
+  :host ::ng-deep thead {
+    display: block;
     position: absolute;
     width: 1px;
     height: 1px;
@@ -186,7 +183,7 @@ tbody tr:last-child td {
     clip: rect(0 0 0 0);
   }
 
-  tbody tr {
+  tr.mat-mdc-row {
     margin: var(--s-2);
     border: 1px solid var(--c-border);
     border-radius: var(--r-md);
@@ -214,11 +211,11 @@ tbody tr:last-child td {
     }
   }
 
-  tbody tr:last-child td {
+  tr.mat-mdc-row:last-child td {
     border-bottom: 1px solid var(--c-border);
   }
 
-  tbody tr td:last-child {
+  tr.mat-mdc-row td:last-child {
     border-bottom: 0;
   }
 }

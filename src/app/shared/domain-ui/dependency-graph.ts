@@ -60,13 +60,13 @@ const OPEN = (category: string | undefined) => category !== 'done' && category !
       </mat-button-toggle-group>
       <mat-chip-listbox class="chips" multiple aria-label="تصفية حسب النوع">
         @for (t of typeOptions(); track t.id) {
-          <mat-chip-option class="chip" [selected]="!hiddenTypes().has(t.id)" [style.--chip]="t.color" (selectionChange)="toggleType(t.id)">{{ t.name }}</mat-chip-option>
+          <mat-chip-option class="chip" [selected]="!hiddenTypes().has(t.id)" [style.--chip]="t.color" (selectionChange)="setTypeVisible(t.id, $event.selected)">{{ t.name }}</mat-chip-option>
         }
       </mat-chip-listbox>
       @if (mode() === 'dependencies') {
         <mat-chip-listbox class="chips" multiple aria-label="تصفية حسب نوع الرابط">
           @for (r of relationOptions(); track r.id) {
-            <mat-chip-option class="chip chip--rel" [selected]="!hiddenRelations().has(r.id)" (selectionChange)="toggleRelation(r.id)">{{ r.name }}</mat-chip-option>
+            <mat-chip-option class="chip chip--rel" [selected]="!hiddenRelations().has(r.id)" (selectionChange)="setRelationVisible(r.id, $event.selected)">{{ r.name }}</mat-chip-option>
           }
         </mat-chip-listbox>
       }
@@ -226,12 +226,14 @@ export class DependencyGraph {
     return !!h && h !== n.item.id && !this.neighbours().get(h)?.has(n.item.id);
   }
 
-  protected toggleType(id: string): void {
-    this.hiddenTypes.update((s) => toggle(s, id));
+  // mat-chip-option also emits selectionChange when [selected] is set from the template, so these
+  // apply the chip's state instead of toggling: a toggle would flip it back and loop forever (NG0103).
+  protected setTypeVisible(id: string, visible: boolean): void {
+    this.hiddenTypes.update((s) => withHidden(s, id, !visible));
   }
 
-  protected toggleRelation(id: string): void {
-    this.hiddenRelations.update((s) => toggle(s, id));
+  protected setRelationVisible(id: string, visible: boolean): void {
+    this.hiddenRelations.update((s) => withHidden(s, id, !visible));
   }
 
   private layout(): { nodes: GraphNode[]; edges: GraphEdge[]; width: number; height: number } {
@@ -342,10 +344,12 @@ export class DependencyGraph {
   }
 }
 
-function toggle(set: ReadonlySet<string>, id: string): ReadonlySet<string> {
+/** Returns the same set when nothing changes, so the signal does not notify. */
+function withHidden(set: ReadonlySet<string>, id: string, hidden: boolean): ReadonlySet<string> {
+  if (set.has(id) === hidden) return set;
   const next = new Set(set);
-  if (next.has(id)) next.delete(id);
-  else next.add(id);
+  if (hidden) next.add(id);
+  else next.delete(id);
   return next;
 }
 

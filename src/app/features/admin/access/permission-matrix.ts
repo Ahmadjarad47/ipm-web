@@ -64,10 +64,9 @@ const STATE_OPTIONS: readonly { readonly value: PermissionState; readonly label:
     .desc { font-weight: 600; }
     .key { font-size: var(--fs-xs); }
     .none { text-align: center; padding: var(--s-4); }
-    .seg { --mat-button-toggle-height: 32px; --mat-button-toggle-label-text-size: var(--fs-xs); --mat-button-toggle-legacy-height: 32px; }
+    .seg { --mat-button-toggle-height: var(--control-h-sm); --mat-button-toggle-label-text-size: var(--fs-xs); }
     .seg .grant { --mat-button-toggle-selected-state-background-color: var(--c-success-bg); --mat-button-toggle-selected-state-text-color: var(--c-success); }
-    .seg .deny { --mat-button-toggle-selected-state-background-color: var(--c-danger-bg); --mat-button-toggle-selected-state-text-color: var(--c-danger); }
-    @media (pointer: coarse), (max-width: 768px) { .seg { --mat-button-toggle-height: 44px; } }
+    .seg .deny { --mat-button-toggle-selected-state-background-color: var(--c-danger-bg); --mat-button-toggle-selected-state-text-color: var(--c-danger); }
   `,
 })
 export class PermissionMatrix {

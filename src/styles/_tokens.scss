@@ -25,6 +25,10 @@
   --c-primary: #054239;
   --c-primary-hover: #033530;
   --c-danger-solid: #9b2c3a;
+  // Primary used as a foreground on surfaces (text/outlined buttons, focus outlines, tabs,
+  // checkboxes, selected dates) and the colour drawn on top of it. Same as --c-primary in light.
+  --c-primary-fg: #054239;
+  --c-on-primary-fg: #ffffff;
 
   // Neutrals
   --c-bg: #f5f4ef;
@@ -116,6 +120,9 @@
   --c-primary: #1f6b5c;
   --c-primary-hover: #1a5c4f;
   --c-danger-solid: #a8323f;
+  // --c-primary is too dark to read on dark surfaces; foreground uses of primary get the light green.
+  --c-primary-fg: #52bb92;
+  --c-on-primary-fg: #061412;
 
   --c-bg: #0b1514;
   --c-surface: #111e1c;

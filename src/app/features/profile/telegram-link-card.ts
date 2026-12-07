@@ -51,7 +51,6 @@ const POLL_MAX_MS = 120_000;
     .hint { font-size: var(--fs-sm); margin-block: var(--s-2) var(--s-3); }
     .kv { margin: 0 0 var(--s-3); }
     .kv dd { overflow-wrap: anywhere; }
-    button { min-block-size: 44px; }
     a { color: var(--c-primary); min-block-size: 44px; display: inline-flex; align-items: center; }
   `,
 })

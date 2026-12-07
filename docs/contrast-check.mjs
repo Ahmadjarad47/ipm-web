@@ -36,6 +36,7 @@ const pairs = [
   ['info', 'info-bg'], ['success', 'success-bg'], ['warning', 'warning-bg'], ['danger', 'danger-bg'], ['neutral', 'neutral-bg'],
   ['danger', 'surface'], ['success', 'surface'], ['warning', 'surface'], ['info', 'surface'],
   ['#ffffff', 'primary'], ['#ffffff', 'primary-hover'], ['#ffffff', 'danger-solid'],
+  ['primary-fg', 'surface'], ['primary-fg', 'bg'], ['primary-fg', 'surface-2'], ['on-primary-fg', 'primary-fg'],
   ['on-gold', 'gold-500'], ['on-gold', 'gold-300'],
   ['#ffffff', 'ink-1'], ['#ffffff', 'ink-2'], ['gold-300', 'ink-1'],
 ];

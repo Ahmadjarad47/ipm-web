@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
@@ -39,9 +39,10 @@ export class AuditApi extends BaseApiService<AuditEvent> {
 }
 
 /** A comment as the API returns it; the edit history is a separate read (`revisions`). */
-type ServerComment = Omit<Comment, 'revisions' | 'updatedAt'>;
+type ServerComment = Omit<Comment, 'revisions' | 'updatedAt' | 'attachments'> & { readonly attachments?: Comment['attachments'] | null };
 
-const toComment = (c: ServerComment): Comment => ({ ...c, revisions: [], updatedAt: c.createdAt });
+/** `attachments` may be missing on older responses: it then defaults to none. */
+const toComment = (c: ServerComment): Comment => ({ ...c, attachments: c.attachments ?? [], revisions: [], updatedAt: c.createdAt });
 
 @Injectable({ providedIn: 'root' })
 export class CommentsApi extends BaseApiService<Comment, Pick<Comment, 'subjectType' | 'subjectId' | 'body'>> {
@@ -49,6 +50,22 @@ export class CommentsApi extends BaseApiService<Comment, Pick<Comment, 'subjectT
 
   override create(payload: Pick<Comment, 'subjectType' | 'subjectId' | 'body'>): Observable<Comment> {
     return this.http.post<ServerComment>(this.url, payload).pipe(map(toComment));
+  }
+
+  /** A comment with 1-5 files in one multipart request (`files` repeated); emits upload progress events, then the response. */
+  createWithFiles(subjectType: Comment['subjectType'], subjectId: string, body: string, files: readonly File[]): Observable<HttpEvent<ServerComment>> {
+    const form = new FormData();
+    form.append('subjectType', subjectType);
+    form.append('subjectId', subjectId);
+    form.append('body', body);
+    for (const file of files) form.append('files', file, file.name);
+    return this.http.post<ServerComment>(`${this.url}/with-files`, form, { reportProgress: true, observe: 'events' });
+  }
+
+  /** The bytes of one attachment; `inline` asks for an image preview (png/jpg/jpeg/gif only). */
+  downloadAttachment(commentId: string, id: string, inline = false): Observable<Blob> {
+    const params = inline ? new HttpParams().set('inline', 'true') : undefined;
+    return this.http.get(`${this.url}/${encodeURIComponent(commentId)}/attachments/${encodeURIComponent(id)}`, { params, responseType: 'blob' });
   }
 
   forSubject(subjectType: Comment['subjectType'], subjectId: string): Observable<readonly Comment[]> {
