@@ -1,0 +1,330 @@
+:host {
+  display: block;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2);
+  margin-block-start: var(--s-3);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+@media (max-width: 767.98px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-inline-size: 0;
+  padding: var(--s-4);
+}
+
+// --- tree pane ---
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.toolbar--actions {
+  flex-wrap: wrap;
+}
+
+.filter {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s-2);
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-inline: var(--s-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-muted);
+
+  &:focus-within {
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.filter__input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+}
+
+.pad {
+  padding: var(--s-2);
+}
+
+.tree {
+  max-block-size: 60vh;
+  // The icon buttons' 48px touch targets stick out of the 44px rows by a few pixels;
+  // without the padding and a hidden x-axis the tree showed a stray scrollbar.
+  overflow: hidden auto;
+  padding-block: var(--s-1);
+  background: transparent;
+}
+
+.node {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-block-size: 44px;
+  border-radius: var(--r-sm);
+  color: var(--c-text);
+
+  &:hover {
+    background: var(--c-surface-2);
+  }
+
+  &.selected {
+    background: var(--c-emerald-50);
+    box-shadow: inset 3px 0 0 var(--c-emerald-500);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.toggle {
+  flex-shrink: 0;
+  inline-size: 36px;
+  block-size: 36px;
+  // Material keeps its 12px padding when the button is shrunk, which pushed the chevron below the row's centre.
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  --mat-icon-button-state-layer-size: 36px;
+}
+
+.toggle--none {
+  display: inline-block;
+}
+
+.node__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s-2);
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.node__name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex-shrink: 0;
+  min-inline-size: 22px;
+  padding: 1px var(--s-2);
+  border-radius: var(--r-pill, 999px);
+  background: var(--c-gold-100);
+  color: var(--c-gold-600);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-align: center;
+}
+
+.node__menu {
+  flex-shrink: 0;
+}
+
+.danger {
+  color: var(--c-danger);
+}
+
+// --- content pane ---
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--fs-sm);
+  color: var(--c-muted);
+}
+
+.crumb {
+  min-block-size: 32px;
+  padding: 0 var(--s-1);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-emerald-600, var(--c-text-2));
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.crumb--current {
+  display: inline-flex;
+  align-items: center;
+  color: var(--c-text);
+  font-weight: 700;
+  cursor: default;
+
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+.crumbs__sep {
+  color: var(--c-muted);
+}
+
+.content-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+
+  h3 {
+    margin: 0;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-5);
+  border: 2px dashed var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &:hover,
+  &.over {
+    border-color: var(--c-emerald-500);
+    background: var(--c-emerald-50);
+  }
+
+  &:focus-within {
+    box-shadow: var(--focus-ring);
+  }
+
+  small {
+    font-size: var(--fs-xs);
+  }
+}
+
+.upload {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--c-emerald-50);
+  font-size: var(--fs-sm);
+}
+
+.files {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-block-size: 56px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.file__icon {
+  flex-shrink: 0;
+  color: var(--c-gold-600);
+}
+
+.file__meta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.file__name {
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-emerald-600, var(--c-text));
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+small {
+  font-size: var(--fs-xs);
+}
