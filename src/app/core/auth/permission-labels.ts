@@ -62,4 +62,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'departments.view_all': 'عرض كل الأقسام وأرشيفها ولوحات قيادتها',
   'departments.manage': 'إنشاء الأقسام وتعديلها وتعطيلها',
   'departments.tasks.view': 'عرض أعمال القسم حتى خارج مشاريعك',
+
+  'structure.manage': 'إدارة الهيكلية',
+  'structure.upload': 'رفع ملفات للهيكلية',
 };

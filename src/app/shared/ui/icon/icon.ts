@@ -4,6 +4,10 @@ import { ChangeDetectionStrategy, Component, computed, input, isDevMode } from '
 const PATHS = {
   dashboard: 'M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z',
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  folderOpen: 'M3 19V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2M3 19l2.5-8.5A2 2 0 0 1 7.4 9H21a1 1 0 0 1 1 1.3L19.5 18a2 2 0 0 1-1.9 1.5H3z',
+  file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6',
+  upload: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
+  more: 'M12 12h.01M19 12h.01M5 12h.01',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   board: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',
   check: 'M20 6 9 17l-5-5',
