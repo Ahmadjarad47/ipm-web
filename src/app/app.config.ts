@@ -13,7 +13,8 @@ import { AppErrorHandler } from '@core/layout/app-error-handler';
 import { AppTitleStrategy } from '@core/layout/title-strategy';
 import { AuthService } from '@core/auth/auth.service';
 import { authTokenInterceptor, correlationIdInterceptor, errorInterceptor, invalidationInterceptor, refreshInterceptor } from '@core/http/interceptors';
-import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
+import { MAT_DATE_LOCALE } from '@angular/material/core';
+import { provideArabicDateAdapter } from '@core/i18n/arabic-date-adapter';
 import { MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { MatPaginatorIntl } from '@angular/material/paginator';
@@ -39,7 +40,7 @@ export const appConfig: ApplicationConfig = {
       }),
     ),
     // Angular Material defaults (theme lives in src/styles/_material.scss).
-    provideNativeDateAdapter(),
+    provideArabicDateAdapter(),
     // Arabic month/day names with Latin digits, matching the YYYY-MM-DD dates used across the app.
     { provide: MAT_DATE_LOCALE, useValue: 'ar-u-nu-latn' },
     { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } },

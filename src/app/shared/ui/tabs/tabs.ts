@@ -1,4 +1,4 @@
-import { afterRenderEffect, ChangeDetectionStrategy, Component, ElementRef, inject, input, model } from '@angular/core';
+import { afterNextRender, afterRenderEffect, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, model, viewChild } from '@angular/core';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
 
 export interface TabItem<K extends string = string> {
@@ -31,7 +31,9 @@ export interface TabItem<K extends string = string> {
     <mat-tab-nav-panel #panel hidden aria-hidden="true" />
   `,
   styles: `
-    :host { display: block; }
+    /* contain: the full row of labels must not set the page width (it pushed phones to ~860px);
+       the bar takes the width of its slot and Material paginates the labels inside it. */
+    :host { display: block; contain: inline-size; }
     .tab { gap: 6px; font-weight: 600; opacity: 1; }
     @media (pointer: coarse), (max-width: 768px) { .tab { min-height: 44px; } }
     .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--c-emerald-50); font-size: var(--fs-xs); display: inline-grid; place-items: center; }
@@ -39,6 +41,7 @@ export interface TabItem<K extends string = string> {
 })
 export class Tabs<K extends string = string> {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly nav = viewChild.required(MatTabNav);
   readonly tabs = input.required<readonly TabItem<K>[]>();
   readonly active = model.required<K>();
   /** Prefix for the tab element ids; set a unique one when two tab bars share a page. */
@@ -57,5 +60,22 @@ export class Tabs<K extends string = string> {
         else el.removeAttribute('aria-controls');
       }
     });
+
+    // Material scrolls the active tab into view only when the selection changes. When the bar
+    // shrinks after layout or labels grow (counts arrive), the active tab can end up hidden behind
+    // the pagination arrows, so bring it back whenever the bar or its labels change size.
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(() => {
+        const nav = this.nav();
+        nav.updatePagination();
+        nav._scrollToLabel(nav.selectedIndex);
+      });
+      afterNextRender(() => {
+        observer.observe(this.host.nativeElement);
+        const labels = this.host.nativeElement.querySelector('.mat-mdc-tab-links');
+        if (labels) observer.observe(labels);
+      });
+      inject(DestroyRef).onDestroy(() => observer.disconnect());
+    }
   }
 }

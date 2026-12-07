@@ -82,6 +82,10 @@ textarea {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+  // Pinned to the start edge of its positioned ancestor (as cdk-visually-hidden does). Left at its
+  // static spot, one inside a sideways-scrolled table escapes the non-positioned scroll box and
+  // widens the whole page on phones.
+  inset-inline-start: 0;
 }
 
 // Visible again when focused (e.g. skip links built with .sr-only)
