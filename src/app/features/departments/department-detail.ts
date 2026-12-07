@@ -41,9 +41,10 @@ import {
   toDepartmentWorkFilter,
 } from './department-filters';
 import { DepartmentMembers } from './department-members';
+import { DepartmentStructure } from './department-structure/department-structure';
 import { DepartmentOptions } from './department-options';
 
-type DetailTab = 'dashboard' | 'archive' | 'members';
+type DetailTab = 'dashboard' | 'archive' | 'members' | 'structure';
 
 /** `loading` while the caller's own department is not known yet. */
 type WorkAccess = 'loading' | 'allowed' | 'denied';
@@ -69,6 +70,7 @@ function sameValue<T>(a: T, b: T): boolean {
     DepartmentDashboard,
     DepartmentArchive,
     DepartmentMembers,
+    DepartmentStructure,
   ],
   providers: [DepartmentOptions],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -151,6 +153,8 @@ function sameValue<T>(a: T, b: T): boolean {
           >
             @if (active() === 'members') {
               <app-department-members [departmentId]="d.id" />
+            } @else if (active() === 'structure') {
+              <app-department-structure [departmentId]="d.id" [active]="d.active" />
             } @else {
               <app-department-filter-bar
                 [filters]="filters()"
@@ -242,6 +246,7 @@ export class DepartmentDetail {
     { key: 'dashboard', label: 'اللوحة' },
     { key: 'archive', label: 'الأرشيف' },
     { key: 'members', label: 'الموظفون', count: this.department()?.activeMemberCount ?? null },
+    { key: 'structure', label: 'الهيكلية' },
   ]);
   protected readonly active = computed<DetailTab>(
     () => this.tabs().find((t) => t.key === this.tab())?.key ?? 'dashboard',
@@ -299,7 +304,7 @@ export class DepartmentDetail {
   protected setTab(key: DetailTab): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: key === 'dashboard' ? null : key },
+      queryParams: { tab: key === 'dashboard' ? null : key, folder: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

@@ -29,6 +29,7 @@ export const PERMISSION_GROUPS = {
     'departments.manage',
     'departments.tasks.view',
   ],
+  structure: ['structure.manage', 'structure.upload'],
 } as const;
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS;
@@ -48,6 +49,7 @@ export const PERMISSION_GROUP_LABELS: Record<PermissionGroup, string> = {
   workItemTypes: 'أنواع الأعمال',
   relationships: 'العلاقات',
   departments: 'الأقسام',
+  structure: 'الهيكلية',
 };
 
 /** System = global grant; Project = only inside projects where the user is a member with that role. */
