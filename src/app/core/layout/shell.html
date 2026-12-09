@@ -153,3 +153,5 @@
     <router-outlet />
   </main>
 </div>
+
+<app-context-menu [dark]="isDark()" (search)="openSearch($event)" (toggleTheme)="toggleTheme()" />
