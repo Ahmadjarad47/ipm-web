@@ -5,7 +5,7 @@ import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'r
 import { AuthService } from '@core/auth/auth.service';
 import { SearchApi, SearchHit } from '@domain/search/search.api';
 import { TypeChip } from '@shared/domain-ui/domain-ui';
-import { DialogRef } from '@shared/ui/dialog/dialog.service';
+import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { Icon } from '@shared/ui/icon/icon';
 import { IS_MAC } from '@shared/util/platform';
 import { pluralAr } from '@shared/util/plural-ar';
@@ -24,6 +24,11 @@ interface PaletteItem {
   readonly group: string;
   /** Runs instead of navigating (actions that are not routes). */
   readonly run?: () => void;
+}
+
+export interface CommandPaletteData {
+  /** Text to start searching with. */
+  readonly query?: string;
 }
 
 const KIND_ICON: Record<SearchHit['kind'], string> = { project: 'folder', 'work-item': 'list', approval: 'approval', user: 'user' };
@@ -114,7 +119,7 @@ export class CommandPalette {
 
   private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
 
-  protected readonly query = signal('');
+  protected readonly query = signal((inject(DIALOG_DATA, { optional: true }) as CommandPaletteData | null)?.query?.trim() ?? '');
   protected readonly active = signal(0);
   protected readonly loading = signal(false);
   protected readonly modKey = IS_MAC ? '⌘' : 'Ctrl';

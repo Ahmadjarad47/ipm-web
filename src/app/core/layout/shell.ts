@@ -19,7 +19,8 @@ import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { APP_LOCALE } from '@shared/util/format';
 import { IS_MAC } from '@shared/util/platform';
 import { TabItem, Tabs } from '@shared/ui/tabs/tabs';
-import { CommandPalette } from './command-palette';
+import { CommandPalette, CommandPaletteData } from './command-palette';
+import { ContextMenu } from './context-menu';
 import { NAVIGATION } from './navigation';
 import { OfflineBanner } from './offline-banner';
 import { RouteCrumbs } from './route-crumbs';
@@ -37,6 +38,7 @@ type NotifTab = 'all' | 'unread';
     Avatar,
     RelativeTimePipe,
     OfflineBanner,
+    ContextMenu,
     Tabs,
     NotificationSeenDirective,
     MatToolbar,
@@ -207,12 +209,13 @@ export class Shell {
     this.shortcuts.handle(event);
   }
 
-  protected openSearch(): void {
+  /** Opens global search, optionally pre-filled (e.g. with text selected on the page). */
+  protected openSearch(query = ''): void {
     if (this.paletteOpen) return;
     this.paletteOpen = true;
     this.closePanels();
     this.dialog
-      .open<CommandPalette, void, void>(CommandPalette, { width: DIALOG_WIDTH.md, placement: 'top', ariaLabel: 'بحث شامل' })
+      .open<CommandPalette, CommandPaletteData, void>(CommandPalette, { width: DIALOG_WIDTH.md, placement: 'top', ariaLabel: 'بحث شامل', data: { query } })
       .afterClosed.subscribe(() => (this.paletteOpen = false));
   }
 }
