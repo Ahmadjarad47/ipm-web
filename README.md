@@ -3,6 +3,8 @@
 Arabic-first, RTL web client for the **Internal Project Management (IPM)** system, built against SRS `IPM-SRS-001 v1.1`.
 It covers projects, work items, configurable workflows, sequential approvals, Git integration, audit, reports and real-time notifications.
 
+> **A Raad product, open source.** IPM is developed for **Raad** and published under the MIT license. Built by [Ahmad Jarad](https://github.com/Ahmadjarad47).
+
 > Backend: [`ipm-backend`](https://github.com/Ahmadjarad47/ipm-backend) (.NET 10, Clean Architecture, CQRS). This repo is the front end only.
 
 ![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white) ![RTL](https://img.shields.io/badge/UI-Arabic%20RTL-2E7D32) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
