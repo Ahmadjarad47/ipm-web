@@ -67,6 +67,8 @@ const CODE_BY_STATUS: Record<number, ApiErrorCode> = {
   409: 'conflict',
   412: 'conflict', // stale If-Match: someone else saved first
   422: 'rule_violation',
+  // A dependency of the server is down (e.g. the file store): the server's own Arabic message says which one.
+  503: 'unavailable',
 };
 
 const FALLBACK_MESSAGE: Record<ApiErrorCode, string> = {
@@ -80,6 +82,7 @@ const FALLBACK_MESSAGE: Record<ApiErrorCode, string> = {
   not_found: 'العمل غير موجود أو لا تملك صلاحية الاطلاع عليه.',
   conflict: 'عدّل مستخدم آخر هذا السجل. أعد التحميل ثم حاول مجددًا.',
   rule_violation: 'الإجراء يخالف قواعد سير العمل.',
+  unavailable: 'الخدمة غير متاحة حالياً. حاول لاحقاً.',
   server: 'حدث خطأ غير متوقع. يرجى المحاولة لاحقًا.',
 };
 
