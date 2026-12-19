@@ -54,7 +54,7 @@
       </button>
       <div class="spacer"></div>
       <span class="today"><app-icon name="calendar" [size]="16" />{{ today() }}</span>
-      <button type="button" mat-icon-button (click)="toggleTheme()" [attr.aria-label]="isDark() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'" [matTooltip]="isDark() ? 'الوضع الفاتح' : 'الوضع الداكن'">
+      <button type="button" mat-icon-button (click)="toggleTheme($event)" [attr.aria-label]="isDark() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'" [matTooltip]="isDark() ? 'الوضع الفاتح' : 'الوضع الداكن'">
         <app-icon [name]="isDark() ? 'sun' : 'moon'" />
       </button>
 

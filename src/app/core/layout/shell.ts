@@ -8,6 +8,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { PreferencesStore } from '@core/preferences/preferences.store';
+import { ThemeService } from '@core/preferences/theme.service';
 import { NotificationSeenDirective } from '@core/notifications/notification-seen.directive';
 import { NotificationStore } from '@core/notifications/notification.store';
 import { Notification } from '@domain/activity/activity.models';
@@ -16,7 +17,7 @@ import { Icon } from '@shared/ui/icon/icon';
 import { RelativeTimePipe } from '@shared/pipes/pipes';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { APP_LOCALE } from '@shared/util/format';
-import { IS_MAC } from '@shared/util/platform';
+import { IS_MAC, prefersReducedMotion } from '@shared/util/platform';
 import { TabItem, Tabs } from '@shared/ui/tabs/tabs';
 import { CommandPalette, CommandPaletteData } from './command-palette';
 import { ContextMenu } from './context-menu';
@@ -58,6 +59,7 @@ export class Shell {
   protected readonly notifications = inject(NotificationStore);
   protected readonly crumbs = inject(RouteCrumbs);
   private readonly prefs = inject(PreferencesStore);
+  private readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly dialog = inject(DialogService);
   private readonly shortcuts = inject(Shortcuts);
@@ -180,8 +182,28 @@ export class Shell {
     this.sidebarOpen.set(false);
   }
 
-  protected toggleTheme(): void {
-    this.prefs.update({ theme: this.isDark() ? 'light' : 'dark' });
+  /** Switches light/dark; the new theme spreads in a circle from the button (or the screen centre). */
+  protected toggleTheme(event?: MouseEvent): void {
+    const theme = this.isDark() ? 'light' : 'dark';
+    const doc = document;
+    if (typeof doc.startViewTransition !== 'function' || prefersReducedMotion()) {
+      this.prefs.update({ theme });
+      return;
+    }
+    const rect = (event?.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
+    const y = rect ? rect.top + rect.height / 2 : innerHeight / 2;
+    const root = doc.documentElement;
+    root.style.setProperty('--vt-x', `${x}px`);
+    root.style.setProperty('--vt-y', `${y}px`);
+    root.style.setProperty('--vt-r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+    root.classList.add('theme-vt');
+    // The theme must be on <html> inside the callback, so it is applied directly, not through the store's effect.
+    const transition = doc.startViewTransition(() => {
+      this.prefs.update({ theme });
+      this.theme.apply(theme);
+    });
+    transition.finished.finally(() => root.classList.remove('theme-vt'));
   }
 
   protected openShortcuts(): void {
