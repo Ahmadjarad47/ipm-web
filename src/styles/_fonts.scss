@@ -1,6 +1,47 @@
 // Self-hosted fonts. No third-party font CDN is used (privacy, offline, CSP).
-// Each face tries a locally installed copy first, then the optional WOFF2 you drop in public/fonts/
-// (see public/fonts/README.md and docs/DEPLOYMENT.md). If neither exists the system Arabic stack in --font is used.
+
+// ITF Qomra Arabic (same as the Itqan / مسار design), served from public/fonts/qomra. 600 (semi-bold) uses the bold file.
+$qomra-weights: (
+  300: 'light',
+  400: 'regular',
+  500: 'medium',
+  700: 'bold',
+  900: 'black',
+);
+
+// The stock metrics (ascent 94%, descent 50%) centre the line box 22% above the baseline: the ink box of Arabic text,
+// but its tall alef/lam strokes make words read high in buttons, tabs, chips and selects. Ascent 100% / descent 44%
+// keeps the same line height and lowers every line's text by 0.06em, to the optical centre.
+@each $weight, $file in $qomra-weights {
+  @font-face {
+    font-family: 'ITF Qomra Arabic';
+    font-style: normal;
+    font-weight: $weight;
+    font-display: swap;
+    src: url('/fonts/qomra/qomra-#{$file}.ttf') format('truetype');
+    ascent-override: 100%;
+    descent-override: 44%;
+    line-gap-override: 0%;
+  }
+}
+
+// Same Qomra files under a second family whose line box is centred on digits and Latin capitals (badges, counters,
+// numeric cells). Ascent 108% / descent 36% keeps the same total height; glyphs are unchanged.
+@each $weight, $file in $qomra-weights {
+  @font-face {
+    font-family: 'ITF Qomra Numeric';
+    font-style: normal;
+    font-weight: $weight;
+    font-display: swap;
+    src: url('/fonts/qomra/qomra-#{$file}.ttf') format('truetype');
+    ascent-override: 108%;
+    descent-override: 36%;
+    line-gap-override: 0%;
+  }
+}
+
+// IBM Plex: fallback after Qomra. Each face tries a locally installed copy first, then the optional WOFF2 you drop in
+// public/fonts/ (see public/fonts/README.md and docs/DEPLOYMENT.md).
 @font-face {
   font-family: 'IBM Plex Sans Arabic';
   font-style: normal;

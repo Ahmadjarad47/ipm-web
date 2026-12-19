@@ -23,7 +23,7 @@ import { DialogRef, uniqueDialogId } from './dialog.service';
         }
       </div>
       <button type="button" mat-icon-button (click)="ref.close()" aria-label="إغلاق" matTooltip="إغلاق">
-        <app-icon name="close" />
+        <app-icon name="x" />
       </button>
     </header>
     <div mat-dialog-content class="db"><ng-content /></div>
@@ -31,13 +31,17 @@ import { DialogRef, uniqueDialogId } from './dialog.service';
   `,
   styles: `
     :host { display: flex; flex-direction: column; min-height: 0; max-height: calc(100vh - 64px); max-height: var(--dialog-max-h, calc(100dvh - 64px)); }
-    .dh { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); padding: var(--s-5) var(--s-5) var(--s-3); border-bottom: 1px solid var(--c-border); }
-    h2 { margin: 0; padding: 0; font-size: var(--fs-xl); line-height: 1.4; color: var(--c-emerald-900); }
+    /* Itqan modal anatomy: header (17px title, muted subtitle, ghost close) · body · footer strip, divided by hairlines. */
+    .dh { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 24px 14px; border-bottom: 1px solid var(--border); }
+    .dh > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .dh > button { flex-shrink: 0; margin-block-start: -4px; }
+    h2 { margin: 0; padding: 0; font-size: 17px; font-weight: 700; line-height: 1.4; color: var(--text); text-wrap: balance; }
     h2::before { display: none; }
-    p { font-size: var(--fs-sm); }
-    .db { flex: 1 1 auto; min-height: 0; max-height: none; padding: var(--s-5); overflow-y: auto; }
-    .df { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); min-height: 0; padding: var(--s-4) var(--s-5); border-top: 1px solid var(--c-border); background: var(--c-surface-2); }
+    p { margin-top: 2px; font-size: var(--fs-sm); color: var(--text-muted); }
+    .db { flex: 1 1 auto; min-height: 0; max-height: none; padding: 20px 24px; overflow-y: auto; overscroll-behavior: contain; color: var(--text); }
+    .df { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-height: 0; margin: 0; padding: 12px 24px; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
     .df:empty { display: none; }
+    @media (max-width: 600px) { .df { padding-bottom: calc(12px + env(safe-area-inset-bottom)); } }
   `,
 })
 export class DialogShell {

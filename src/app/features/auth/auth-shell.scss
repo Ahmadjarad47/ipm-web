@@ -52,26 +52,6 @@
   }
 }
 
-.logo {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--r-lg);
-  background: var(--c-gold-500);
-  color: var(--c-on-gold);
-  font-size: 28px;
-  font-weight: 700;
-
-  &--sm {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--r-md);
-    font-size: 18px;
-  }
-}
-
 // Visible only when the hero is hidden, so the product is still named on small screens.
 .brand-compact {
   display: none;

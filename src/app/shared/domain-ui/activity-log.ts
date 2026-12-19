@@ -5,7 +5,6 @@ import { AuditApi } from '@domain/activity/activity.api';
 import { AUDIT_ACTION_LABELS, AuditEvent } from '@domain/activity/activity.models';
 import { Filters } from '@core/models/entity.model';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { AuditFormatter } from '@shared/util/audit-format';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
@@ -18,7 +17,7 @@ import { Skeleton } from '@shared/ui/skeleton/skeleton';
  */
 @Component({
   selector: 'app-activity-log',
-  imports: [Avatar, EmptyState, ErrorState, Skeleton, AppDatePipe, UserNamePipe],
+  imports: [EmptyState, ErrorState, Skeleton, AppDatePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (events.error()) {
@@ -29,7 +28,6 @@ import { Skeleton } from '@shared/ui/skeleton/skeleton';
       <ol class="log">
         @for (e of events.value(); track e.id) {
           <li>
-            <app-avatar [name]="e.actorId | userName" [size]="28" />
             <div>
               <p><strong>{{ e.actorId | userName }}</strong> {{ label(e) }} <span class="subject">{{ e.subjectLabel }}</span></p>
               @if (e.changes.length) {

@@ -16,7 +16,6 @@ import { ProjectLookup } from '@domain/projects/project.api';
 import { RoleLookup, UserLookup, UsersApi } from '@domain/users/user.api';
 import { User } from '@domain/users/user.models';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
@@ -43,7 +42,6 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
     MatInputModule,
     MatSelectModule,
     DialogShell,
-    Avatar,
     ActiveToggle,
     AdminNotice,
     Icon,
@@ -59,7 +57,6 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
     <app-dialog-shell [title]="user.name" [subtitle]="'@' + user.username">
       <div class="stack">
         <div class="row">
-          <app-avatar [name]="user.name" [size]="44" />
           <span class="muted">اسم المستخدم لا يتغيّر: <span class="ltr">{{ user.username }}</span></span>
         </div>
 

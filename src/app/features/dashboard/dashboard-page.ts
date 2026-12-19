@@ -22,7 +22,6 @@ import { WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.a
 import { STATUS_CATEGORIES, STATUS_CATEGORY_LABELS, StatusCategory } from '@domain/workflow/workflow.models';
 import { ApprovalStatusBadge, PriorityBadge, StatusBadge, TypeChip } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, RelativeTimePipe, UserNamePipe } from '@shared/pipes/pipes';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { HelpTip } from '@shared/ui/help-tip/help-tip';
@@ -54,7 +53,7 @@ const PERIOD_HELP =
   selector: 'app-dashboard-page',
   imports: [
     FormsModule, RouterLink, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, MatSelectModule,
- KpiCard, EmptyState, ErrorState, HelpTip, Skeleton, Avatar,
+ KpiCard, EmptyState, ErrorState, HelpTip, Skeleton,
     StatusBadge, TypeChip, PriorityBadge, ApprovalStatusBadge, AppDatePipe, RelativeTimePipe, UserNamePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

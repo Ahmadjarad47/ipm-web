@@ -27,7 +27,7 @@ import { AttachmentsPanel } from '@shared/domain-ui/attachments-panel';
 import { CommentsPanel } from '@shared/domain-ui/comments-panel';
 import { ApprovalStatusBadge, PriorityBadge, StatusBadge, TypeChip } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, UserNamePipe, UserNamesPipe } from '@shared/pipes/pipes';
-import { AvatarStack } from '@shared/ui/avatar/avatar';
+import { AssigneeNames } from '@shared/ui/assignee-names/assignee-names';
 import { Badge } from '@shared/ui/badge/badge';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
@@ -71,7 +71,7 @@ interface ApprovalRow {
 @Component({
   selector: 'app-work-item-detail',
   imports: [
-    RouterLink, PageHeader, EmptyState, ErrorState, Skeleton, Icon, Tabs, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamePipe,
+    RouterLink, PageHeader, EmptyState, ErrorState, Skeleton, Icon, Tabs, TypeChip, StatusBadge, PriorityBadge, AssigneeNames, AppDatePipe, UserNamePipe,
     UserNamesPipe, CommentsPanel, ActivityLog, AttachmentsPanel, HierarchyPanel, RelationsPanel, StatusHistory, ItemGraphTab, DevPanel, ApprovalStatusBadge,
     ActionMenu, AssigneePicker, AssignmentHistory, Badge,
     MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule,

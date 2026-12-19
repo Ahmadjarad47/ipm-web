@@ -1,57 +1,68 @@
-// Global primitives shared by every feature. Component-specific styles live with their component.
+// Global primitives shared by every feature, in the Itqan (مسار) design. Component-specific styles live with their component.
 
 // ---------- Forms ----------
+// Label above the control, 6px apart; hint and error under it.
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--s-1);
+  gap: 6px;
+  min-width: 0;
 
-  > label {
+  > label,
+  .field__label {
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-text-2);
+    color: var(--text-muted);
   }
 
-  .req {
-    color: var(--c-danger);
+  .req,
+  .field__req {
+    color: var(--danger);
+    margin-inline-start: 2px;
   }
 
-  .hint {
+  .hint,
+  .field__hint {
     font-size: var(--fs-xs);
-    color: var(--c-muted);
+    line-height: 1.5;
+    color: var(--text-subtle);
   }
 
-  .error {
-    font-size: var(--fs-sm);
-    color: var(--c-danger);
+  .error,
+  .field__error {
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--danger);
   }
 }
 
 // Inline error message usable outside `.field` (same look as `.field .error`).
 .error-text {
-  font-size: var(--fs-sm);
-  color: var(--c-danger);
+  font-size: var(--fs-xs);
+  color: var(--danger);
 }
 
-// ---------- Alerts ----------
+// ---------- Alerts (Itqan .hint-box) ----------
 // <div class="alert alert--danger" role="alert"><app-icon class="alert__icon" name="alert" /><div class="alert__text">…</div></div>
-.alert {
-  --alert-fg: var(--c-info);
-  --alert-bg: var(--c-info-bg);
+.alert,
+.hint-box {
+  --alert-fg: var(--info);
+  --alert-bg: var(--info-soft);
 
   display: flex;
   align-items: flex-start;
-  gap: var(--s-3);
-  padding: var(--s-3) var(--s-4);
-  border: 1px solid color-mix(in srgb, var(--alert-fg) 28%, transparent);
+  gap: 10px;
+  padding: var(--s-3) 14px;
   border-radius: var(--r-md);
   background: var(--alert-bg);
-  color: var(--c-text);
-  font-size: var(--fs-md);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
 
-  &__icon {
+  &__icon,
+  > app-icon {
     flex: none;
-    margin-block-start: 2px;
+    margin-top: 3px;
     color: var(--alert-fg);
   }
 
@@ -61,49 +72,160 @@
   }
 
   &--danger {
-    --alert-fg: var(--c-danger);
-    --alert-bg: var(--c-danger-bg);
+    --alert-fg: var(--danger);
+    --alert-bg: var(--danger-soft);
   }
 
   &--warning {
-    --alert-fg: var(--c-warning);
-    --alert-bg: var(--c-warning-bg);
+    --alert-fg: var(--warning);
+    --alert-bg: var(--warning-soft);
   }
 
   &--info {
-    --alert-fg: var(--c-info);
-    --alert-bg: var(--c-info-bg);
+    --alert-fg: var(--info);
+    --alert-bg: var(--info-soft);
+  }
+
+  &--success {
+    --alert-fg: var(--success);
+    --alert-bg: var(--success-soft);
   }
 }
 
+// Field grids. On a page: as many 220px columns as fit. In a dialog: two columns (one on a phone), and a lone last
+// field on an odd row takes the whole row.
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--s-4);
   // A taller neighbour (radio group, hint) must not stretch a field past the control height.
   align-items: start;
 
   .span-2 {
+    grid-column: span 2;
+  }
+
+  .span-full {
     grid-column: 1 / -1;
   }
 
   @media (max-width: 640px) {
     grid-template-columns: 1fr;
+
+    .span-2 {
+      grid-column: 1 / -1;
+    }
   }
 }
 
+.app-dialog .form-grid {
+  grid-template-columns: repeat(var(--form-cols, 2), minmax(0, 1fr));
+
+  .span-2 {
+    grid-column: 1 / -1;
+  }
+
+  &:not(.form-grid--3, :has(> .span-full, > .span-2)) > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-grid--3 {
+  --form-cols: 3;
+}
+
 // ---------- Surfaces ----------
+// Itqan card (Poseidon material): frosted glass, 21px, no border. Anatomy: __header -> __body -> optional __footer.
 .card {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  background: var(--m-frost);
+  backdrop-filter: blur(12px);
+  border: 0;
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-xs);
+  // In a grid or flex column a card would otherwise grow to its widest table; the table scrolls inside instead.
+  min-width: 0;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    padding: 20px 22px 0;
+
+    > :first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+  }
+
+  &__subtitle {
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+
+  &__body {
+    padding: 16px 22px 22px;
+  }
+
+  &__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: auto;
+    padding: 12px 22px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  // A whole-card click target: lifts on hover (never on touch).
+  &--interactive {
+    cursor: pointer;
+    transition:
+      transform var(--dur) var(--ease),
+      box-shadow var(--dur);
+
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+      }
+    }
+  }
 }
 
 .card-body {
-  padding: var(--s-5);
+  padding: 20px 22px 22px;
 }
 
+// Responsive grid of cards: columns fill to --card-min, every card in a row has the same height.
+.card-grid {
+  display: grid;
+  gap: var(--s-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 300px)), 1fr));
+
+  > * {
+    min-width: 0;
+  }
+}
+
+// Card heading: 15px bold title with its actions at the end.
 .section-title {
   display: flex;
   align-items: center;
@@ -112,27 +234,70 @@
   margin-bottom: var(--s-4);
   font-size: var(--fs-lg);
   font-weight: 700;
+  line-height: 1.4;
 }
 
-// Raad: sub-section label with a hairline running to the end
+// Sub-section label with a hairline running to the end (Itqan .section-title)
 .section-label {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: 8px;
   margin: var(--s-6) 0 var(--s-3);
   font-size: var(--fs-sm);
   font-weight: 700;
-  color: var(--c-muted);
+  line-height: 1.4;
+  color: var(--text-muted);
+
+  > app-icon {
+    flex-shrink: 0;
+  }
 
   &::after {
     content: '';
     flex: 1;
     height: 1px;
-    background: var(--c-border);
+    background: var(--border);
   }
 }
 
-// Raad: forest hero banner with the lattice pattern and gold eyebrow
+// Page-level section heading (h2) with optional subtitle and trailing actions.
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-block: var(--s-6) var(--s-3);
+
+  &__text {
+    flex: 1 1 20rem;
+    min-width: 0;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-size: var(--fs-h2);
+  }
+
+  &__sub {
+    margin-top: var(--s-1);
+    max-inline-size: 70ch;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    text-wrap: pretty;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin-inline-start: auto;
+  }
+}
+
+// Brand hero (dashboard): forest panel, wheat lattice, gold eyebrow.
 .hero {
   position: relative;
   display: flex;
@@ -140,20 +305,22 @@
   justify-content: space-between;
   gap: var(--s-6);
   flex-wrap: wrap;
-  padding: var(--s-8);
-  margin-bottom: var(--s-5);
-  border-radius: var(--r-xl);
-  background: var(--c-ink-1);
-  color: #fff;
+  padding: var(--s-8) 36px;
+  margin-bottom: var(--s-6);
+  border-radius: var(--r-lg);
+  background: var(--brand-surface);
+  color: var(--on-brand);
   overflow: hidden;
   box-shadow: var(--shadow-md);
+  // Focus rings use the light brand accent on the dark panel.
+  --focus-color: var(--on-brand-accent);
 
   &::before {
     content: '';
     position: absolute;
     inset: 0;
     background-image: var(--pattern);
-    background-size: 80px;
+    background-size: 110px;
     opacity: 0.09;
     pointer-events: none;
   }
@@ -163,32 +330,33 @@
   }
 
   &__eyebrow {
-    margin-bottom: var(--s-1);
-    font-size: var(--fs-sm);
+    font-size: var(--fs-xs);
     font-weight: 600;
-    color: var(--c-gold-500);
+    color: var(--on-brand-accent);
   }
 
   h1 {
+    margin: 6px 0 var(--s-2);
     font-size: var(--fs-display);
-    color: #fff;
+    line-height: 1.3;
+    color: var(--on-brand);
   }
 
   &__text {
-    max-width: 62ch;
-    margin-top: var(--s-2);
-    color: rgb(255 255 255 / 78%);
+    max-width: 640px;
+    color: var(--on-brand-muted);
+    font-size: var(--fs-md);
 
     strong {
-      color: var(--c-gold-500);
+      color: var(--on-brand-accent);
     }
   }
 
   &__actions {
     display: flex;
-    gap: var(--s-2);
+    gap: 10px;
     flex-wrap: wrap;
-    margin-top: var(--s-4);
+    margin-top: 20px;
   }
 }
 
@@ -197,12 +365,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
+  min-width: 0;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -212,7 +381,7 @@
 
 .grid {
   display: grid;
-  gap: var(--s-4);
+  gap: var(--s-5);
 
   &--2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -235,56 +404,230 @@
   }
 }
 
-// ---------- Toolbar for list pages ----------
-.toolbar {
+// ---------- Filters / toolbar above a list (Itqan .filters) ----------
+.toolbar,
+.filters {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: 10px;
   flex-wrap: wrap;
-  padding: var(--s-3) var(--s-4);
-  border-bottom: 1px solid var(--c-border);
+  padding: var(--s-4) var(--s-5);
+  border-bottom: 1px solid var(--border);
 
   .input,
   .select {
     width: auto;
     min-width: 160px;
   }
+
+  &__row {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  &--plain {
+    padding: 0;
+    border: 0;
+  }
 }
 
-// ---------- Key/value list ----------
+// A search field takes the free width of its row.
+:is(.filters, .toolbar) > .search-box,
+:is(.filters, .toolbar) > .mat-mdc-form-field.search {
+  flex: 2 1 260px;
+}
+
+// Filter selects sit beside the search box and grow evenly within a readable width.
+:is(.filters, .toolbar) > .mat-mdc-form-field:not(.search) {
+  flex: 1 1 160px;
+  min-width: 140px;
+  max-width: 260px;
+}
+
+// ---------- Chips and badges (Itqan) ----------
+.badge {
+  --badge-bg: var(--surface-sunken);
+  --badge-fg: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--success { --badge-bg: var(--success-soft); --badge-fg: var(--success); }
+  &--warning { --badge-bg: var(--warning-soft); --badge-fg: var(--warning); }
+  &--danger { --badge-bg: var(--danger-soft); --badge-fg: var(--danger); }
+  &--info { --badge-bg: var(--info-soft); --badge-fg: var(--info); }
+  &--primary { --badge-bg: var(--primary-soft); --badge-fg: var(--primary); }
+  &--accent { --badge-bg: var(--accent-soft); --badge-fg: var(--accent-text); }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--m-frost);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  transition: all var(--dur);
+
+  &:is(button, a) {
+    cursor: pointer;
+
+    &:hover:not(:disabled, .active, [aria-pressed='true']) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+  }
+
+  &.active,
+  &[aria-pressed='true'] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-contrast);
+  }
+}
+
+// Count pill shared by tabs, toggles and chips.
+:is(.chip, .mat-mdc-tab, .mat-button-toggle) .count {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-family: var(--font-num);
+  font-size: var(--fs-2xs);
+  line-height: 1;
+}
+
+// Codes and references: mono, LTR, sunken.
+.code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  direction: ltr;
+  unicode-bidi: isolate;
+  color: var(--text-muted);
+  background: var(--surface-sunken);
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.subtle {
+  color: var(--text-subtle);
+  font-size: var(--fs-sm);
+}
+
+.readonly-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-sunken);
+}
+
+.loading-note {
+  margin: 0;
+  padding: 18px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+// Boxes whose content is a number use the digits-centred font.
+.badge.num,
+.chip .count,
+.kpi .value,
+input[type='number'] {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+// ---------- Key/value list (Itqan dl.facts--rows: dashed rows) ----------
 .kv {
   display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: var(--s-2) var(--s-4);
-  font-size: var(--fs-md);
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: 0 var(--s-4);
+  font-size: var(--fs-sm);
+
+  dt,
+  dd {
+    padding-block: 7px;
+    border-bottom: 1px dashed var(--border);
+  }
 
   dt {
-    color: var(--c-muted);
+    color: var(--text-muted);
   }
 
   dd {
     margin: 0;
-    font-weight: 500;
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
 }
 
-// ---------- Progress bar ----------
+// Label/value facts: auto-fill grid of stacked pairs (<dl class="facts"><div><dt/><dd/></div>…).
+dl.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--facts-min, 160px)), 1fr));
+  gap: var(--s-3) var(--s-5);
+  margin: 0;
+
+  > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  dt {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+// ---------- Progress bar (Poseidon: segmented fill) ----------
 .progress {
-  height: 8px;
-  border-radius: var(--r-pill);
-  background: var(--c-emerald-50);
+  height: 14px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
   overflow: hidden;
 
   > span {
     display: block;
     height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(to right, var(--c-emerald-700), var(--c-emerald-500));
+    border-radius: 7px;
+    background: repeating-linear-gradient(90deg, var(--primary) 0 10px, transparent 10px 13px);
   }
 
-  // The fill grows from the inline-start edge, so the gradient runs the same way.
   [dir='rtl'] & > span {
-    background: linear-gradient(to left, var(--c-emerald-700), var(--c-emerald-500));
+    background: repeating-linear-gradient(270deg, var(--primary) 0 10px, transparent 10px 13px);
   }
 }
 

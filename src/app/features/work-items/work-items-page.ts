@@ -20,7 +20,7 @@ import { PRIORITY_LABELS, Priority, WorkItem } from '@domain/work-items/work-ite
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
 import { PriorityBadge, StatusBadge, TypeChip } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, UserNamesPipe } from '@shared/pipes/pipes';
-import { AvatarStack } from '@shared/ui/avatar/avatar';
+import { AssigneeNames } from '@shared/ui/assignee-names/assignee-names';
 import { CellContext, ColumnDef, loadTablePrefs } from '@shared/ui/data-table/data-table.models';
 import { DataTable } from '@shared/ui/data-table/data-table';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
@@ -55,7 +55,7 @@ function loadView(): ViewMode {
 @Component({
   selector: 'app-work-items-page',
   imports: [
-    PageHeader, DataTable, ErrorState, EmptyState, Icon, KanbanBoard, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe,
+    PageHeader, DataTable, ErrorState, EmptyState, Icon, KanbanBoard, TypeChip, StatusBadge, PriorityBadge, AssigneeNames, AppDatePipe, UserNamesPipe,
     ViewsMenu, DevIndicatorView, FiltersPopover,
     MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckbox, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],

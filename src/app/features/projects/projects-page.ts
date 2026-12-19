@@ -21,7 +21,6 @@ import { UserLookup } from '@domain/users/user.api';
 import { StatusLookup } from '@domain/workflow/workflow.api';
 import { StatusBadge } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { Badge } from '@shared/ui/badge/badge';
 import { DataTable } from '@shared/ui/data-table/data-table';
 import { CellContext, ColumnDef } from '@shared/ui/data-table/data-table.models';
@@ -63,7 +62,7 @@ function loadView(): ViewMode {
   selector: 'app-projects-page',
   imports: [
     MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltip,
-    CanDirective, DataTable, PageHeader, Icon, StatusBadge, Badge, Avatar, AppDatePipe, UserNamePipe,
+    CanDirective, DataTable, PageHeader, Icon, StatusBadge, Badge, AppDatePipe, UserNamePipe,
     ProjectProgress, EmptyState, ErrorState, Skeleton, Paginator, RouterLink,
   ],
   providers: [ProjectListStore],

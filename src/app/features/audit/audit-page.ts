@@ -15,7 +15,6 @@ import { AUDIT_ACTION_LABELS, AuditEvent, AuditVerification, SubjectType } from 
 import { ProjectLookup } from '@domain/projects/project.api';
 import { UserLookup } from '@domain/users/user.api';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { Badge } from '@shared/ui/badge/badge';
 import { DataTable } from '@shared/ui/data-table/data-table';
 import { loadTablePrefs } from '@shared/ui/data-table/data-table.models';
@@ -37,7 +36,7 @@ type Cell = TemplateRef<CellContext<AuditEvent>>;
 /** Read-only, append-only audit log with filters and (permitted) CSV export. */
 @Component({
   selector: 'app-audit-page',
-  imports: [PageHeader, DataTable, EmptyState, ErrorState, Avatar, Badge, Icon, AppDatePipe, UserNamePipe, MatButtonModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [PageHeader, DataTable, EmptyState, ErrorState, Badge, Icon, AppDatePipe, UserNamePipe, MatButtonModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [AuditListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit-page.html',

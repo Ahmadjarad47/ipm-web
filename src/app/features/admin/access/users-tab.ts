@@ -11,7 +11,6 @@ import { ToastService } from '@core/notifications/toast.service';
 import { DepartmentLookup } from '@domain/departments/department.api';
 import { RoleLookup, UsersApi } from '@domain/users/user.api';
 import { User } from '@domain/users/user.models';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { Badge } from '@shared/ui/badge/badge';
 import { CellContext, ColumnDef } from '@shared/ui/data-table/data-table.models';
 import { DataTable } from '@shared/ui/data-table/data-table';
@@ -28,7 +27,7 @@ import { UserListStore } from './user-list.store';
 
 @Component({
   selector: 'app-users-tab',
-  imports: [MatButton, MatCard, MatFormFieldModule, MatInput, MatSelectModule, DataTable, Avatar, Badge, Icon, CanDirective, EmptyState, ErrorState, Skeleton, DepartmentLoadError],
+  imports: [MatButton, MatCard, MatFormFieldModule, MatInput, MatSelectModule, DataTable, Badge, Icon, CanDirective, EmptyState, ErrorState, Skeleton, DepartmentLoadError],
   providers: [UserListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -93,7 +92,7 @@ import { UserListStore } from './user-list.store';
     </mat-card>
 
     <ng-template #nameTpl let-u>
-      <span class="row"><app-avatar [name]="u.name" [size]="30" /> <strong>{{ u.name }}</strong></span>
+      <span class="row"><strong>{{ u.name }}</strong></span>
     </ng-template>
     <ng-template #usernameTpl let-u><span class="ltr">{{ u.username }}</span></ng-template>
     <ng-template #emailTpl let-u><span class="ltr">{{ u.email }}</span></ng-template>

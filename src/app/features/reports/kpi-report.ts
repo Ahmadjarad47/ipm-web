@@ -17,7 +17,7 @@ import { StatusLookup } from '@domain/workflow/workflow.api';
 import { STATUS_CATEGORIES, STATUS_CATEGORY_LABELS, StatusCategory } from '@domain/workflow/workflow.models';
 import { StatusBadge, TypeChip } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, UserNamesPipe } from '@shared/pipes/pipes';
-import { AvatarStack } from '@shared/ui/avatar/avatar';
+import { AssigneeNames } from '@shared/ui/assignee-names/assignee-names';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { HelpTip } from '@shared/ui/help-tip/help-tip';
@@ -44,7 +44,7 @@ const HELP_DEPENDENCY = 'محجوب: عمل مفتوح يحجبه رابط من 
 /** KPI report: metrics, distribution by stable category, per-project progress, overdue items, export. */
 @Component({
   selector: 'app-kpi-report',
-  imports: [RouterLink, MatButtonModule, MatProgressBarModule, MatTableModule, KpiCard, EmptyState, ErrorState, HelpTip, Skeleton, Icon, StatusBadge, TypeChip, AvatarStack, AppDatePipe, UserNamesPipe],
+  imports: [RouterLink, MatButtonModule, MatProgressBarModule, MatTableModule, KpiCard, EmptyState, ErrorState, HelpTip, Skeleton, Icon, StatusBadge, TypeChip, AssigneeNames, AppDatePipe, UserNamesPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kpi-report.html',
   styleUrl: './kpi-report.scss',

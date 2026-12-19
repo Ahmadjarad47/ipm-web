@@ -23,14 +23,13 @@ import { formatBytes } from '@domain/attachments/attachment.models';
 import { Icon } from '@shared/ui/icon/icon';
 import { CommentAttachmentsView } from './comment-attachments-view';
 import { AppDatePipe, RelativeTimePipe, UserNamePipe } from '@shared/pipes/pipes';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 
 
 /** Comments for any subject (FR-COL-01/02/06/07). `@username` mentions notify that user. */
 @Component({
   selector: 'app-comments-panel',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, Icon, CommentAttachmentsView, Avatar, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, Icon, CommentAttachmentsView, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (comments.error()) {
@@ -41,7 +40,6 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
       <ol class="comments">
         @for (c of comments.value(); track c.id) {
           <li>
-            <app-avatar [name]="c.authorId | userName" [size]="32" />
             <div class="bubble">
               <header>
                 <strong>{{ c.authorId | userName }}</strong>
@@ -99,7 +97,7 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
               @for (u of mentionOptions(); track u.id; let i = $index) {
                 <li role="option" [attr.aria-selected]="i === mentionIndex()" [class.active]="i === mentionIndex()"
                   (mousedown)="$event.preventDefault(); pickMention(u.username, composer)">
-                  <app-avatar [name]="u.name" [size]="22" /> {{ u.name }} <span class="ltr muted">&#64;{{ u.username }}</span>
+                  {{ u.name }} <span class="ltr muted">&#64;{{ u.username }}</span>
                 </li>
               }
             </ul>

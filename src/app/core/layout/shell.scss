@@ -19,20 +19,26 @@
   }
 }
 
-// Sidebar sits on the right (inline-start in RTL), dark emerald with gold accents.
+// Sidebar (Itqan / Poseidon): floating translucent forest panel on the start side, rounded inner edge, wheat lattice.
 .sidebar {
   position: sticky;
-  top: 0;
+  top: 10px;
   display: flex;
   flex-direction: column;
   width: var(--sidebar-w);
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - 20px);
+  height: calc(100dvh - 20px);
+  margin-block: 10px;
   flex-shrink: 0;
-  background: var(--c-ink-2);
-  color: #c9d8d4;
+  background: color-mix(in srgb, var(--sidebar-bg) 94%, transparent);
+  color: var(--sidebar-text);
+  border-start-end-radius: 21px;
+  border-end-end-radius: 21px;
+  overflow: hidden;
   z-index: 50;
   isolation: isolate;
+  // Focus rings use the light brand accent on the dark panel.
+  --focus-color: var(--on-brand-accent);
 
   &::before {
     content: '';
@@ -40,7 +46,7 @@
     inset: 0;
     z-index: -1;
     background-image: var(--pattern);
-    background-size: 80px;
+    background-size: 96px;
     opacity: 0.06;
     pointer-events: none;
   }
@@ -49,9 +55,11 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-5);
-  border-bottom: 1px solid rgb(255 255 255 / 8%);
+  gap: 12px;
+  padding: 22px 22px 20px;
+  color: var(--on-brand);
+  border-bottom: 1px solid color-mix(in srgb, var(--on-brand-accent) 14%, transparent);
+  line-height: 1.35;
 
   strong {
     display: block;
@@ -59,98 +67,88 @@
   }
 
   small {
-    color: var(--c-gold-300);
+    color: var(--on-brand-accent);
     font-size: var(--fs-xs);
+    font-weight: 500;
   }
-}
-
-.logo {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-md);
-  background: var(--c-gold-500);
-  color: var(--c-on-gold);
-  box-shadow: 0 0 0 4px rgb(185 167 121 / 18%);
-  font-size: 20px;
-  font-weight: 700;
 }
 
 .nav {
   flex: 1;
   overflow-y: auto;
-  padding: var(--s-4) var(--s-3);
+  overscroll-behavior: contain;
+  padding: 14px 14px 8px;
 }
 
 .nav-title {
-  margin: var(--s-5) var(--s-3) var(--s-2);
-  font-size: var(--fs-xs);
+  margin: 14px 0 0;
+  padding: 0 12px 6px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
-  color: #fff;
-  opacity: 0.5;
+  color: var(--on-brand-subtle);
+
+  &:first-child {
+    margin-top: 0;
+  }
 }
 
 .nav-link {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--s-3);
-  min-height: 42px;
-  padding: 0 var(--s-3);
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 12px;
   margin-bottom: 2px;
   border-radius: 10px;
-  color: #c9d8d4;
+  color: var(--sidebar-text);
+  font-size: var(--fs-sm);
   font-weight: 500;
   text-decoration: none;
   transition:
-    background 0.2s var(--ease),
-    color 0.2s var(--ease);
+    background 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
 
   &:hover {
-    background: rgb(255 255 255 / 7%);
-    color: #fff;
+    background: var(--on-brand-ghost);
+    color: var(--on-brand);
     text-decoration: none;
   }
 
+  // The raised active pill is light: ink text and a primary icon.
   &.active {
-    background: rgb(185 167 121 / 16%);
-    color: #fff;
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset-inline-start: -12px;
-      top: 9px;
-      bottom: 9px;
-      width: 3px;
-      // Round the inner side only: logical so it also holds in RTL (the bar sits on the outer edge).
-      border-start-end-radius: 3px;
-      border-end-end-radius: 3px;
-      background: var(--c-gold-500);
-    }
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-xs);
 
     app-icon {
-      color: var(--c-gold-300);
+      color: var(--primary);
     }
   }
+}
+
+:host-context([data-theme='dark']) .nav-link.active {
+  background: var(--primary-soft);
+  color: var(--text);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent);
 }
 
 .me {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-4);
-  border-top: 1px solid rgb(255 255 255 / 8%);
-
-  app-avatar {
-    border-color: var(--c-emerald-800);
-  }
+  gap: 10px;
+  margin: 14px;
+  padding: 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--on-brand-accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--on-brand-accent) 16%, transparent);
 }
 
 .me-info {
   flex: 1;
   min-width: 0;
+  color: var(--on-brand);
 
   strong,
   small {
@@ -160,19 +158,24 @@
     white-space: nowrap;
   }
 
+  strong {
+    font-size: var(--fs-sm);
+  }
+
   small {
-    color: rgb(232 242 236 / 60%);
+    color: var(--on-brand-subtle);
     font-size: var(--fs-xs);
   }
 }
 
 .icon-btn {
   --mat-icon-button-icon-color: rgb(232 242 236 / 70%);
-  --mat-icon-button-state-layer-color: #fff;
   border-radius: var(--r-sm);
 
   &:hover {
     --mat-icon-button-icon-color: #fff;
+    background: var(--on-brand-ghost) !important;
+    color: #fff !important;
   }
 }
 
@@ -189,31 +192,45 @@
   z-index: 40;
 }
 
+// Topbar: a frosted wash of the page colour, so scrolled content never shows through under the icons.
 .topbar {
-  --mat-toolbar-container-background-color: color-mix(in srgb, var(--c-bg) 86%, transparent);
-  --mat-toolbar-container-text-color: var(--c-text);
+  --mat-toolbar-container-background-color: transparent;
+  --mat-toolbar-container-text-color: var(--text);
   --mat-toolbar-standard-height: var(--topbar-h);
   --mat-toolbar-mobile-height: var(--topbar-h);
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: 6px;
   height: var(--topbar-h);
-  padding: 0 var(--s-6);
-  background: color-mix(in srgb, var(--c-bg) 86%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--c-border);
+  padding: 0 28px;
+  background: color-mix(in srgb, color-mix(in srgb, var(--primary) 10%, var(--bg)) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 0;
+
+  // Frosted rounded-square icon buttons.
+  .mat-mdc-icon-button {
+    --mat-icon-button-state-layer-size: 38px;
+    width: 38px;
+    height: 38px;
+    padding: 9px;
+    border-radius: 12px;
+    background: var(--m-frost);
+    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow-xs);
+  }
 }
 
 .menu-btn {
   display: none;
 }
 
+// Full width, like Itqan.
 .content {
   flex: 1;
   padding: 28px;
-  max-width: 1560px;
   width: 100%;
-  margin-inline: auto;
+  min-width: 0;
   outline: none;
 }
 
@@ -228,33 +245,32 @@
     position: absolute;
     top: 2px;
     inset-inline-end: 2px;
-    min-width: 20px;
-    height: 20px;
+    min-width: 18px;
+    height: 18px;
     padding: 0 5px;
     line-height: 1;
-    border-radius: var(--r-pill);
-    background: var(--c-danger-solid);
-    box-shadow: 0 0 0 2px var(--c-bg);
-    color: #fff;
-    font-size: var(--fs-xs);
+    border-radius: 9px;
+    background: var(--danger);
+    box-shadow: 0 0 0 2px var(--bg);
+    color: var(--primary-contrast);
+    font-family: var(--font-num);
+    font-size: var(--fs-2xs);
     font-weight: 700;
     display: grid;
     place-items: center;
   }
 }
 
-// Rendered inside a Material menu panel (`.notif-menu`, see _material.scss).
+// Rendered inside a Material menu panel (`.notif-menu`, see _material.scss): Itqan dropdown with .notice rows.
 .notif-panel {
-  width: min(400px, calc(100vw - 32px));
+  width: min(380px, calc(100vw - 32px));
 
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--s-3);
-    padding: var(--s-3) var(--s-4);
-    background: var(--c-emerald-50);
-    border-bottom: 1px solid var(--c-border);
+    padding: 16px 18px 6px;
   }
 
   .head-title {
@@ -263,29 +279,33 @@
     gap: var(--s-2);
 
     strong {
-      font-size: var(--fs-md, 1rem);
-      color: var(--c-emerald-900);
+      font-size: var(--fs-sm);
+      color: var(--text);
     }
   }
 
   .head-count {
-    padding: 2px 10px;
-    border-radius: var(--r-pill);
-    background: var(--c-gold-100);
-    border: 1px solid color-mix(in srgb, var(--c-gold-500) 55%, transparent);
-    color: var(--c-gold-600);
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: var(--primary-soft);
+    color: var(--primary);
     font-size: var(--fs-xs);
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .mark-all {
-    --mat-button-text-label-text-color: var(--c-emerald-700);
     font-weight: 600;
   }
 
   ul {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     margin: 0;
-    padding: 0;
+    padding: 6px 8px 10px;
     list-style: none;
     max-height: 420px;
     overflow-y: auto;
@@ -295,39 +315,39 @@
     position: relative;
     display: flex;
     align-items: flex-start;
-    gap: var(--s-3);
+    gap: 12px;
     width: 100%;
-    padding: var(--s-3) var(--s-4);
+    padding: 10px 12px;
     border: 0;
-    border-bottom: 1px solid var(--c-border);
+    border-radius: 12px;
     background: none;
     text-align: start;
     cursor: pointer;
-    transition: background-color 0.15s var(--ease);
+    transition:
+      background 0.25s,
+      padding 0.25s;
 
     &:hover {
-      background: var(--c-emerald-50);
+      background: var(--m-frost);
+      box-shadow: 0 0 0 1px var(--m-ring);
     }
 
     // The panel clips outer rings (overflow), so the ring is drawn inside the row.
     &:focus-visible {
-      outline: 2px solid var(--c-emerald-600);
+      outline: 2px solid var(--focus-color);
       outline-offset: -2px;
       box-shadow: none;
     }
 
     &.unread {
-      background: color-mix(in srgb, var(--c-gold-100) 70%, var(--c-surface));
-      // Accent on the start side (right in RTL); the padding gives back the 3px so text does not shift.
-      border-inline-start: 3px solid var(--c-gold-500);
-      padding-inline-start: calc(var(--s-4) - 3px);
+      background: color-mix(in srgb, var(--accent-soft) 70%, transparent);
 
       &:hover {
-        background: var(--c-gold-100);
+        background: var(--accent-soft);
       }
 
       .txt strong {
-        color: var(--c-text);
+        color: var(--text);
       }
     }
 
@@ -335,32 +355,30 @@
       flex: none;
       display: grid;
       place-items: center;
-      inline-size: 34px;
-      block-size: 34px;
+      inline-size: 32px;
+      block-size: 32px;
       border-radius: 10px;
-      border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent);
-      background: color-mix(in srgb, var(--tone) 16%, var(--c-surface));
-      color: color-mix(in srgb, var(--tone) 78%, var(--c-text));
+      background: color-mix(in srgb, var(--tone) 14%, transparent);
+      color: var(--tone);
 
       &.tone-success {
-        --tone: var(--c-success);
+        --tone: var(--success);
       }
 
       &.tone-info {
-        --tone: var(--c-info);
+        --tone: var(--info);
       }
 
       &.tone-gold {
-        --tone: var(--c-gold-500);
-        color: var(--c-gold-600);
+        --tone: var(--accent-strong);
       }
 
       &.tone-warning {
-        --tone: var(--c-warning);
+        --tone: var(--warning);
       }
 
       &.tone-neutral {
-        --tone: var(--c-neutral);
+        --tone: var(--text-muted);
       }
     }
 
@@ -378,8 +396,8 @@
       }
 
       .body {
-        font-size: var(--fs-sm);
-        color: var(--c-text-2);
+        font-size: var(--fs-xs);
+        color: var(--text-muted);
         display: -webkit-box;
         -webkit-line-clamp: 2;
         line-clamp: 2;
@@ -390,18 +408,17 @@
 
       small {
         font-size: var(--fs-xs);
-        color: var(--c-muted);
+        color: var(--text-subtle);
       }
     }
 
     .pip {
       flex: none;
-      inline-size: 9px;
-      block-size: 9px;
+      inline-size: 8px;
+      block-size: 8px;
       margin-block-start: 6px;
       border-radius: 50%;
-      background: var(--c-gold-500);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-gold-500) 25%, transparent);
+      background: var(--primary);
     }
   }
 
@@ -466,12 +483,14 @@
   align-items: center;
   gap: var(--s-2);
   width: min(420px, 100%);
-  height: 40px;
+  height: 38px;
   padding: 0 var(--s-3);
-  border: 1px solid var(--c-border-strong);
-  border-radius: var(--r-pill);
-  background: var(--c-surface);
-  color: var(--c-muted);
+  border: 0;
+  border-radius: 12px;
+  background: var(--m-frost);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-xs);
+  color: var(--text-subtle);
   font-size: var(--fs-sm);
   cursor: pointer;
   text-align: start;
@@ -493,7 +512,7 @@
   }
 
   &:hover {
-    border-color: var(--c-emerald-600);
+    border-color: color-mix(in srgb, var(--primary) 35%, transparent);
   }
 
   @media (max-width: 640px) {
@@ -512,24 +531,29 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  min-height: 44px;
-  padding: 4px 4px 4px var(--s-3);
-  padding-inline: 4px var(--s-3);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-pill);
-  background: var(--c-surface);
+  min-height: 38px;
+  margin-inline-start: 6px;
+  padding: 3px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--m-frost);
+  backdrop-filter: blur(10px);
   box-shadow: var(--shadow-xs);
   cursor: pointer;
   text-align: start;
-  transition: border-color 0.2s var(--ease);
+  transition: background-color var(--dur-fast);
 
   &:hover {
-    border-color: var(--c-border-strong);
+    background: color-mix(in srgb, var(--primary) 8%, var(--surface));
   }
 
   // Keeps the resting shadow; `box-shadow` above would otherwise replace the global focus ring.
   &:focus-visible {
     box-shadow: var(--shadow-xs), var(--focus-ring);
+  }
+
+  .who-icon {
+    display: none;
   }
 
   .who {
@@ -548,7 +572,13 @@
   }
 
   @media (max-width: 720px) {
+    justify-content: center;
+    min-width: 38px;
     padding-inline: 4px;
+
+    .who-icon {
+      display: inline-flex;
+    }
 
     .who {
       display: none;
@@ -592,7 +622,7 @@
 .notif-panel footer {
   padding: var(--s-2) var(--s-4);
   border-top: 1px solid var(--c-border);
-  background: var(--c-emerald-50);
+  background: transparent;
   text-align: center;
 
   a {
@@ -600,11 +630,11 @@
     align-items: center;
     gap: 4px;
     min-height: 36px;
-    color: var(--c-emerald-700);
+    color: var(--primary);
     font-weight: 600;
 
     &:hover {
-      color: var(--c-emerald-900);
+      color: var(--primary-hover);
     }
   }
 }
@@ -612,7 +642,6 @@
 // Same width and gutters as `.content`, so the trail lines up with the page below it.
 .route-crumbs {
   width: 100%;
-  max-width: 1560px;
   margin-inline: auto;
   padding: var(--s-2) 28px 0;
   font-size: var(--fs-sm);
@@ -638,7 +667,7 @@
     color: var(--c-muted);
 
     &:hover {
-      color: var(--c-emerald-700);
+      color: var(--primary);
     }
   }
 

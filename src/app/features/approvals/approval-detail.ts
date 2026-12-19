@@ -29,7 +29,6 @@ import { WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { PRIORITY_LABELS, Priority } from '@domain/work-items/work-item.models';
 import { ApprovalStatusBadge } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { Badge } from '@shared/ui/badge/badge';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
@@ -79,7 +78,7 @@ const STATE_LABELS: Record<StageState, string> = { done: 'تم', active: 'الح
 /** Approval request detail: stage stepper, frozen snapshot, proposed changes, decision panel (FR-APR-03..13). */
 @Component({
   selector: 'app-approval-detail',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatExpansionModule, MatFormFieldModule, MatInputModule, MatTableModule, PageHeader, ApprovalStatusBadge, EmptyState, ErrorState, Skeleton, Badge, Avatar, Icon, AppDatePipe, UserNamePipe],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatExpansionModule, MatFormFieldModule, MatInputModule, MatTableModule, PageHeader, ApprovalStatusBadge, EmptyState, ErrorState, Skeleton, Badge, Icon, AppDatePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './approval-detail.html',
   styleUrl: './approval-detail.scss',

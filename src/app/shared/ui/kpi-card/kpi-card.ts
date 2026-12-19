@@ -16,7 +16,7 @@ import { Icon } from '../icon/icon';
       @if (loading()) {
         <span class="value value--loading" role="status" aria-busy="true"><span class="sr-only">جارٍ التحميل</span><span class="sk" aria-hidden="true"></span></span>
       } @else {
-        <strong class="value">{{ shown() }}</strong>
+        <strong class="value" [attr.title]="shown()">{{ shown() }}</strong>
       }
       @if (hint()) {
         <span class="hint">{{ hint() }}</span>
@@ -24,27 +24,43 @@ import { Icon } from '../icon/icon';
     </a>
   `,
   styles: `
-    .kpi { position: relative; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-5); overflow: hidden; color: inherit; text-decoration: none; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
-    .kpi::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 3px; background: var(--tone, var(--c-emerald-700)); }
-    .kpi:not(.disabled):hover { transform: translateY(-2px); box-shadow: var(--shadow-md); text-decoration: none; }
+    /* Itqan stat card (Poseidon): frosted tile, tone icon, 30px figure, segmented tone bar along the bottom. */
+    :host { display: block; min-width: 0; }
+    .kpi {
+      --tone: var(--primary); --tone-soft: var(--primary-soft);
+      position: relative; display: flex; flex-direction: column; height: 100%; min-width: 0; container-type: inline-size;
+      padding: 20px 22px 34px; overflow: hidden; color: inherit; text-decoration: none;
+      transition: transform var(--dur) var(--ease), box-shadow var(--dur);
+    }
+    .kpi::after {
+      content: ''; position: absolute; inset: auto 22px 16px 22px; height: 8px; border-radius: 2px; opacity: 0.55;
+      background: repeating-linear-gradient(90deg, var(--tone) 0 12px, transparent 12px 16px);
+    }
+    @media (hover: hover) { .kpi:not(.disabled):hover { transform: translateY(-2px); box-shadow: var(--shadow-md); text-decoration: none; } }
+    .kpi:not(.disabled):active { transform: none; }
     .kpi.disabled { pointer-events: none; }
-    .top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
-    .ico { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; }
-    .kpi--emerald { --tone: var(--c-emerald-700); }
-    .kpi--gold { --tone: var(--c-gold-500); }
-    .kpi--danger { --tone: var(--c-danger-solid); }
-    .kpi--info { --tone: var(--c-info); }
-    .kpi--emerald .ico { background: var(--c-emerald-100); color: var(--c-emerald-700); }
-    .kpi--gold .ico { background: var(--c-gold-100); color: var(--c-gold-600); }
-    .kpi--danger .ico { background: var(--c-danger-bg); color: var(--c-danger); }
-    .kpi--info .ico { background: var(--c-info-bg); color: var(--c-info); }
-    .label { font-size: var(--fs-sm); color: var(--c-muted); }
-    .value { font-size: var(--fs-display); line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--c-text); }
-    .value--loading { display: block; line-height: 1.2; }
-    .sk { display: block; width: 4ch; height: 1em; margin-block: 0.1em; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--c-border) 0%, var(--c-surface-2) 50%, var(--c-border) 100%); background-size: 200% 100%; animation: kpi-shimmer 1.2s infinite; }
-    @keyframes kpi-shimmer { to { background-position: -200% 0; } }
-    @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
-    .hint { font-size: var(--fs-xs); color: var(--c-muted); }
+    .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .ico { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; color: var(--tone); background: var(--tone-soft); }
+    .kpi--gold { --tone: var(--accent-strong); --tone-soft: var(--accent-soft); }
+    .kpi--danger { --tone: var(--danger); --tone-soft: var(--danger-soft); }
+    .kpi--info { --tone: var(--info); --tone-soft: var(--info-soft); }
+    .label {
+      flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+      overflow: hidden; overflow-wrap: anywhere; font-size: var(--fs-sm); line-height: 1.4; font-weight: 500; color: var(--text-muted);
+    }
+    .value {
+      min-width: 0; margin-top: 6px; font-family: var(--font-num); font-variant-numeric: tabular-nums;
+      font-size: clamp(16px, 11cqi, 30px); font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text);
+    }
+    .value--loading { display: block; }
+    .sk { display: block; width: 4ch; height: 1em; margin-block: 0.15em; border-radius: var(--r-sm); background: var(--surface-sunken); position: relative; overflow: hidden; }
+    .sk::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 70%, transparent), transparent); animation: kpi-shimmer 1.3s ease-in-out infinite; }
+    @keyframes kpi-shimmer { to { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
+    .hint {
+      margin-top: 2px; font-size: var(--fs-xs); color: var(--text-subtle);
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+    }
   `,
 })
 export class KpiCard {

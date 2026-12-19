@@ -1,0 +1,1095 @@
+// Itqan (مسار) look for the Angular Material controls.
+// The app keeps Material for behaviour; this file re-skins it to match the Itqan design system: fields with the label
+// above the box, one shape for fields / buttons / dropdowns, frosted 21px cards (Poseidon material), underline tabs,
+// segmented toggles and glass tables. Loaded last. Material injects its component styles after the global sheet, so
+// rules here sit under `:root:root` to win on specificity, and token mixins sit on `:root` (beats the `html` theme).
+@use '@angular/material' as mat;
+
+// ---------- Tokens ----------
+:root {
+  @include mat.form-field-overrides(
+    (
+      // The 1px border is drawn on the wrapper (below), so the box stays at --control-h.
+      container-height: calc(var(--control-h) - 2px),
+      container-vertical-padding: calc((var(--control-h) - 2px - 24px) / 2),
+      container-text-size: var(--fs-md),
+      outlined-outline-color: transparent,
+      outlined-hover-outline-color: transparent,
+      outlined-focus-outline-color: transparent,
+      outlined-error-outline-color: transparent,
+      outlined-error-hover-outline-color: transparent,
+      outlined-error-focus-outline-color: transparent,
+      outlined-disabled-outline-color: transparent,
+      outlined-label-text-color: var(--text-muted),
+      outlined-hover-label-text-color: var(--text-muted),
+      outlined-focus-label-text-color: var(--text-muted),
+      outlined-error-label-text-color: var(--text-muted),
+      outlined-error-focus-label-text-color: var(--text-muted),
+      outlined-error-hover-label-text-color: var(--text-muted),
+      outlined-disabled-label-text-color: var(--text-subtle),
+      outlined-input-text-color: var(--text),
+      outlined-input-text-placeholder-color: var(--text-subtle),
+      outlined-caret-color: var(--primary),
+      outlined-label-text-size: var(--fs-sm),
+      outlined-label-text-weight: 600,
+      subscript-text-size: var(--fs-xs),
+      error-text-color: var(--danger),
+      leading-icon-color: var(--text-subtle),
+      trailing-icon-color: var(--text-subtle),
+      enabled-select-arrow-color: var(--text-subtle),
+      focus-select-arrow-color: var(--primary),
+    )
+  );
+
+  @include mat.select-overrides(
+    (
+      panel-background-color: var(--surface),
+      enabled-trigger-text-color: var(--text),
+      placeholder-text-color: var(--text-subtle),
+      trigger-text-size: var(--fs-md),
+      container-elevation-shadow: var(--menu-shadow),
+    )
+  );
+
+  @include mat.option-overrides(
+    (
+      label-text-size: var(--fs-md),
+      label-text-color: var(--text),
+      hover-state-layer-color: var(--menu-hover),
+      focus-state-layer-color: var(--menu-hover),
+      selected-state-layer-color: var(--menu-active),
+      selected-state-label-text-color: var(--menu-active-text),
+    )
+  );
+
+  @include mat.autocomplete-overrides(
+    (
+      background-color: var(--surface),
+      container-elevation-shadow: var(--menu-shadow),
+    )
+  );
+
+  @include mat.menu-overrides(
+    (
+      container-color: var(--surface),
+      container-shape: var(--menu-radius),
+      container-elevation-shadow: var(--menu-shadow),
+      item-label-text-size: var(--fs-sm),
+      item-label-text-color: var(--text),
+      item-icon-color: var(--text-muted),
+      item-hover-state-layer-color: var(--menu-hover),
+      item-focus-state-layer-color: var(--menu-hover),
+      item-icon-size: 18px,
+      item-spacing: var(--menu-gap),
+      item-leading-spacing: var(--menu-item-px),
+      item-trailing-spacing: var(--menu-item-px),
+      item-with-icon-leading-spacing: var(--menu-item-px),
+      item-with-icon-trailing-spacing: var(--menu-item-px),
+    )
+  );
+
+  // Buttons: filled = .btn--primary, outlined = .btn, text = .btn--ghost. Same height and radius as the fields.
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--primary),
+      filled-label-text-color: var(--primary-contrast),
+      filled-container-shape: var(--control-radius),
+      filled-horizontal-padding: 16px,
+      filled-label-text-weight: 600,
+      outlined-container-shape: var(--control-radius),
+      outlined-outline-color: var(--border-strong),
+      outlined-label-text-color: var(--text),
+      outlined-horizontal-padding: 16px,
+      outlined-label-text-weight: 600,
+      text-container-shape: var(--control-radius),
+      text-label-text-color: var(--text),
+      text-horizontal-padding: 12px,
+      text-label-text-weight: 600,
+      protected-container-shape: var(--control-radius),
+      protected-label-text-weight: 600,
+      tonal-container-shape: var(--control-radius),
+      tonal-container-color: var(--primary-soft),
+      tonal-label-text-color: var(--menu-active-text),
+      tonal-label-text-weight: 600,
+      filled-hover-state-layer-opacity: 0,
+      outlined-hover-state-layer-opacity: 0,
+      text-hover-state-layer-opacity: 0,
+      protected-hover-state-layer-opacity: 0,
+      tonal-hover-state-layer-opacity: 0,
+      filled-pressed-state-layer-opacity: 0,
+      outlined-pressed-state-layer-opacity: 0,
+      text-pressed-state-layer-opacity: 0,
+      filled-focus-state-layer-opacity: 0,
+      outlined-focus-state-layer-opacity: 0,
+      text-focus-state-layer-opacity: 0,
+    )
+  );
+
+  @include mat.icon-button-overrides(
+    (
+      icon-color: var(--text),
+      hover-state-layer-opacity: 0,
+      focus-state-layer-opacity: 0,
+      pressed-state-layer-opacity: 0,
+      container-shape: var(--control-radius),
+    )
+  );
+
+  @include mat.card-overrides(
+    (
+      outlined-container-shape: var(--r-lg),
+      outlined-outline-color: transparent,
+      outlined-container-color: var(--m-frost),
+      elevated-container-shape: var(--r-lg),
+      elevated-container-color: var(--m-frost),
+      elevated-container-elevation: var(--shadow-xs),
+      outlined-container-elevation: var(--shadow-xs),
+      title-text-size: var(--fs-lg),
+      title-text-weight: 700,
+      subtitle-text-size: var(--fs-sm),
+      subtitle-text-color: var(--text-muted),
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--r-lg),
+      container-color: color-mix(in srgb, var(--surface) 86%, transparent),
+      container-elevation-shadow: var(--shadow-lg),
+      subhead-color: var(--text),
+      supporting-text-color: var(--text),
+      supporting-text-size: var(--fs-md),
+    )
+  );
+
+  // Section tabs: muted labels, the selected one in primary with a 3px underline in its own colour.
+  @include mat.tabs-overrides(
+    (
+      active-indicator-color: var(--primary),
+      active-focus-indicator-color: var(--primary),
+      active-hover-indicator-color: var(--primary),
+      active-indicator-height: 3px,
+      active-indicator-shape: 3px 3px 0 0,
+      active-label-text-color: var(--primary),
+      active-focus-label-text-color: var(--primary),
+      active-hover-label-text-color: var(--primary),
+      inactive-label-text-color: var(--text-muted),
+      inactive-hover-label-text-color: var(--text),
+      inactive-focus-label-text-color: var(--text),
+      divider-color: var(--border),
+      divider-height: 1px,
+      label-text-size: var(--fs-md),
+      label-text-weight: 600,
+      container-height: 42px,
+      active-ripple-color: transparent,
+      inactive-ripple-color: transparent,
+    )
+  );
+
+  // Segmented control (view / mode / period choices).
+  @include mat.button-toggle-overrides(
+    (
+      shape: 10px,
+      height: 28px,
+      label-text-size: var(--fs-sm),
+      label-text-weight: 600,
+      text-color: var(--text-muted),
+      background-color: transparent,
+      selected-state-background-color: var(--surface),
+      selected-state-text-color: var(--primary),
+      divider-color: transparent,
+      state-layer-color: transparent,
+      hover-state-layer-opacity: 0,
+      focus-state-layer-opacity: 0,
+    )
+  );
+
+  @include mat.chips-overrides(
+    (
+      container-shape-radius: 8px,
+      container-height: 32px,
+      outline-color: var(--border-strong),
+      outline-width: 1px,
+      label-text-size: var(--fs-sm),
+      label-text-weight: 600,
+      label-text-color: var(--text-muted),
+      elevated-container-color: var(--m-frost),
+      elevated-selected-container-color: var(--primary),
+      selected-label-text-color: var(--primary-contrast),
+      selected-trailing-icon-color: var(--primary-contrast),
+      with-icon-selected-icon-color: var(--primary-contrast),
+      hover-state-layer-opacity: 0,
+      focus-state-layer-opacity: 0,
+    )
+  );
+
+  @include mat.checkbox-overrides(
+    (
+      selected-icon-color: var(--primary),
+      selected-hover-icon-color: var(--primary),
+      selected-focus-icon-color: var(--primary),
+      selected-pressed-icon-color: var(--primary),
+      selected-checkmark-color: var(--primary-contrast),
+      unselected-icon-color: var(--border-strong),
+      unselected-hover-icon-color: var(--text-subtle),
+      unselected-focus-icon-color: var(--primary),
+      label-text-size: var(--fs-md),
+      label-text-color: var(--text),
+    )
+  );
+
+  @include mat.radio-overrides(
+    (
+      selected-icon-color: var(--primary),
+      selected-hover-icon-color: var(--primary),
+      selected-focus-icon-color: var(--primary),
+      selected-pressed-icon-color: var(--primary),
+      unselected-icon-color: var(--border-strong),
+      unselected-hover-icon-color: var(--text-subtle),
+      label-text-size: var(--fs-md),
+    )
+  );
+
+  @include mat.slide-toggle-overrides(
+    (
+      selected-track-color: var(--primary),
+      selected-hover-track-color: var(--primary-hover),
+      selected-focus-track-color: var(--primary),
+      selected-pressed-track-color: var(--primary),
+      selected-handle-color: var(--primary-contrast),
+      selected-hover-handle-color: var(--primary-contrast),
+      selected-focus-handle-color: var(--primary-contrast),
+      selected-pressed-handle-color: var(--primary-contrast),
+      unselected-track-color: var(--surface-sunken),
+      unselected-hover-track-color: var(--surface-sunken),
+      unselected-focus-track-color: var(--surface-sunken),
+      unselected-pressed-track-color: var(--surface-sunken),
+      unselected-handle-color: var(--text-subtle),
+      unselected-hover-handle-color: var(--text-muted),
+      unselected-focus-handle-color: var(--text-muted),
+      label-text-size: var(--fs-md),
+    )
+  );
+
+  @include mat.paginator-overrides(
+    (
+      container-text-size: var(--fs-sm),
+      container-text-color: var(--text-muted),
+      container-background-color: transparent,
+      enabled-icon-color: var(--text),
+      disabled-icon-color: var(--text-subtle),
+      select-trigger-text-size: var(--fs-sm),
+    )
+  );
+
+  @include mat.table-overrides(
+    (
+      background-color: transparent,
+      header-headline-color: var(--primary),
+      header-headline-size: var(--fs-xs),
+      header-headline-weight: 600,
+      header-container-height: 40px,
+      row-item-label-text-color: var(--text),
+      row-item-label-text-size: var(--fs-sm),
+      row-item-container-height: 48px,
+      row-item-outline-color: transparent,
+    )
+  );
+
+  @include mat.snack-bar-overrides(
+    (
+      container-shape: var(--r-lg),
+    )
+  );
+
+  @include mat.datepicker-overrides(
+    (
+      calendar-container-shape: var(--menu-radius),
+      calendar-container-background-color: var(--surface),
+      calendar-container-elevation-shadow: var(--menu-shadow),
+      calendar-date-selected-state-background-color: var(--primary),
+      calendar-date-selected-state-text-color: var(--primary-contrast),
+      calendar-date-today-outline-color: var(--accent),
+      calendar-date-hover-state-background-color: var(--menu-hover),
+      calendar-date-focus-state-background-color: var(--menu-hover),
+    )
+  );
+}
+
+:root:root {
+  // ---------- Fields: the label above an outlined 40px box ----------
+  // Same anatomy as Itqan's .field: label (13px, 600, muted) · 6px · box (radius 10, border-strong, white) · hint/error.
+  .mat-mdc-form-field.mat-form-field-appearance-outline {
+    --field-label-space: 26px;
+
+    // The box itself: border, background and states live on the wrapper, the Material outline pieces are transparent.
+    .mat-mdc-text-field-wrapper {
+      overflow: visible;
+      padding-inline: 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--field-radius);
+      background-color: var(--surface);
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 5%, transparent);
+      transition:
+        border-color var(--dur-fast),
+        box-shadow var(--dur-fast),
+        background-color var(--dur-fast);
+    }
+
+    &:hover:not(.mat-focused, .mat-form-field-disabled) .mat-mdc-text-field-wrapper {
+      border-color: color-mix(in srgb, var(--primary) 35%, var(--border-strong));
+    }
+
+    &.mat-focused .mat-mdc-text-field-wrapper {
+      border-color: var(--focus-color);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    &.mat-form-field-invalid .mat-mdc-text-field-wrapper {
+      border-color: var(--danger);
+    }
+
+    &.mat-form-field-invalid.mat-focused .mat-mdc-text-field-wrapper {
+      box-shadow: 0 0 0 3px var(--danger-soft);
+    }
+
+    &.mat-form-field-disabled .mat-mdc-text-field-wrapper {
+      background-color: var(--surface-sunken);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .mat-mdc-notch-piece {
+      border-width: 0 !important;
+    }
+
+    // The label sits above the box (floatLabel 'always'), aligned with its outer edge, never inside the border.
+    &:has(.mat-mdc-floating-label) {
+      padding-top: var(--field-label-space);
+    }
+
+    // Material clips the notch (to cut the border behind a floating label); the label is outside the box here.
+    .mdc-notched-outline,
+    .mdc-notched-outline__notch {
+      position: static;
+      max-width: none !important;
+      width: auto !important;
+      clip-path: none !important;
+    }
+
+    .mdc-floating-label,
+    .mdc-floating-label.mdc-floating-label--float-above {
+      position: absolute;
+      top: auto;
+      bottom: calc(100% + 7px);
+      inset-inline-start: -1px;
+      inset-inline-end: auto;
+      max-width: calc(100% + 2px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transform: none;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      line-height: 1.5;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    // Prefix / suffix icons sit flush with the 12px padding.
+    .mat-mdc-form-field-icon-prefix,
+    .mat-mdc-form-field-icon-suffix {
+      padding: 0;
+      color: var(--text-subtle);
+    }
+
+    .mat-mdc-form-field-icon-prefix {
+      padding-inline-end: 8px;
+    }
+
+    .mat-mdc-form-field-icon-suffix {
+      padding-inline-start: 8px;
+    }
+
+    .mat-mdc-form-field-icon-suffix .mat-mdc-icon-button {
+      --mat-icon-button-state-layer-size: 32px;
+      width: 32px;
+      height: 32px;
+      padding: 4px;
+    }
+  }
+
+  // Required star in red after the label, like .field__req.
+  .mat-mdc-form-field .mdc-floating-label--required:not(.mdc-floating-label--hide-required-marker)::after,
+  .mat-mdc-form-field-required-marker {
+    color: var(--danger);
+    margin-inline-start: 2px;
+  }
+
+  // Hint and error under the box (12px, no side padding).
+  .mat-mdc-form-field-subscript-wrapper {
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+  }
+
+  .mat-mdc-form-field-bottom-align::before {
+    display: none;
+  }
+
+  .mat-mdc-form-field-hint-wrapper,
+  .mat-mdc-form-field-error-wrapper {
+    position: static;
+    padding: 6px 0 0;
+  }
+
+  .mat-mdc-form-field-hint {
+    color: var(--text-subtle);
+  }
+
+  .mat-mdc-form-field-error {
+    color: var(--danger);
+  }
+
+  .mat-mdc-input-element::placeholder {
+    color: var(--text-subtle);
+  }
+
+  // Textareas start at 96px and grow.
+  textarea.mat-mdc-input-element {
+    min-height: 72px;
+    resize: vertical;
+  }
+
+  // ---------- Select trigger: Itqan chevron, turns and goes primary while open ----------
+  .mat-mdc-select-arrow-wrapper {
+    height: 16px;
+  }
+
+  .mat-mdc-select-arrow {
+    width: 16px;
+    height: 16px;
+    color: inherit;
+
+    svg {
+      display: none;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-color: var(--text-subtle);
+      -webkit-mask: var(--chevron-down) center / 16px no-repeat;
+      mask: var(--chevron-down) center / 16px no-repeat;
+      transition:
+        transform var(--dur) var(--ease),
+        background-color var(--dur-fast);
+    }
+  }
+
+  .mat-mdc-select[aria-expanded='true'] .mat-mdc-select-arrow::before {
+    transform: rotate(180deg);
+    background-color: var(--primary);
+  }
+
+  .mat-mdc-select-value {
+    min-width: 0;
+  }
+
+  // ---------- Dropdown panels: select, autocomplete, menu, datepicker ----------
+  div.mat-mdc-select-panel,
+  div.mat-mdc-autocomplete-panel {
+    padding: var(--menu-pad);
+    border: 1px solid var(--border);
+    border-radius: var(--menu-radius);
+    background: var(--surface);
+    box-shadow: var(--menu-shadow);
+    max-height: min(340px, 60vh);
+    animation: menu-in var(--dur-fast) ease-out both;
+  }
+
+  .mat-mdc-select-panel-above div.mat-mdc-select-panel,
+  div.mat-mdc-autocomplete-panel.mat-mdc-autocomplete-panel-above {
+    border-radius: var(--menu-radius);
+  }
+
+  .cdk-overlay-pane:has(> .mat-mdc-select-panel),
+  .cdk-overlay-pane:has(.mat-mdc-autocomplete-panel) {
+    margin-block: 6px;
+  }
+
+  .mat-mdc-option {
+    min-height: 36px;
+    padding: 8px 12px;
+    border-radius: var(--menu-item-radius);
+    gap: 10px;
+
+    .mdc-list-item__primary-text {
+      font-size: var(--fs-md);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &.mdc-list-item--selected:not(.mdc-list-item--disabled) .mdc-list-item__primary-text {
+      font-weight: 600;
+      color: var(--menu-active-text);
+    }
+
+    &.mdc-list-item--selected:not(.mdc-list-item--disabled):hover {
+      background-color: color-mix(in srgb, var(--primary) 20%, var(--surface));
+    }
+
+    &.mdc-list-item--disabled {
+      opacity: 1;
+
+      .mdc-list-item__primary-text {
+        color: var(--text-subtle);
+      }
+    }
+  }
+
+  // The check of the chosen option, at the end of its row (Itqan option::checkmark).
+  .mat-mdc-option .mat-pseudo-checkbox-minimal {
+    order: 1;
+    width: 14px;
+    height: 14px;
+    margin-inline-start: auto;
+    border: 0;
+    background: none;
+
+    &.mat-pseudo-checkbox-checked {
+      background-color: currentColor;
+      -webkit-mask: var(--check-icon) center / 14px no-repeat;
+      mask: var(--check-icon) center / 14px no-repeat;
+
+      &::after {
+        display: none;
+      }
+    }
+  }
+
+  .mat-mdc-option .mat-pseudo-checkbox-full {
+    border-radius: 4px;
+  }
+
+  .mat-mdc-optgroup-label {
+    min-height: 30px;
+    padding: 8px 12px 4px;
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  // Menus
+  div.mat-mdc-menu-panel {
+    border: 1px solid var(--border);
+    border-radius: var(--menu-radius);
+    box-shadow: var(--menu-shadow);
+    min-width: 200px;
+  }
+
+  .mat-mdc-menu-content {
+    padding: var(--menu-pad);
+  }
+
+  .mat-mdc-menu-item {
+    min-height: var(--menu-item-h);
+    padding-block: 6px;
+    border-radius: var(--menu-item-radius);
+
+    app-icon {
+      flex: none;
+      color: var(--text-muted);
+      margin-inline: 1px;
+    }
+
+    &:hover app-icon,
+    &.cdk-keyboard-focused app-icon {
+      color: inherit;
+    }
+
+    &.danger,
+    &.danger app-icon,
+    &.mat-danger,
+    &.mat-danger app-icon {
+      color: var(--danger);
+    }
+
+    &.danger:hover,
+    &.mat-danger:hover {
+      background: var(--danger-soft);
+    }
+  }
+
+  .mat-mdc-menu-item .mat-mdc-menu-item-text {
+    font-size: var(--fs-sm);
+  }
+
+  .mat-mdc-menu-panel .mat-divider {
+    margin-block: 4px;
+    border-top-color: var(--border);
+  }
+
+  // Datepicker toggle: Itqan's 16px calendar stroke, quiet until hovered.
+  .mat-datepicker-toggle .mat-mdc-icon-button {
+    --mat-icon-button-state-layer-size: 32px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    background: none;
+    color: var(--text-subtle);
+
+    &:hover {
+      background: none;
+      color: var(--primary);
+    }
+
+    .mat-datepicker-toggle-default-icon {
+      display: none;
+    }
+
+    &::before {
+      content: '';
+      width: 16px;
+      height: 16px;
+      background-color: currentColor;
+      -webkit-mask: var(--calendar-icon) center / 16px no-repeat;
+      mask: var(--calendar-icon) center / 16px no-repeat;
+    }
+  }
+
+  .mat-datepicker-toggle-active .mat-mdc-icon-button {
+    color: var(--primary);
+  }
+
+  // Datepicker popup
+  .mat-datepicker-content {
+    border: 1px solid var(--border);
+    border-radius: var(--menu-radius);
+    box-shadow: var(--menu-shadow);
+  }
+
+  // ---------- Buttons ----------
+  .mat-mdc-button-base {
+    letter-spacing: 0;
+    transition:
+      background-color var(--dur),
+      border-color var(--dur),
+      color var(--dur),
+      box-shadow var(--dur),
+      transform 0.12s;
+
+    &:active:not(:disabled, [aria-disabled='true']) {
+      transform: translateY(1px);
+    }
+
+    .mdc-button__label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    // Poseidon sheen: a light band sweeps across on hover (on the state-layer span, which already fills the button).
+    .mat-mdc-button-persistent-ripple {
+      overflow: hidden;
+      border-radius: inherit;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(110deg, transparent 32%, rgb(255 255 255 / 40%) 50%, transparent 68%);
+        transform: translateX(-130%);
+        transition: transform 0.7s ease;
+      }
+    }
+
+    &:hover:not(:disabled, [aria-disabled='true'], [aria-busy='true']) .mat-mdc-button-persistent-ripple::after {
+      transform: translateX(130%);
+    }
+  }
+
+  .mat-mdc-icon-button .mat-mdc-button-persistent-ripple::after {
+    display: none;
+  }
+
+  // filled = Itqan .btn--primary
+  .mat-mdc-unelevated-button:not(:disabled, .mat-gold, .mat-danger) {
+    box-shadow: 0 6px 14px -8px var(--primary);
+
+    &:hover {
+      background-color: var(--primary-hover);
+    }
+  }
+
+  // outlined = Itqan .btn (white box, border-strong; primary border and text on hover)
+  .mat-mdc-outlined-button:not(:disabled) {
+    background-color: var(--surface);
+
+    &:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+  }
+
+  // Secondary action on a dark brand panel (hero): translucent, light text (Itqan .hero__ghost).
+  :is(.hero, .on-dark) .mat-mdc-outlined-button:not(:disabled) {
+    background-color: var(--on-brand-ghost);
+    border-color: var(--on-brand-line);
+    color: var(--on-brand);
+
+    &:hover {
+      border-color: var(--on-brand-accent);
+      color: var(--on-brand);
+    }
+  }
+
+  // text = Itqan .btn--ghost
+  .mat-mdc-button:not(:disabled):hover {
+    background-color: var(--surface-sunken);
+    color: var(--primary);
+  }
+
+  // icon buttons = Itqan .btn--ghost.btn--icon: a 40px rounded square, sunken on hover
+  .mat-mdc-icon-button {
+    border-radius: var(--control-radius);
+
+    .mat-mdc-button-persistent-ripple,
+    .mat-mdc-button-ripple {
+      border-radius: var(--control-radius);
+    }
+
+    &:not(:disabled):hover {
+      background-color: var(--surface-sunken);
+      color: var(--primary);
+    }
+  }
+
+  // Danger variants: outlined red, filled red (confirm), text red.
+  .mat-mdc-button-base.mat-danger {
+    &.mat-mdc-outlined-button:not(:disabled) {
+      border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+      color: var(--danger);
+
+      &:hover {
+        background-color: var(--danger-soft);
+        border-color: var(--danger);
+      }
+    }
+
+    &.mat-mdc-unelevated-button:not(:disabled) {
+      background-color: var(--danger);
+      color: var(--danger-contrast);
+      box-shadow: 0 6px 14px -8px var(--danger);
+
+      &:hover {
+        background-color: color-mix(in srgb, var(--danger) 88%, var(--text));
+      }
+    }
+
+    &.mat-mdc-button:not(:disabled) {
+      color: var(--danger);
+
+      &:hover {
+        background-color: var(--danger-soft);
+      }
+    }
+  }
+
+  // Accent (wheat) = Itqan .btn--accent
+  .mat-mdc-button-base.mat-gold.mat-mdc-unelevated-button:not(:disabled) {
+    background-color: var(--accent);
+    color: #002623;
+
+    &:hover {
+      background-color: var(--accent-strong);
+    }
+  }
+
+  .mat-mdc-button-base:disabled,
+  .mat-mdc-button-base[aria-disabled='true'] {
+    opacity: 0.5;
+  }
+
+  .mat-mdc-unelevated-button:disabled {
+    background-color: var(--primary);
+    color: var(--primary-contrast);
+  }
+
+  .mat-mdc-outlined-button:disabled {
+    background-color: var(--surface);
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  .mat-mdc-button:disabled {
+    color: var(--text);
+  }
+
+  // ---------- Cards: frosted glass, 21px, no border ----------
+  .mat-mdc-card {
+    border: 0;
+    backdrop-filter: blur(12px);
+    min-width: 0;
+  }
+
+  .mat-mdc-card-header {
+    padding: 20px 22px 0;
+  }
+
+  .mat-mdc-card-content {
+    padding: 0 22px;
+
+    &:first-child {
+      padding-top: 20px;
+    }
+
+    &:last-child {
+      padding-bottom: 22px;
+    }
+  }
+
+  .mat-mdc-card-header + .mat-mdc-card-content {
+    padding-top: 16px;
+  }
+
+  .mat-mdc-card-actions {
+    padding: 12px 22px 20px;
+    gap: 8px;
+  }
+
+  // ---------- Dialogs: frosted panel, 21px, blur-in ----------
+  .mat-mdc-dialog-surface {
+    border: 1px solid rgb(255 255 255 / 45%);
+    backdrop-filter: blur(18px);
+    animation: psd-blur-in 0.4s ease-out both;
+  }
+
+  // ---------- Tabs ----------
+  .mat-mdc-tab,
+  .mat-mdc-tab-link {
+    flex-grow: 0 !important;
+    min-width: 0;
+    padding: 0 14px;
+    border-start-start-radius: 8px;
+    border-start-end-radius: 8px;
+    letter-spacing: 0;
+    transition:
+      color var(--dur-fast),
+      background-color var(--dur-fast);
+
+    &:hover:not(.mdc-tab--active, .mat-mdc-tab-disabled) {
+      background: var(--menu-hover);
+    }
+
+    .mdc-tab__text-label {
+      gap: 8px;
+    }
+
+    .mdc-tab-indicator__content--underline {
+      margin-inline: 10px;
+      width: calc(100% - 20px);
+    }
+  }
+
+  .mat-mdc-tab-header {
+    margin-bottom: var(--s-4);
+  }
+
+  // ---------- Segmented control (mat-button-toggle-group) ----------
+  .mat-button-toggle-group-appearance-standard,
+  .mat-button-toggle-standalone.mat-button-toggle-appearance-standard {
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-sunken);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .mat-button-toggle-appearance-standard {
+    border: 0 !important;
+    border-radius: 7px;
+    background: transparent;
+    transition:
+      background-color var(--dur),
+      color var(--dur),
+      box-shadow var(--dur);
+
+    &:hover:not(.mat-button-toggle-checked, .mat-button-toggle-disabled) {
+      color: var(--text);
+    }
+
+    &.mat-button-toggle-checked {
+      box-shadow: var(--shadow-xs);
+    }
+
+    .mat-button-toggle-label-content {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 12px;
+      line-height: 28px;
+    }
+
+    .mat-button-toggle-checkbox-wrapper {
+      display: none;
+    }
+
+    .mat-button-toggle-checkbox-wrapper + .mat-button-toggle-label-content {
+      padding-inline-start: 12px;
+    }
+  }
+
+  // ---------- Chips ----------
+  .mat-mdc-standard-chip {
+    font-weight: 600;
+    transition: all var(--dur);
+
+    &.mat-mdc-chip-selected,
+    &.mat-mdc-chip-highlighted {
+      --mat-chip-outline-color: var(--primary);
+    }
+  }
+
+  // ---------- Checkbox / radio: the Itqan 18px box ----------
+  .mat-mdc-checkbox .mdc-checkbox__background {
+    border-radius: 5px;
+    border-width: 1.5px;
+  }
+
+  // ---------- Tables: glass, tinted rounded header strip, fading row rules ----------
+  .mat-mdc-table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .mat-mdc-header-cell {
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    border: 0;
+    padding: 9px 12px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  .mat-mdc-header-row .mat-mdc-header-cell:first-child {
+    border-start-start-radius: 12px;
+    border-end-start-radius: 12px;
+  }
+
+  .mat-mdc-header-row .mat-mdc-header-cell:last-child {
+    border-start-end-radius: 12px;
+    border-end-end-radius: 12px;
+  }
+
+  .mat-mdc-cell,
+  .mat-mdc-footer-cell {
+    border-bottom: 0;
+    padding: 10px 12px;
+    background-image: linear-gradient(90deg, transparent, var(--border) 20%, var(--border) 80%, transparent);
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+    background-position: bottom;
+  }
+
+  .mat-mdc-row:last-child .mat-mdc-cell {
+    background-image: none;
+  }
+
+  .mat-mdc-row:hover .mat-mdc-cell {
+    background-color: var(--m-frost);
+  }
+
+  .mat-mdc-row:hover .mat-mdc-cell:first-child {
+    border-start-start-radius: 12px;
+    border-end-start-radius: 12px;
+  }
+
+  .mat-mdc-row:hover .mat-mdc-cell:last-child {
+    border-start-end-radius: 12px;
+    border-end-end-radius: 12px;
+  }
+
+  // ---------- Paginator ----------
+  .mat-mdc-paginator {
+    background: transparent;
+  }
+
+  .mat-mdc-paginator-range-label {
+    font-family: var(--font-num);
+  }
+
+  // ---------- Toasts (MatSnackBar): frosted card with a tone bar ----------
+  .mat-mdc-snack-bar-container .mdc-snackbar__surface {
+    border-radius: var(--r-lg);
+    border-inline-start: 4px solid var(--accent);
+  }
+
+  .app-toast--error .mdc-snackbar__surface {
+    border-inline-start-color: var(--c-danger-bg);
+  }
+
+  // ---------- Tooltip ----------
+  .mat-mdc-tooltip .mdc-tooltip__surface {
+    border-radius: var(--field-radius-sm);
+    font-size: var(--fs-xs);
+  }
+}
+
+// Dark theme
+@mixin itqan-dark {
+  .mat-mdc-dialog-surface {
+    border-color: color-mix(in srgb, var(--text) 10%, transparent);
+  }
+
+  .mat-button-toggle-appearance-standard.mat-button-toggle-checked {
+    background: var(--primary-soft);
+    color: var(--text);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent);
+  }
+}
+
+:root:root[data-theme='dark'] {
+  @include itqan-dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:root:not([data-theme='light']) {
+    @include itqan-dark;
+  }
+}
+
+// Smaller (32px) controls inside compact rows keep their own height.
+:root:root .mat-mdc-form-field.dense,
+:root:root .mat-mdc-form-field.compact {
+  @include mat.form-field-overrides(
+    (
+      container-height: calc(var(--control-h-sm) - 2px),
+      container-vertical-padding: calc((var(--control-h-sm) - 2px - 20px) / 2),
+      container-text-size: var(--fs-sm),
+    )
+  );
+
+  .mat-mdc-text-field-wrapper {
+    border-radius: var(--field-radius-sm);
+    padding-inline: 10px;
+  }
+}
+
+// Touch screens: the menu rows grow with --menu-item-h, the toggles with the touch minimum.
+@media (pointer: coarse) {
+  :root:root .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
+    line-height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root .mat-mdc-button-base .mat-mdc-button-persistent-ripple::after {
+    display: none;
+  }
+}

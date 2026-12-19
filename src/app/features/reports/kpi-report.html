@@ -218,7 +218,7 @@
           <th mat-header-cell *matHeaderCellDef scope="col">المكلّفون</th>
           <td mat-cell *matCellDef="let r">
             @if (r.item.assigneeIds.length) {
-              <app-avatar-stack [names]="r.item.assigneeIds | userNames" />
+              <app-assignee-names [names]="r.item.assigneeIds | userNames" />
             } @else {
               <span class="muted">—</span>
             }

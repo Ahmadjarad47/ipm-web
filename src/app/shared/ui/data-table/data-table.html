@@ -76,6 +76,7 @@
     <tr mat-header-row *matHeaderRowDef="displayedColumns(); sticky: true"></tr>
     <tr mat-row *matRowDef="let row; let i = index; columns: displayedColumns()"
       [attr.aria-rowindex]="rowOffset() + i + 2"
+      [style.--row-i]="i"
       [class.clickable]="clickable() && !skeleton()"
       [class.skeleton-row]="skeleton()"
       [attr.tabindex]="clickable() && !skeleton() ? 0 : null"

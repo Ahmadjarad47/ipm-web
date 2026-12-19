@@ -43,24 +43,29 @@
   // Semantic
   --c-info: #33658a;
   --c-info-bg: #e3edf5;
-  --c-success: #2a7050;
+  --c-success: #2f7a5c;
   --c-success-bg: #e2f1ea;
-  --c-warning: #8f6212;
+  --c-warning: #8a5d10;
   --c-warning-bg: #f8eed8;
   --c-danger: #9b2c3a;
   --c-danger-bg: #f4e3e5;
   --c-neutral: #666c7a;
   --c-neutral-bg: #eef0ef;
 
-  // Shape & depth
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 18px;
+  // Shape & depth (Itqan / Poseidon material: 21px cards, ring-edged soft shadows)
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 21px;
   --r-xl: 24px;
   --r-pill: 999px;
-  --shadow-sm: 0 1px 3px rgb(0 38 35 / 7%), 0 1px 2px rgb(0 38 35 / 4%);
-  --shadow-md: 0 6px 18px -6px rgb(0 38 35 / 14%), 0 2px 6px rgb(0 38 35 / 5%);
-  --shadow-lg: 0 24px 48px -16px rgb(0 38 35 / 28%);
+  --m-ring: color-mix(in srgb, var(--c-text) 7%, transparent);
+  --shadow-xs:
+    0 10px 10px -8px color-mix(in srgb, var(--c-text) 6%, transparent),
+    0 2px 2px -1.5px color-mix(in srgb, var(--c-text) 6%, transparent),
+    0 0 0 1px var(--m-ring);
+  --shadow-sm: var(--shadow-xs);
+  --shadow-md: 0 16px 28px -12px color-mix(in srgb, var(--c-text) 16%, transparent), 0 0 0 1px var(--m-ring);
+  --shadow-lg: 0 28px 56px -16px color-mix(in srgb, var(--c-text) 32%, transparent);
 
   // Spacing scale
   --s-1: 4px;
@@ -72,30 +77,109 @@
   --s-8: 32px;
 
   // Type
-  --font: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, 'Noto Naskh Arabic', sans-serif;
+  --font: 'ITF Qomra Arabic', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, 'Noto Naskh Arabic', sans-serif;
+  // Digits-first boxes (badges, counters, numeric cells): same font, line box centred on the digits.
+  --font-num: 'ITF Qomra Numeric', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --fs-2xs: 11px;
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-md: 14px;
-  --fs-lg: 16px;
-  --fs-xl: 20px;
-  --fs-2xl: 26px;
-  --fs-h1: 23px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 28px;
+  --fs-h1: 22px;
+  --fs-h2: 18px;
+  --fs-h3: 15px;
   --fs-display: 28px;
+  --lh-heading: 1.35;
 
   --sidebar-w: 272px;
-  --topbar-h: 68px;
-  --shadow-xs: 0 1px 2px rgb(0 38 35 / 6%);
+  --topbar-h: 60px;
   // Colour for SVG `drop-shadow()` filters (which cannot take a box-shadow token)
   --c-shadow-soft: rgb(0 38 35 / 10%);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  // Geometric lattice used at low opacity on the sidebar and hero (Raad UI)
-  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='white' stroke-width='1.2'%3E%3Cpath d='M40 4 L52 28 L76 40 L52 52 L40 76 L28 52 L4 40 L28 28 Z'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3Ccircle cx='40' cy='40' r='6'/%3E%3Cpath d='M0 0 L12 12 M80 0 L68 12 M0 80 L12 68 M80 80 L68 68'/%3E%3C/svg%3E");
-  --focus-ring: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--c-emerald-600);
+  --dur-fast: 0.15s;
+  --dur: 0.18s;
+  --dur-slow: 0.3s;
+  // Geometric lattice (wheat strokes) used at low opacity on the sidebar and hero
+  --pattern: url('/pattern.svg');
+  --focus-ring: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--focus-color);
   // Focus ring for the always-dark surfaces (sidebar, hero)
   --focus-ring-on-dark: 0 0 0 2px var(--c-gold-300);
 
+  // ---------- Itqan semantic tokens ----------
+  // The same names as the Itqan (مسار) design system, so its component rules can be copied as they are.
+  --bg: var(--c-bg);
+  --surface: var(--c-surface);
+  --surface-2: var(--c-surface-2);
+  --surface-sunken: #efede4;
+  --border: var(--c-border);
+  --border-strong: var(--c-border-strong);
+  --text: var(--c-text);
+  --text-muted: var(--c-muted);
+  --text-subtle: #656a66;
+  --primary: #054239;
+  --primary-hover: #033530;
+  --primary-soft: #e1edea;
+  --primary-contrast: #ffffff;
+  --accent: #b9a779;
+  --accent-strong: #988561;
+  --accent-soft: #edebe0;
+  --accent-text: #6e5e3d;
+  --success: var(--c-success);
+  --success-soft: var(--c-success-bg);
+  --warning: var(--c-warning);
+  --warning-soft: var(--c-warning-bg);
+  --danger: var(--c-danger);
+  --danger-soft: var(--c-danger-bg);
+  --danger-contrast: #ffffff;
+  --info: var(--c-info);
+  --info-soft: var(--c-info-bg);
+  --focus-color: var(--primary);
+  --brand-surface: #054239;
+  --sidebar-bg: #002623;
+  --sidebar-text: #c9d8d4;
+  --on-brand: #ffffff;
+  --on-brand-muted: rgb(237 235 224 / 85%);
+  --on-brand-subtle: rgb(237 235 224 / 60%);
+  --on-brand-accent: #b9a779;
+  --on-brand-ghost: rgb(255 255 255 / 8%);
+  --on-brand-line: rgb(255 255 255 / 16%);
+  --scrim: rgb(0 20 18 / 50%);
+
+  // Poseidon material: frosted surfaces
+  --m-frost: color-mix(in srgb, var(--surface) 64%, transparent);
+
+  // Fields and menus: one shape for inputs, selects, the select list and every dropdown.
+  --field-radius: 10px;
+  --field-radius-sm: 8px;
+  --control-radius: var(--field-radius);
+  --control-radius-sm: var(--field-radius-sm);
+  --menu-radius: 12px;
+  --menu-item-radius: 8px;
+  --menu-pad: 6px;
+  --menu-shadow:
+    0 12px 32px -12px color-mix(in srgb, var(--text) 28%, transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--text) 10%, transparent);
+  --menu-hover: color-mix(in srgb, var(--text) 7%, transparent);
+  --menu-active-text: color-mix(in srgb, var(--primary) 75%, var(--text));
+  --menu-active: var(--primary-soft);
+  --menu-icon-slot: 20px;
+  --menu-gap: 10px;
+  --menu-item-h: 36px;
+  --menu-item-px: 12px;
+  --chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --calendar-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+  --check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+
   color-scheme: light;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --menu-item-h: 44px;
+  }
 }
 
 // ---------- Dark theme ----------
@@ -121,8 +205,8 @@
   --c-primary-hover: #1a5c4f;
   --c-danger-solid: #a8323f;
   // --c-primary is too dark to read on dark surfaces; foreground uses of primary get the light green.
-  --c-primary-fg: #52bb92;
-  --c-on-primary-fg: #061412;
+  --c-primary-fg: #5a9b8f;
+  --c-on-primary-fg: #04211e;
 
   --c-bg: #0b1514;
   --c-surface: #111e1c;
@@ -144,10 +228,31 @@
   --c-neutral: #a3aeaa;
   --c-neutral-bg: #262f2b;
 
-  --shadow-sm: 0 1px 3px rgb(0 0 0 / 40%);
-  --shadow-md: 0 6px 18px -6px rgb(0 0 0 / 50%);
+  --shadow-md: 0 16px 28px -12px rgb(0 0 0 / 50%), 0 0 0 1px var(--m-ring);
   --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 60%);
   --c-shadow-soft: rgb(0 0 0 / 45%);
+
+  // Itqan semantic tokens (dark)
+  --surface-sunken: #0e1a18;
+  --text-subtle: #8a9893;
+  --primary: #5a9b8f;
+  --primary-hover: #6fb0a4;
+  --primary-soft: rgb(90 155 143 / 16%);
+  --primary-contrast: #04211e;
+  --accent: #c9b98c;
+  --accent-strong: #d8ccab;
+  --accent-soft: rgb(185 167 121 / 14%);
+  --accent-text: #d8ccab;
+  --success-soft: rgb(92 179 142 / 14%);
+  --warning-soft: rgb(217 162 74 / 14%);
+  --danger: #e07a86;
+  --danger-soft: rgb(224 122 134 / 14%);
+  --danger-contrast: #260f14;
+  --info-soft: rgb(121 169 207 / 14%);
+  --focus-color: var(--accent);
+  --sidebar-bg: #061412;
+  --menu-shadow: 0 12px 32px -12px rgb(0 0 0 / 60%), 0 2px 6px -2px rgb(0 0 0 / 40%);
+  --menu-hover: color-mix(in srgb, var(--text) 9%, transparent);
 
   color-scheme: dark;
 }

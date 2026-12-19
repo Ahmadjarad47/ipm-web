@@ -94,7 +94,7 @@
     <div class="row">
       <app-priority-badge [priority]="item.priority" />
       <span class="spacer"></span>
-      <app-avatar-stack [names]="item.assigneeIds | userNames" [size]="22" [max]="3" />
+      <app-assignee-names [names]="item.assigneeIds | userNames" [max]="3" />
     </div>
     @for (f of cardFields(item); track f.label) {
       <span class="cfield"><span class="muted">{{ f.label }}:</span> {{ f.text }}</span>
