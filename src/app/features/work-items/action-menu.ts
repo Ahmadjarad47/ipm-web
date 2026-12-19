@@ -10,8 +10,8 @@ export interface MenuEntry {
   readonly disabled?: boolean;
 }
 
-/** How the trigger looks: an icon button, an outlined button, or a filled one. */
-export type MenuTrigger = 'icon' | 'stroked' | 'flat';
+/** How the trigger looks: an icon button, an outlined button, a filled one, or a bare button around the projected content. */
+export type MenuTrigger = 'icon' | 'stroked' | 'flat' | 'plain';
 
 /**
  * Button + Material menu. The trigger content is projected. Esc, outside click, arrow keys and focus return
@@ -35,6 +35,11 @@ export type MenuTrigger = 'icon' | 'stroked' | 'flat';
           <ng-container *ngTemplateOutlet="content" />
         </button>
       }
+      @case ('plain') {
+        <button type="button" class="plain" [matMenuTriggerFor]="menu" [attr.aria-label]="label()" [disabled]="disabled()">
+          <ng-container *ngTemplateOutlet="content" />
+        </button>
+      }
       @default {
         <button type="button" mat-stroked-button [matMenuTriggerFor]="menu" [attr.aria-label]="label()" [disabled]="disabled()">
           <ng-container *ngTemplateOutlet="content" />
@@ -54,6 +59,9 @@ export type MenuTrigger = 'icon' | 'stroked' | 'flat';
   `,
   styles: `
     :host { display: inline-block; }
+    .plain { display: inline-flex; padding: 0; border: 0; background: none; color: inherit; font: inherit; border-radius: var(--r-pill); cursor: pointer; }
+    .plain:disabled { cursor: default; opacity: .6; }
+    .plain:focus-visible { outline: none; box-shadow: var(--focus-ring); }
     .hint { margin-inline-start: var(--s-3); font-size: var(--fs-xs); color: var(--c-muted); }
   `,
 })

@@ -23,6 +23,51 @@
 }
 .apr { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--fs-sm); li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); } }
 .status-error { margin-block-end: var(--s-4); }
+
+// Current status: one pill tinted with the admin-configured colour (--st), opening the transitions menu.
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  block-size: 36px;
+  padding-inline: 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid color-mix(in srgb, var(--st) 45%, transparent);
+  background: color-mix(in srgb, var(--st) 14%, var(--c-surface));
+  color: color-mix(in srgb, var(--st) 70%, var(--c-text));
+  font-size: var(--fs-sm);
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease;
+
+  &__dot {
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--st);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--st) 25%, transparent);
+  }
+  &__label { color: var(--c-muted); font-weight: 500; }
+  &__name { font-weight: 700; }
+  &__chev {
+    margin-inline-start: 2px;
+    padding-inline-start: var(--s-2);
+    border-inline-start: 1px solid color-mix(in srgb, var(--st) 35%, transparent);
+    opacity: .8;
+  }
+
+  &.is-menu:hover {
+    background: color-mix(in srgb, var(--st) 22%, var(--c-surface));
+    border-color: color-mix(in srgb, var(--st) 65%, transparent);
+  }
+}
+
+// While a fact is edited in place, its editor takes the whole card width (the value column is too narrow).
+.kv dt.kv-wide { grid-column: 1 / -1; border-bottom: 0; padding-block-end: 0; }
+.kv dd.kv-wide { grid-column: 1 / -1; }
+.kv-wide .assignees, .kv-wide .assignees mat-form-field, .kv-wide app-assignee-picker { inline-size: 100%; }
+.kv-wide .assignees { align-items: stretch; }
+.kv-wide .inline-actions { justify-content: flex-end; }
 .assignees mat-form-field { max-inline-size: 100%; }
 .inline-btn { display: inline-flex; align-items: center; gap: var(--s-2); padding: 2px var(--s-1); border: 1px dashed transparent; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; cursor: pointer; }
 .inline-btn:hover, .inline-btn:focus-visible { border-color: var(--c-border); background: var(--c-surface-2); }
