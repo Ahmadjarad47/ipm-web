@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -24,7 +25,7 @@ export interface StatusFormData {
   readonly scope: StatusScope;
 }
 
-const STATUS_CONTROLS: readonly string[] = ['key', 'name', 'color', 'category', 'scope'];
+const STATUS_CONTROLS: readonly string[] = ['key', 'name', 'color', 'category', 'scope', 'progressPercent'];
 
 export const SCOPE_LABELS: Record<StatusScope, string> = { project: 'حالات المشاريع', 'work-item': 'حالات الأعمال' };
 
@@ -82,6 +83,14 @@ export const SCOPE_LABELS: Record<StatusScope, string> = { project: 'حالات 
           <mat-label>الترتيب</mat-label>
           <input id="s-order" matInput type="number" min="0" formControlName="order" />
         </mat-form-field>
+        @if (isWorkItemScope()) {
+          <mat-form-field>
+            <mat-label>نسبة الإنجاز في هذه الحالة %</mat-label>
+            <input id="s-progress" matInput class="ltr" type="number" min="0" max="100" step="5" formControlName="progressPercent" [errorStateMatcher]="m.progressPercent" />
+            <mat-hint>تُستخدم عندما تُحتسب نسبة إنجاز العمل حسب الحالة (إعدادات النظام). فارغة = بدون نسبة.</mat-hint>
+            <mat-error>{{ srv()['progressPercent'] || 'النسبة بين 0 و 100.' }}</mat-error>
+          </mat-form-field>
+        }
         @for (d of rest(); track d[0]) {
           <p class="error-text span-2" role="alert">{{ d[1] }}</p>
         }
@@ -128,13 +137,19 @@ export class StatusFormDialog {
     category: this.fb.control<StatusCategory>(this.editing?.category ?? 'active'),
     scope: this.fb.control<StatusScope>({ value: this.editing?.scope ?? this.data.scope, disabled: !!this.editing }),
     order: this.fb.control(this.editing?.order ?? this.lookup.items().length + 1),
+    progressPercent: new FormControl<number | null>(this.editing?.progressPercent ?? null, [Validators.min(0), Validators.max(100)]),
   });
+
+  /** Only work-item statuses carry a progress percent. */
+  private readonly scope = toSignal(this.form.controls.scope.valueChanges, { initialValue: this.form.controls.scope.value });
+  protected readonly isWorkItemScope = computed(() => this.scope() === 'work-item');
 
   protected readonly m = {
     key: { isErrorState: () => !!this.keyError() },
     name: { isErrorState: () => !!this.nameError() },
     category: { isErrorState: () => !!this.srv()['category'] },
     scope: { isErrorState: () => !!this.srv()['scope'] },
+    progressPercent: { isErrorState: () => !!this.srv()['progressPercent'] || (this.form.controls.progressPercent.invalid && this.form.controls.progressPercent.touched) },
   } satisfies Record<string, ErrorStateMatcher>;
 
   protected keyError(): string | null {
@@ -165,6 +180,7 @@ export class StatusFormDialog {
       color: v.color,
       category: v.category,
       order: v.order,
+      ...(v.scope === 'work-item' ? { progressPercent: v.progressPercent === null || (v.progressPercent as unknown) === '' ? null : Math.round(Number(v.progressPercent)) } : {}),
     };
     const create: CreateDto<Status> = { ...common, key: v.key, scope: v.scope, active: true };
     const request$ = this.editing

@@ -52,6 +52,7 @@ interface StatusGroup {
                     <th scope="col">المفتاح</th>
                     <th scope="col">فئة الحالة <app-help-tip [text]="categoryHelp" /></th>
                     <th scope="col" class="num">الترتيب</th>
+                    @if (g.scope === 'work-item') { <th scope="col" class="num">نسبة الإنجاز</th> }
                     <th scope="col" class="num">نشطة</th>
                     <th scope="col"><span class="sr-only">إجراءات</span></th>
                   </tr>
@@ -63,6 +64,7 @@ interface StatusGroup {
                       <td><span class="ltr">{{ s.key }}</span></td>
                       <td><app-badge tone="neutral">{{ categoryLabels[s.category] }}</app-badge></td>
                       <td class="num">{{ s.order }}</td>
+                      @if (g.scope === 'work-item') { <td class="num">{{ s.progressPercent === null || s.progressPercent === undefined ? '—' : s.progressPercent + '%' }}</td> }
                       <td class="num"><app-active-toggle [checked]="s.active" [label]="'تفعيل ' + s.name" (toggled)="setActive(s, $event)" /></td>
                       <td class="actions">
                         <button type="button" mat-button (click)="open(s, s.scope)" [attr.aria-label]="'تعديل ' + s.name"><app-icon name="edit" [size]="15" /> تعديل</button>

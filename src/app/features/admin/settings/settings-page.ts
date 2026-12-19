@@ -19,7 +19,7 @@ import { HELP } from '@shared/help/help-texts';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { HelpTip } from '@shared/ui/help-tip/help-tip';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
-import { DEFAULT_SETTINGS, SettingsUpdate } from '@domain/settings/settings.models';
+import { DEFAULT_SETTINGS, PROGRESS_MODE_LABELS, ProgressMode, SettingsUpdate } from '@domain/settings/settings.models';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { ADMIN_HELP } from '../shared/admin-help';
@@ -142,6 +142,14 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
               }
               @if (serverErrors()['progressIncludedTypeIds']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
             </fieldset>
+            <mat-form-field class="narrow">
+              <mat-label>نسبة إنجاز العمل</mat-label>
+              <mat-select id="s-progress-mode" formControlName="progressMode">
+                @for (m of progressModes; track m) { <mat-option [value]="m">{{ progressModeLabels[m] }}</mat-option> }
+              </mat-select>
+              <mat-hint>{{ form.controls.progressMode.value === 'status' ? 'تأخذ كل حالة عمل نسبتها من شاشة «الحالات وسير العمل»، ولا تُعدَّل يدويًا.' : 'يكتب المكلّف نسبة الإنجاز (0–100) لكل عمل.' }}</mat-hint>
+              <mat-error>{{ serverErrors()['progressMode'] }}</mat-error>
+            </mat-form-field>
             <div class="example" role="note" aria-label="مثال حي على معادلة التقدم">
               <strong>{{ example().scope }} <app-help-tip [text]="progressRuleHelp" /></strong>
               <span>{{ example().formula }}</span>
@@ -189,6 +197,8 @@ export class SettingsPage implements HasUnsavedChanges {
   private readonly typeLookup = inject(WorkItemTypeLookup);
 
   protected readonly timeZoneHint = ADMIN_HELP.timeZone;
+  protected readonly progressModes: readonly ProgressMode[] = ['manual', 'status'];
+  protected readonly progressModeLabels = PROGRESS_MODE_LABELS;
   protected readonly progressHelp = ADMIN_HELP.progressTypes;
   protected readonly progressRuleHelp = HELP.progressRule;
   protected readonly types = computed(() => [...this.typeLookup.items()].sort((a, b) => a.order - b.order));
@@ -211,6 +221,7 @@ export class SettingsPage implements HasUnsavedChanges {
     allowSelfApproval: this.fb.control(DEFAULT_SETTINGS.allowSelfApproval),
     projectsPrivateByDefault: this.fb.control(DEFAULT_SETTINGS.projectsPrivateByDefault),
     timeZone: this.fb.control(DEFAULT_SETTINGS.timeZone),
+    progressMode: this.fb.control<ProgressMode>(DEFAULT_SETTINGS.progressMode),
   });
 
   protected readonly extensions = signal<readonly string[]>(DEFAULT_SETTINGS.attachmentExtensions);
@@ -290,6 +301,7 @@ export class SettingsPage implements HasUnsavedChanges {
       allowSelfApproval: s.allowSelfApproval,
       projectsPrivateByDefault: s.projectsPrivateByDefault,
       timeZone: s.timeZone,
+      progressMode: s.progressMode ?? DEFAULT_SETTINGS.progressMode,
     });
     this.extensions.set(s.attachmentExtensions);
     this.includedTypeIds.set(s.progressIncludedTypeIds ?? []);
