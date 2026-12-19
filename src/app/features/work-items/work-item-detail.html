@@ -23,12 +23,20 @@
 
   <div class="row actions" role="group" aria-label="إجراءات الحالة">
     @if (transitions().length) {
-      <app-action-menu [label]="'تغيير الحالة: ' + statusName()" trigger="flat" [entries]="statusMenu()" [disabled]="busy()" (picked)="pickTransition($event)">
-        <app-status-badge [statusId]="it.statusId" />
-        <app-icon name="chevronDown" [size]="14" />
+      <app-action-menu [label]="'تغيير الحالة: ' + statusName()" trigger="plain" [entries]="statusMenu()" [disabled]="busy()" (picked)="pickTransition($event)">
+        <span class="status-pill is-menu" [style.--st]="statusColor()">
+          <span class="status-pill__dot"></span>
+          <span class="status-pill__label">الحالة</span>
+          <span class="status-pill__name">{{ statusName() || '—' }}</span>
+          <app-icon class="status-pill__chev" name="chevronDown" [size]="14" />
+        </span>
       </app-action-menu>
     } @else {
-      <app-status-badge [statusId]="it.statusId" />
+      <span class="status-pill" [style.--st]="statusColor()">
+        <span class="status-pill__dot"></span>
+        <span class="status-pill__label">الحالة</span>
+        <span class="status-pill__name">{{ statusName() || '—' }}</span>
+      </span>
     }
     @if (canClose()) {
       <button type="button" mat-stroked-button [disabled]="busy()" (click)="close()">
@@ -102,8 +110,8 @@
             <dt>المشروع</dt>
             <dd><a [routerLink]="['/projects', it.projectId]">{{ project()?.name ?? '—' }}</a></dd>
 
-            <dt>الأولوية</dt>
-            <dd>
+            <dt [class.kv-wide]="editing() === 'priority'">الأولوية</dt>
+            <dd [class.kv-wide]="editing() === 'priority'">
               @if (editing() === 'priority') {
                 <div class="assignees" (keydown)="onInlineKey($event, 'priority')">
                   <mat-form-field subscriptSizing="dynamic">
@@ -130,8 +138,8 @@
               }
             </dd>
 
-            <dt>المكلّفون</dt>
-            <dd>
+            <dt [class.kv-wide]="editing() === 'assignees'">المكلّفون</dt>
+            <dd [class.kv-wide]="editing() === 'assignees'">
               @if (editing() === 'assignees') {
                 <div class="assignees" (keydown)="onInlineKey($event, 'assignees')">
                   <app-assignee-picker
@@ -170,8 +178,8 @@
             <dt>تاريخ البدء</dt>
             <dd>{{ it.startDate | appDate }}</dd>
 
-            <dt>الاستحقاق</dt>
-            <dd>
+            <dt [class.kv-wide]="editing() === 'dueDate'">الاستحقاق</dt>
+            <dd [class.kv-wide]="editing() === 'dueDate'">
               @if (editing() === 'dueDate') {
                 <div class="assignees" (keydown)="onInlineKey($event, 'dueDate')">
                   <mat-form-field subscriptSizing="dynamic">

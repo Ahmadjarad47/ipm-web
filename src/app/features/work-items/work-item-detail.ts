@@ -25,7 +25,7 @@ import { Transition } from '@domain/workflow/workflow.models';
 import { ActivityLog } from '@shared/domain-ui/activity-log';
 import { AttachmentsPanel } from '@shared/domain-ui/attachments-panel';
 import { CommentsPanel } from '@shared/domain-ui/comments-panel';
-import { ApprovalStatusBadge, PriorityBadge, StatusBadge, TypeChip } from '@shared/domain-ui/domain-ui';
+import { ApprovalStatusBadge, PriorityBadge, TypeChip } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, UserNamePipe, UserNamesPipe } from '@shared/pipes/pipes';
 import { AssigneeNames } from '@shared/ui/assignee-names/assignee-names';
 import { Badge } from '@shared/ui/badge/badge';
@@ -71,7 +71,7 @@ interface ApprovalRow {
 @Component({
   selector: 'app-work-item-detail',
   imports: [
-    RouterLink, PageHeader, EmptyState, ErrorState, Skeleton, Icon, Tabs, TypeChip, StatusBadge, PriorityBadge, AssigneeNames, AppDatePipe, UserNamePipe,
+    RouterLink, PageHeader, EmptyState, ErrorState, Skeleton, Icon, Tabs, TypeChip, PriorityBadge, AssigneeNames, AppDatePipe, UserNamePipe,
     UserNamesPipe, CommentsPanel, ActivityLog, AttachmentsPanel, HierarchyPanel, RelationsPanel, StatusHistory, ItemGraphTab, DevPanel, ApprovalStatusBadge,
     ActionMenu, AssigneePicker, AssignmentHistory, Badge,
     MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule,
@@ -135,6 +135,7 @@ export class WorkItemDetail {
   protected readonly project = computed(() => this.projects.get(this.item()?.projectId));
   protected readonly type = computed(() => this.types.get(this.item()?.typeId));
   protected readonly statusName = computed(() => this.statuses.get(this.item()?.statusId)?.name ?? '');
+  protected readonly statusColor = computed(() => this.statuses.get(this.item()?.statusId)?.color || 'var(--c-neutral)');
   protected readonly priorityLabel = computed(() => PRIORITY_LABELS[this.item()?.priority ?? 'medium']);
   protected readonly priorities = PRIORITY_OPTIONS;
   protected readonly ltr = ltr;
