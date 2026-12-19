@@ -13,7 +13,7 @@ import { AppErrorHandler } from '@core/layout/app-error-handler';
 import { AppTitleStrategy } from '@core/layout/title-strategy';
 import { AuthService } from '@core/auth/auth.service';
 import { authTokenInterceptor, correlationIdInterceptor, errorInterceptor, invalidationInterceptor, refreshInterceptor } from '@core/http/interceptors';
-import { MAT_DATE_LOCALE } from '@angular/material/core';
+import { MAT_DATE_LOCALE, MAT_RIPPLE_GLOBAL_OPTIONS } from '@angular/material/core';
 import { provideArabicDateAdapter } from '@core/i18n/arabic-date-adapter';
 import { MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
@@ -43,7 +43,10 @@ export const appConfig: ApplicationConfig = {
     provideArabicDateAdapter(),
     // Arabic month/day names with Latin digits, matching the YYYY-MM-DD dates used across the app.
     { provide: MAT_DATE_LOCALE, useValue: 'ar-u-nu-latn' },
-    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } },
+    // Itqan field anatomy: the label always sits above the box (styled in src/styles/_itqan.scss).
+    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'dynamic', floatLabel: 'always' } },
+    // Itqan controls have no ripple: hover and focus states only.
+    { provide: MAT_RIPPLE_GLOBAL_OPTIONS, useValue: { disabled: true } },
     { provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: { showDelay: 300, hideDelay: 0, touchendHideDelay: 1000 } },
     { provide: MAT_DIALOG_DEFAULT_OPTIONS, useValue: { autoFocus: 'first-tabbable', restoreFocus: true, hasBackdrop: true } },
     { provide: MatPaginatorIntl, useClass: ArabicPaginatorIntl },

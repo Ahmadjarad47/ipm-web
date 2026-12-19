@@ -1,0 +1,28 @@
+// Selected state for icons (Itqan): inside a selected control the icon switches from its outline to its solid form
+// (see app-icon). ARIA-only on purpose: `.active` is also used on plain elements that are not controls.
+// aria-selected on tree rows is excluded because the item wraps the whole subtree. The active sidebar link and a
+// selected Material tab / toggle / option count as selected too.
+//
+// Opt-out: put `data-static` on an app-icon that sits inside a selected control but must keep its outline.
+// `[filled]` on the icon overrides everything.
+:is(
+    [aria-pressed='true'],
+    [aria-checked='true'],
+    [aria-selected='true']:not([role='treeitem']),
+    [aria-current='page'],
+    [aria-current='step'],
+    [aria-current='true'],
+    .mat-button-toggle-checked,
+    .mdc-tab--active,
+    label:has(> input:is([type='radio'], [type='checkbox']):checked)
+  )
+  app-icon:not([data-static]) {
+  --icon-o: none;
+  --icon-f: inline;
+  --icon-bold: 0.6;
+}
+
+// Directional glyphs (logout, send, list, ...) are drawn for left-to-right; mirror them in RTL.
+[dir='rtl'] app-icon[data-flip] {
+  transform: scaleX(-1);
+}

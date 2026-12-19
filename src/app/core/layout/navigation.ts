@@ -17,6 +17,7 @@ export interface NavSection {
 /** Single source of truth for the sidebar; routes declare the same permissions in `data`. */
 export const NAVIGATION: readonly NavSection[] = [
   {
+    title: 'عام',
     items: [
       { label: 'لوحة القيادة', icon: 'dashboard', link: '/dashboard', permissions: ['dashboard.view'], exact: true },
       { label: 'مهامي', icon: 'task', link: '/my-tasks', permissions: ['tasks.view'] },

@@ -132,7 +132,7 @@
     </mat-toolbar>
   </div>
 
-  @if (crumbs.crumbs().length > 1 && !crumbs.pageOwned()) {
+  @if (crumbs.crumbs().length > 2 && !crumbs.pageOwned()) {
     <nav class="route-crumbs" aria-label="مسار التنقل">
       <ol>
         @for (c of crumbs.crumbs(); track c.label + (c.link ?? "")) {

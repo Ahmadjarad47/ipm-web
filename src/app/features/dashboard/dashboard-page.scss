@@ -9,6 +9,7 @@
   gap: var(--s-4);
 
   mat-form-field {
+    flex: 1 1 180px;
     min-inline-size: 180px;
   }
 
@@ -26,7 +27,7 @@
 }
 
 .reset {
-  align-self: center;
+  align-self: flex-end;
 }
 
 // Outlined button on the dark hero.
