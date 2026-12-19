@@ -15,11 +15,12 @@ import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { CanDirective } from '@core/auth/can.directive';
 import { ToastService } from '@core/notifications/toast.service';
-import { ProjectLookup } from '@domain/projects/project.api';
+import { ProjectLookup, ProjectsApi } from '@domain/projects/project.api';
 import { ProjectSummary } from '@domain/projects/project.models';
 import { UserLookup } from '@domain/users/user.api';
 import { StatusLookup } from '@domain/workflow/workflow.api';
 import { StatusBadge } from '@shared/domain-ui/domain-ui';
+import { ProjectHealthPill } from '@shared/domain-ui/project-health';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
 import { Badge } from '@shared/ui/badge/badge';
 import { DataTable } from '@shared/ui/data-table/data-table';
@@ -36,6 +37,7 @@ import { ProjectForm, ProjectFormData } from './project-form/project-form';
 import { ActiveFilter, parseSort, queryToParams } from './project-list-query';
 import { PROJECTS_TABLE_ID, ProjectListStore } from './project-list-store';
 import { ProjectProgress } from './project-progress';
+import { arrangeTree, mergeRows, TreeRow } from './project-tree';
 
 type ViewMode = 'table' | 'cards';
 
@@ -63,7 +65,7 @@ function loadView(): ViewMode {
   imports: [
     MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltip,
     CanDirective, DataTable, PageHeader, Icon, StatusBadge, Badge, AppDatePipe, UserNamePipe,
-    ProjectProgress, EmptyState, ErrorState, Skeleton, Paginator, RouterLink,
+    ProjectProgress, ProjectHealthPill, EmptyState, ErrorState, Skeleton, Paginator, RouterLink,
   ],
   providers: [ProjectListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +80,7 @@ export class ProjectsPage {
   private readonly dialog = inject(DialogService);
   private readonly toast = inject(ToastService);
   private readonly projectLookup = inject(ProjectLookup);
+  private readonly projectsApi = inject(ProjectsApi);
   private readonly statuses = inject(StatusLookup);
   private readonly users = inject(UserLookup);
   private readonly auth = inject(AuthService);
@@ -139,6 +142,43 @@ export class ProjectsPage {
     return list;
   });
 
+  // ---------- tree: sub-projects drawn under their parent ----------
+
+  /** Parents the user folded. */
+  protected readonly collapsed = signal<ReadonlySet<string>>(new Set());
+  /** Sub-projects loaded on demand (they were on another page or filtered out), per parent. */
+  private readonly loadedChildren = signal<Readonly<Record<string, readonly ProjectSummary[]>>>({});
+  protected readonly loadingChildren = signal<ReadonlySet<string>>(new Set());
+  protected readonly treeRows = computed(() =>
+    arrangeTree(mergeRows(this.store.items(), Object.values(this.loadedChildren()).flat()), this.collapsed()),
+  );
+  protected readonly tableRows = computed(() => this.treeRows().map((r) => r.project));
+  private readonly treeMeta = computed(() => new Map(this.treeRows().map((r) => [r.project.id, r])));
+
+  protected rowMeta(id: string): TreeRow | undefined {
+    return this.treeMeta().get(id);
+  }
+
+  /** Folds or unfolds a parent; unfolding loads the sub-projects that are not shown yet. */
+  protected toggleChildren(row: TreeRow): void {
+    const id = row.project.id;
+    if (row.expanded) {
+      this.collapsed.update((s) => new Set([...s, id]));
+      return;
+    }
+    this.collapsed.update((s) => new Set([...s].filter((x) => x !== id)));
+    if (!row.missingChildren || this.loadingChildren().has(id)) return;
+    this.loadingChildren.update((s) => new Set([...s, id]));
+    this.projectsApi.children(id).subscribe({
+      next: (children) => {
+        this.loadedChildren.update((m) => ({ ...m, [id]: children }));
+        this.loadingChildren.update((s) => new Set([...s].filter((x) => x !== id)));
+      },
+      error: () => this.loadingChildren.update((s) => new Set([...s].filter((x) => x !== id))),
+    });
+  }
+
+  private readonly healthTpl = viewChild.required<TemplateRef<CellContext<ProjectSummary>>>('healthTpl');
   private readonly statusTpl = viewChild.required<TemplateRef<CellContext<ProjectSummary>>>('statusTpl');
   private readonly progressTpl = viewChild.required<TemplateRef<CellContext<ProjectSummary>>>('progressTpl');
   private readonly ownerTpl = viewChild.required<TemplateRef<CellContext<ProjectSummary>>>('ownerTpl');
@@ -151,6 +191,7 @@ export class ProjectsPage {
     { key: 'code', header: 'الرمز', sortable: true, width: '110px', template: this.codeTpl() },
     { key: 'name', header: 'المشروع', sortable: true, required: true, template: this.nameTpl() },
     { key: 'statusId', header: 'الحالة', sortable: true, template: this.statusTpl() },
+    { key: 'health', header: 'حالة السير', template: this.healthTpl(), hideOnMobile: true },
     { key: 'progress', header: 'التقدّم', sortable: true, width: '180px', template: this.progressTpl() },
     { key: 'ownerId', header: 'المالك', sortable: true, template: this.ownerTpl() },
     { key: 'startDate', header: 'البداية', sortable: true, hideOnMobile: true, template: this.startTpl() },

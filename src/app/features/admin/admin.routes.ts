@@ -55,6 +55,13 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./project-templates/project-templates-page').then((m) => m.ProjectTemplatesPage),
   },
   {
+    path: 'project-fields',
+    title: 'حقول المشاريع',
+    canActivate: [permissionGuard],
+    data: { [ROUTE_PERMISSIONS]: ['settings.manage'], ...crumbs('حقول المشاريع') },
+    loadComponent: () => import('./project-fields/project-fields-page').then((m) => m.ProjectFieldsPage),
+  },
+  {
     path: 'settings',
     title: 'إعدادات النظام',
     canActivate: [permissionGuard],

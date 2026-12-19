@@ -7,6 +7,8 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { of, switchMap } from 'rxjs';
+import { AuthService } from '@core/auth/auth.service';
 import { isApiError } from '@core/models/api-error.model';
 import { ProjectLookup, ProjectsApi } from '@domain/projects/project.api';
 import { ProjectSummary } from '@domain/projects/project.models';
@@ -17,13 +19,14 @@ import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
 import { projectChanges } from './project-form-diff';
+import { parentCandidates } from '../project-tree';
 
 export interface ProjectFormData {
   /** Present when editing. */
   readonly project?: ProjectSummary;
 }
 
-const FIELD_KEYS: readonly string[] = ['code', 'name', 'description', 'ownerId', 'templateId', 'startDate', 'endDate'];
+const FIELD_KEYS: readonly string[] = ['code', 'name', 'description', 'ownerId', 'templateId', 'startDate', 'endDate', 'parentId'];
 
 function endAfterStart(group: AbstractControl): ValidationErrors | null {
   const start = group.get('startDate')?.value as string;
@@ -66,6 +69,7 @@ export class ProjectForm {
   protected readonly ref = inject(DialogRef<ProjectSummary>);
   private readonly users = inject(UserLookup);
   private readonly templateLookup = inject(ProjectTemplateLookup);
+  private readonly auth = inject(AuthService);
   protected readonly data = (inject(DIALOG_DATA, { optional: true }) as ProjectFormData | null) ?? {};
 
   protected readonly project = this.data.project;
@@ -81,6 +85,14 @@ export class ProjectForm {
 
   protected readonly activeUsers = computed(() => this.users.items().filter((u) => u.active || u.id === this.project?.ownerId));
   protected readonly templates = computed(() => this.templateLookup.items().filter((t) => t.active));
+  /** Possible parents: editable, not archived, never the project itself or one of its sub-projects. */
+  protected readonly parents = computed(() => parentCandidates(this.projectLookup.items(), this.project?.id ?? null, (id) => this.auth.can('projects.edit', id)));
+  /** The current parent when the caller cannot pick it (not visible, or not editable): kept as it is unless changed. */
+  protected readonly lockedParent = computed(() => {
+    const id = this.project?.parentId;
+    if (!id || this.parents().some((p) => p.id === id)) return null;
+    return { id, name: this.project?.parentName ?? this.projectLookup.get(id)?.name ?? 'مشروع غير مرئي لك' };
+  });
   protected readonly template = signal<ProjectTemplate | undefined>(undefined);
 
   protected readonly form = this.fb.group(
@@ -90,6 +102,7 @@ export class ProjectForm {
       description: this.fb.control(this.project?.description ?? ''),
       ownerId: this.fb.control(this.project?.ownerId ?? '', Validators.required),
       templateId: this.fb.control(''),
+      parentId: this.fb.control(this.project?.parentId ?? ''),
       startDate: this.fb.control(this.project?.startDate?.slice(0, 10) ?? '', Validators.required),
       endDate: this.fb.control(this.project?.endDate?.slice(0, 10) ?? '', Validators.required),
     },
@@ -103,7 +116,10 @@ export class ProjectForm {
     const original = this.project;
     if (!original) return [];
     const v = { ...this.form.getRawValue(), ...this.value() };
-    return projectChanges(original, { name: v.name ?? '', description: v.description ?? '', ownerId: v.ownerId ?? '', startDate: v.startDate ?? '', endDate: v.endDate ?? '' }, (id) => this.users.nameOf(id));
+    const changes = projectChanges(original, { name: v.name ?? '', description: v.description ?? '', ownerId: v.ownerId ?? '', startDate: v.startDate ?? '', endDate: v.endDate ?? '' }, (id) => this.users.nameOf(id));
+    const parentBefore = original.parentId ?? '';
+    const parentAfter = v.parentId ?? '';
+    return parentBefore === parentAfter ? changes : [...changes, { label: 'المشروع الأب', from: this.parentName(parentBefore), to: this.parentName(parentAfter) }];
   });
 
   /** Members the chosen template will add (inactive users are skipped by the server). */
@@ -115,6 +131,12 @@ export class ProjectForm {
 
   constructor() {
     if (this.isEdit) this.form.controls.code.disable();
+  }
+
+  private parentName(id: string): string {
+    if (!id) return '—';
+    if (id === this.project?.parentId && this.lockedParent()) return this.lockedParent()!.name;
+    return this.projectLookup.get(id)?.name ?? '—';
   }
 
   /** True while the end date shown is the template's suggestion (the user has not typed their own). */
@@ -199,10 +221,15 @@ export class ProjectForm {
     this.saving.set(true);
     this.serverErrors.set({});
     this.formError.set(null);
-    const { code, templateId, ...rest } = this.form.getRawValue();
-    const request$ = this.project
-      ? this.api.update(this.project.id, { ...rest, version: this.project.version })
-      : this.api.create({ code, ...rest, ...(templateId ? { templateId } : {}) });
+    const { code, templateId, parentId, ...rest } = this.form.getRawValue();
+    const project = this.project;
+    // The parent is its own resource: it is moved after the main edit, with the version that edit produced.
+    const parentChanged = !!project && (project.parentId ?? '') !== parentId;
+    const request$ = project
+      ? this.api
+          .update(project.id, { ...rest, version: project.version })
+          .pipe(switchMap((saved) => (parentChanged ? this.api.setParent(project.id, parentId || null, saved?.version || undefined) : of(saved))))
+      : this.api.create({ code, ...rest, ...(templateId ? { templateId } : {}), ...(parentId ? { parentId } : {}) });
     request$.subscribe({
       next: (saved) => {
         this.saving.set(false);

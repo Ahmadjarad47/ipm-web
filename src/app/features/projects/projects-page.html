@@ -104,7 +104,7 @@
       caption="قائمة المشاريع"
       emptyTitle="لا توجد مشاريع"
       [tableId]="tableId"
-      [rows]="store.items()"
+      [rows]="tableRows()"
       [columns]="columns()"
       [loading]="store.loading()"
       [total]="store.total()"
@@ -141,6 +141,12 @@
             <app-status-badge [statusId]="p.statusId" />
           </div>
           <h2><a class="pcard-link" [routerLink]="['/projects', p.id]">{{ p.name }}</a></h2>
+          @if (p.parentName) {
+            <span class="muted parent-hint"><app-icon name="tree" [size]="13" /> ضمن «{{ p.parentName }}»</span>
+          }
+          @if (p.health) {
+            <app-project-health [health]="p.health" [note]="p.healthNote" />
+          }
           <app-project-progress [progress]="p.progress" />
           <div class="row meta">
             <span>{{ p.ownerId | userName }}</span>
@@ -157,11 +163,30 @@
 
 <ng-template #codeTpl let-p><span class="ltr code">{{ p.code }}</span></ng-template>
 <ng-template #nameTpl let-p>
-  <a class="name-link" [routerLink]="['/projects', p.id]" (click)="$event.stopPropagation()"><strong>{{ p.name }}</strong></a>
-  @if (p.archived) {
-    <app-badge tone="neutral">مؤرشف</app-badge>
-  }
+  @let meta = rowMeta(p.id);
+  <span class="tree-cell" [style.--depth]="meta?.depth ?? 0">
+    @if (meta?.hasChildren) {
+      <button type="button" class="tree-toggle" data-no-row [attr.aria-expanded]="meta!.expanded"
+        [attr.aria-label]="(meta!.expanded ? 'طي المشاريع الفرعية لـ ' : 'عرض المشاريع الفرعية لـ ') + p.name"
+        [matTooltip]="meta!.expanded ? 'طي المشاريع الفرعية' : 'عرض ' + p.childCount + ' مشروعًا فرعيًا'"
+        [attr.aria-busy]="loadingChildren().has(p.id)" (click)="$event.stopPropagation(); toggleChildren(meta!)">
+        <app-icon [name]="meta!.expanded ? 'chevronDown' : 'chevronLeft'" [size]="14" />
+      </button>
+    } @else if ((meta?.depth ?? 0) > 0) {
+      <span class="tree-leaf" aria-hidden="true"></span>
+    }
+    <span class="tree-name">
+      <a class="name-link" [routerLink]="['/projects', p.id]" (click)="$event.stopPropagation()"><strong>{{ p.name }}</strong></a>
+      @if (p.archived) {
+        <app-badge tone="neutral">مؤرشف</app-badge>
+      }
+      @if (!meta?.depth && p.parentName) {
+        <small class="muted">ضمن «{{ p.parentName }}»</small>
+      }
+    </span>
+  </span>
 </ng-template>
+<ng-template #healthTpl let-p><app-project-health [health]="p.health" [note]="p.healthNote" /></ng-template>
 <ng-template #statusTpl let-p><app-status-badge [statusId]="p.statusId" /></ng-template>
 <ng-template #progressTpl let-p><app-project-progress [progress]="p.progress" /></ng-template>
 <ng-template #ownerTpl let-p>

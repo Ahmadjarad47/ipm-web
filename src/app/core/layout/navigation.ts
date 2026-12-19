@@ -36,6 +36,7 @@ export const NAVIGATION: readonly NavSection[] = [
       { label: 'قوالب الموافقات', icon: 'checkCircle', link: '/admin/approval-templates', permissions: ['approvals.configure'] },
       { label: 'المستخدمون والأدوار', icon: 'shield', link: '/admin/access', permissions: ['roles.manage'] },
       { label: 'قوالب المشاريع', icon: 'folder', link: '/admin/project-templates', permissions: ['settings.manage'] },
+      { label: 'حقول المشاريع', icon: 'clipboard', link: '/admin/project-fields', permissions: ['settings.manage'] },
       { label: 'إعدادات النظام', icon: 'settings', link: '/admin/settings', permissions: ['settings.manage'] },
       { label: 'تكامل Git', icon: 'git', link: '/admin/git', permissions: ['git.manage', 'git.view'] },
       { label: 'سجل التدقيق', icon: 'history', link: '/audit', permissions: ['audit.view'] },

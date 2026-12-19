@@ -18,3 +18,7 @@
   .desc { max-width: 100%; }
   .toolbar { flex-wrap: wrap; }
 }
+
+/* Project fields on the main side, health and sub-projects beside them. */
+.info-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--s-4); align-items: start; margin-block-end: var(--s-4); }
+@media (max-width: 960px) { .info-grid { grid-template-columns: 1fr; } }

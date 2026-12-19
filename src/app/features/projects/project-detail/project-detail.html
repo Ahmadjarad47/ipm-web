@@ -8,6 +8,7 @@
   <app-page-header [title]="p.name" [crumbs]="crumbs()">
     <span class="ltr code">{{ p.code }}</span>
     <app-status-badge [statusId]="p.statusId" />
+    <app-project-health [health]="p.health" [note]="p.healthNote" />
     @if (p.archived) {
       <app-badge tone="neutral">مؤرشف</app-badge>
     }
@@ -50,6 +51,11 @@
     <app-kpi-card label="أعمال متأخرة" [value]="p.overdueCount" icon="alert" [tone]="p.overdueCount ? 'danger' : 'emerald'" [hint]="'من أصل ' + p.workItemCount + ' عمل'" />
   </div>
 
+  <div class="info-grid">
+    <app-project-info-card [project]="p" (changed)="refresh()" />
+    <app-project-health-card [project]="p" (changed)="refresh()" />
+  </div>
+
   <mat-card appearance="outlined" class="rule" aria-labelledby="rule-title">
    <mat-card-content>
     <div class="rule-head">
@@ -69,6 +75,9 @@
       @switch (active()) {
         @case ('items') {
           <app-project-work-items-tab [project]="p" />
+        }
+        @case ('versions') {
+          <app-project-versions-tab [project]="p" (changed)="refresh()" />
         }
         @case ('graph') {
           <app-project-graph-tab [projectId]="p.id" />

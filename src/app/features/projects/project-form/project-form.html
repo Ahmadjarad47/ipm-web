@@ -49,6 +49,20 @@
         </mat-select>
       </mat-form-field>
     }
+    <mat-form-field [class.span-2]="isEdit">
+      <mat-label>المشروع الأب</mat-label>
+      <mat-select [id]="uid + '-parent'" formControlName="parentId" [errorStateMatcher]="matcher('parentId')">
+        <mat-option value="">بدون (مشروع رئيسي)</mat-option>
+        @if (lockedParent(); as lp) {
+          <mat-option [value]="lp.id">{{ lp.name }}</mat-option>
+        }
+        @for (p of parents(); track p.id) {
+          <mat-option [value]="p.id"><span class="ltr">{{ p.code }}</span> — {{ p.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>يبقى المشروع الفرعي مشروعًا مستقلًا بأعضائه وأعماله.</mat-hint>
+      <mat-error>{{ serverErrors()['parentId'] }}</mat-error>
+    </mat-form-field>
     @if (template(); as t) {
       <div class="span-2 tpl">
         <p class="muted">{{ t.description }}</p>

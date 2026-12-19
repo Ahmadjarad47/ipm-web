@@ -101,3 +101,17 @@ Manual sync (`projects/:id/git-sync`) ingests commits missed by webhooks through
 ## Approvals engine (mock: `mock/server/approvals/engine.ts`)
 
 Templates carry a `rule` (types, projects, priorities, actions, conditions, priority); `matchTemplate()` picks the governing template, `requireApproval()` gates protected transitions (single use, protected-field snapshot must still match), and `sensitive.change` requests apply their `proposedChanges` atomically on the final approval. Stage approvers can be a user, a role or a position (`project_owner`, `direct_manager`, `project_manager`) and include active delegates (`delegations`).
+
+## OpenProject parity, phase 1 (backend module 14)
+
+| Feature | Where |
+|---|---|
+| Sub-projects: `parentId`/`parentName`/`children`/`childCount`, `PUT projects/{id}/parent`; list drawn as a tree (`arrangeTree`, children loaded with `GET projects?parentId=`) | `domain/projects/project.api.ts` (`toProject`), `features/projects/project-tree.ts`, parent picker in `project-form` |
+| Project fields: organisation-wide definitions + sections (`GET/POST/PUT project-fields`, `project-field-sections`), values in `project.fields`, saved whole with `PUT projects/{id}/fields` | `domain/projects/project-fields.*`, card `project-detail/project-info-card.ts`, admin `/admin/project-fields` |
+| Project health («حالة السير»): `PUT projects/{id}/health`, independent of the lifecycle status | `shared/domain-ui/project-health.ts`, `project-detail/project-health-card.ts` |
+| Versions (`versions.manage`): `projects/{id}/versions`, `versions/{id}` | `domain/projects/version.*`, tab `project-detail/tabs/project-versions-tab.ts`, filter `versionId` on the work item list |
+| Work item planning: accountable, version, hours, progress, parent `totals`; one `PUT work-items/{id}/planning`. Progress is read-only when settings `progressMode` is `status` (percent per work-item status) | `domain/work-items/work-item.api.ts` (`toWorkItem`), `features/work-items/planning-*.ts` |
+| Watchers: `POST/DELETE work-items/{id}/watch`, `GET/PUT work-items/{id}/watchers`; filter `watchedByMe`; notification kind `work-item.commented` | `features/work-items/watchers-dialog.ts` |
+| Work item attachments: `GET/POST work-items/{id}/attachments` (multipart `files` ×1–10 + `description`), `GET …/{aid}` (`?inline=true` for images), `DELETE …/{aid}`; videos are fetched as a blob and played in the page | `features/work-items/work-item-attachments.ts` |
+
+The in-app mock server listed at the top of this file was removed (commit 450b551); every screen talks to the real API.
