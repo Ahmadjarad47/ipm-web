@@ -21,6 +21,7 @@ export type ApiErrorCode =
   | 'validation'
   | 'rule_violation'
   | 'network'
+  | 'unavailable'
   | 'server';
 
 export function isApiError(value: unknown): value is ApiError {
