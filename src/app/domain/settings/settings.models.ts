@@ -24,7 +24,16 @@ export interface SystemSettings extends Entity {
   readonly projectsPrivateByDefault: boolean;
   /** §4.4: work item types counted in project progress; empty = all types. */
   readonly progressIncludedTypeIds: readonly string[];
+  /** How a work item's «نسبة الإنجاز» is set: typed by hand, or taken from its status's percent. */
+  readonly progressMode: ProgressMode;
 }
+
+export type ProgressMode = 'manual' | 'status';
+
+export const PROGRESS_MODE_LABELS: Readonly<Record<ProgressMode, string>> = {
+  manual: 'يدويًا لكل عمل',
+  status: 'حسب حالة العمل',
+};
 
 export type SettingsUpdate = Partial<Omit<SystemSettings, keyof Entity>> & { readonly version: number };
 
@@ -39,4 +48,5 @@ export const DEFAULT_SETTINGS: Omit<SystemSettings, keyof Entity> = {
   auditRetentionDays: 2555,
   projectsPrivateByDefault: true,
   progressIncludedTypeIds: [],
+  progressMode: 'manual',
 };

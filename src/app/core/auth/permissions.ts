@@ -3,7 +3,7 @@
  * and configured from the admin panel.
  */
 export const PERMISSION_GROUPS = {
-  projects: ['projects.view', 'projects.create', 'projects.edit', 'projects.archive', 'projects.members.manage'],
+  projects: ['projects.view', 'projects.create', 'projects.edit', 'projects.archive', 'projects.members.manage', 'versions.manage'],
   tasks: ['tasks.view', 'tasks.create', 'tasks.edit', 'tasks.assign', 'tasks.delete'],
   workflow: ['statuses.manage', 'workflows.manage', 'workflow.transition'],
   approvals: ['approvals.request', 'approvals.view', 'approvals.decide', 'approvals.configure', 'approvals.override'],

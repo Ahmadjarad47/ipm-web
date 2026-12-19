@@ -119,6 +119,20 @@ export interface WorkItem extends Entity {
   readonly assigneeDepartments?: readonly AssigneeDepartment[];
   /** Development activity summary computed by the server (FR-GIT-02); absent when the caller lacks git.view. */
   readonly dev?: DevIndicator;
+  /** «المسؤول»: one active project member answerable for the work, independent of the assignees. */
+  readonly accountableId: string | null;
+  /** «الإصدار» of the same project the work is planned for. */
+  readonly versionId: string | null;
+  readonly estimateHours: number | null;
+  readonly remainingHours: number | null;
+  /** 0–100; computed from the status when the system progress mode is `status`. */
+  readonly progressPercent: number | null;
+  /** Read-only roll-up over every non-archived descendant; `null` for items without children. */
+  readonly totals: WorkItemTotals | null;
+  /** Filled on the detail read; the list may answer 0 / false. */
+  readonly watcherCount: number;
+  readonly isWatching: boolean;
+  readonly attachmentCount: number;
 }
 
 export interface DevIndicator {
@@ -127,7 +141,41 @@ export interface DevIndicator {
   readonly mergedPrs: number;
 }
 
-export type WorkItemCreate = Pick<
+export interface WorkItemTotals {
+  readonly estimateHours: number | null;
+  readonly remainingHours: number | null;
+  /** Weighted by hours; a plain average when no hours are set. */
+  readonly progressPercent: number | null;
+}
+
+/** `PUT /work-items/{id}/planning`: the full planning set (the accountable needs tasks.assign, the rest tasks.edit). */
+export interface WorkItemPlanning {
+  readonly accountableId: string | null;
+  readonly versionId: string | null;
+  readonly estimateHours: number | null;
+  readonly remainingHours: number | null;
+  readonly progressPercent: number | null;
+}
+
+export interface Watcher {
+  readonly userId: string;
+  readonly name: string;
+  readonly since: string;
+}
+
+/** A file attached to a work item (metadata only; the bytes come through a permission-checked, audited download). */
+export interface WorkItemAttachment {
+  readonly id: string;
+  readonly fileName: string;
+  readonly contentType: string;
+  readonly size: number;
+  readonly description: string;
+  readonly uploadedBy: string;
+  readonly uploadedByName: string;
+  readonly createdAt: string;
+}
+
+export type WorkItemCreate = Partial<WorkItemPlanning> & Pick<
   WorkItem,
   | 'projectId'
   | 'typeId'
@@ -141,6 +189,9 @@ export type WorkItemCreate = Pick<
   | 'fields'
   | 'assigneeDepartments'
 >;
+
+/** The most files one upload request may carry (server rule R7). */
+export const MAX_WORK_ITEM_FILES = 10;
 
 /** One period someone was assigned to a work item (`GET work-items/{id}/assignments`). */
 export interface WorkItemAssignment {

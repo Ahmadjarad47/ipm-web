@@ -52,14 +52,57 @@ export interface Project extends Entity {
   readonly repositories: readonly Repository[];
   /** FR-GIT-03: custom ref regex with exactly one capture group; default derived from `code`. */
   readonly refPattern?: string;
+  /** Parent project (sub-projects stay projects of their own); changed only through `PUT /projects/{id}/parent`. */
+  readonly parentId: string | null;
+  /** The parent's name; `null` when the parent is not visible to the caller (its id is still given). */
+  readonly parentName: string | null;
+  /** Visible direct children (detail read); the list may answer an empty array. */
+  readonly children: readonly ProjectChildRef[];
+  readonly childCount: number;
+  /** Values of the organisation-wide project fields (`GET /project-fields`), keyed by field key. */
+  readonly fields: Readonly<Record<string, ProjectFieldValue>>;
+  /** Project health («حالة السير»): independent of the lifecycle status, no workflow or approval. */
+  readonly health: ProjectHealth | null;
+  readonly healthNote: string;
+  readonly healthUpdatedAt: string | null;
+  readonly healthUpdatedBy: string | null;
 }
+
+export interface ProjectChildRef {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+}
+
+/** A project field value: multi-value fields hold arrays of strings, user fields user ids, dates `yyyy-MM-dd`. */
+export type ProjectFieldValue = string | number | boolean | readonly string[] | null;
+
+export type ProjectHealth = 'on-track' | 'at-risk' | 'off-track' | 'not-started' | 'finished' | 'discontinued';
+
+export const PROJECT_HEALTHS: readonly ProjectHealth[] = ['on-track', 'at-risk', 'off-track', 'not-started', 'finished', 'discontinued'];
+
+export const PROJECT_HEALTH_LABELS: Readonly<Record<ProjectHealth, string>> = {
+  'on-track': 'على المسار',
+  'at-risk': 'في خطر',
+  'off-track': 'متعثر',
+  'not-started': 'لم يبدأ',
+  finished: 'منتهي',
+  discontinued: 'متوقف',
+};
 
 export type ProjectCreate = Pick<Project, 'code' | 'name' | 'description' | 'ownerId' | 'startDate' | 'endDate'> & {
   /** Optional initial status; otherwise the workflow's (or template's) initial status. */
   readonly statusId?: string;
   /** FR-PRJ-10: presets for types, default type and initial status. */
   readonly templateId?: string;
+  readonly parentId?: string;
+  readonly fields?: Readonly<Record<string, ProjectFieldValue>>;
 };
+
+export interface ProjectHealthUpdate {
+  readonly health: ProjectHealth | null;
+  readonly note: string;
+}
 
 /**
  * Project status changes go through the project workflow, never a field edit (§4.3):

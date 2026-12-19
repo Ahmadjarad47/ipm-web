@@ -10,6 +10,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'projects.edit': 'تعديل بيانات المشروع وإعداداته',
   'projects.archive': 'أرشفة المشروع واستعادته',
   'projects.members.manage': 'إضافة أعضاء المشروع وتغيير أدوارهم وإزالتهم',
+  'versions.manage': 'إدارة الإصدارات',
 
   'tasks.view': 'عرض الأعمال',
   'tasks.create': 'إنشاء أعمال جديدة',

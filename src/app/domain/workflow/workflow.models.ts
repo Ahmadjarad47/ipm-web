@@ -26,6 +26,8 @@ export interface Status extends Entity {
   readonly scope: StatusScope;
   readonly order: number;
   readonly active: boolean;
+  /** Work-item statuses: the «نسبة الإنجاز» a work item takes in this status when the progress mode is `status`. */
+  readonly progressPercent?: number | null;
 }
 
 export interface Transition {

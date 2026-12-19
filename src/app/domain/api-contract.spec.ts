@@ -10,6 +10,10 @@ import { ProjectsApi } from './projects/project.api';
 import { WorkReportApi } from './reports/report.api';
 import { UsersApi } from './users/user.api';
 import { MyTasksApi } from './work-items/my-tasks.api';
+import { ProjectFieldsApi } from './projects/project-fields.api';
+import { VersionsApi } from './projects/version.api';
+import { SettingsStore } from './settings/settings.api';
+import { StatusesApi } from './workflow/workflow.api';
 import { WorkItemsApi } from './work-items/work-item.api';
 
 /**
@@ -258,5 +262,176 @@ describe('API contract of the domain services', () => {
       page: 1, pageSize: 200, total: 2,
     });
     expect(result.map((c) => c.attachments.length)).toEqual([1, 0]);
+  });
+});
+
+/** OpenProject parity, phase 1: sub-projects, project fields, health, versions, planning, watchers, work-item attachments. */
+describe('API contract: OpenProject parity', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  const put = (path: string) => (r: { method: string; url: string }) => r.method === 'PUT' && r.url.endsWith(path);
+
+  it('fills the new project keys when an answer leaves them out', () => {
+    let project: unknown;
+    TestBed.inject(ProjectsApi).getById('p1').subscribe((p) => (project = p));
+    http.expectOne((r) => r.url.endsWith('/projects/p1')).flush({ id: 'p1', name: 'n', version: 3 });
+    expect(project).toEqual(
+      expect.objectContaining({ parentId: null, parentName: null, children: [], childCount: 0, fields: {}, health: null, healthNote: '', healthUpdatedAt: null, healthUpdatedBy: null, repositories: [] }),
+    );
+  });
+
+  it('creates a sub-project with its parent and field values', () => {
+    TestBed.inject(ProjectsApi).create({ code: 'SSP', name: 'n', description: '', ownerId: 'u', startDate: '2026-01-01', endDate: '2026-02-01', parentId: 'p0', fields: { phase: 'build' } }).subscribe();
+    const post = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/projects'));
+    expect(post.request.body).toEqual(expect.objectContaining({ parentId: 'p0', fields: { phase: 'build' } }));
+    post.flush({ id: 'p2', version: 1 });
+  });
+
+  it('lists the children of a project with parentId', () => {
+    let children: readonly { id: string }[] = [];
+    TestBed.inject(ProjectsApi).children('p0').subscribe((c) => (children = c));
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects'));
+    expect(req.request.params.get('parentId')).toBe('p0');
+    req.flush({ items: [{ id: 'c1', parentId: 'p0' }], total: 1, page: 1, pageSize: 200 });
+    expect(children.map((c) => c.id)).toEqual(['c1']);
+  });
+
+  it('moves, fills and rates a project with PUT and If-Match, then reads it again', () => {
+    const api = TestBed.inject(ProjectsApi);
+    api.setParent('p1', 'p0', 4).subscribe();
+    const parent = http.expectOne(put('/projects/p1/parent'));
+    expect(parent.request.headers.get('If-Match')).toBe('"4"');
+    expect(parent.request.body).toEqual({ parentId: 'p0' });
+    parent.flush({});
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1')).flush({ id: 'p1', version: 5 });
+
+    api.setFields('p1', { phase: 'build', sponsors: ['u1'] }, 5).subscribe();
+    const fields = http.expectOne(put('/projects/p1/fields'));
+    expect(fields.request.headers.get('If-Match')).toBe('"5"');
+    expect(fields.request.body).toEqual({ fields: { phase: 'build', sponsors: ['u1'] } });
+    fields.flush({});
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1')).flush({ id: 'p1', version: 6 });
+
+    api.setHealth('p1', { health: 'at-risk', note: 'تأخر المورد' }, 6).subscribe();
+    const health = http.expectOne(put('/projects/p1/health'));
+    expect(health.request.headers.get('If-Match')).toBe('"6"');
+    expect(health.request.body).toEqual({ health: 'at-risk', note: 'تأخر المورد' });
+    health.flush({});
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1')).flush({ id: 'p1', version: 7 });
+  });
+
+  it('removes the parent with null, using the fresh version when none is known', () => {
+    TestBed.inject(ProjectsApi).setParent('p1', null).subscribe();
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1')).flush({ id: 'p1', version: 9 });
+    const req = http.expectOne(put('/projects/p1/parent'));
+    expect(req.request.headers.get('If-Match')).toBe('"9"');
+    expect(req.request.body).toEqual({ parentId: null });
+    req.flush({});
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1')).flush({ id: 'p1', version: 10 });
+  });
+
+  it('reads and writes project field definitions and sections', () => {
+    const api = TestBed.inject(ProjectFieldsApi);
+    api.catalog().subscribe();
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/project-fields')).flush({ sections: [], fields: [] });
+
+    const body = { key: 'phase', label: 'المرحلة', type: 'select' as const, multiple: false, required: false, sectionId: null, sortOrder: 1, options: [{ value: 'a', label: 'أ' }], hint: null, min: null, max: null, active: true };
+    api.createField(body).subscribe();
+    expect(http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/project-fields')).request.body).toEqual(body);
+    api.updateField('f1', body, 2).subscribe();
+    expect(http.expectOne(put('/project-fields/f1')).request.headers.get('If-Match')).toBe('"2"');
+
+    api.createSection({ name: 'الحوكمة', sortOrder: 1, active: true }).subscribe();
+    expect(http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/project-field-sections')).request.body).toEqual({ name: 'الحوكمة', sortOrder: 1, active: true });
+    api.updateSection('s1', { name: 'x', sortOrder: 2, active: false }, 3).subscribe();
+    expect(http.expectOne(put('/project-field-sections/s1')).request.headers.get('If-Match')).toBe('"3"');
+  });
+
+  it('manages versions under the project and by id', () => {
+    const api = TestBed.inject(VersionsApi);
+    api.forProject('p1').subscribe();
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1/versions')).flush([]);
+    api.create('p1', { name: '1.0.4', status: 'open' }).subscribe();
+    expect(http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/projects/p1/versions')).request.body).toEqual({ name: '1.0.4', status: 'open' });
+    api.update('v1', { name: '1.0.5' }, 2).subscribe();
+    expect(http.expectOne(put('/versions/v1')).request.headers.get('If-Match')).toBe('"2"');
+    api.remove('v1', 3).subscribe();
+    expect(http.expectOne((r) => r.method === 'DELETE' && r.url.endsWith('/versions/v1')).request.headers.get('If-Match')).toBe('"3"');
+  });
+
+  it('fills the planning keys of a work item and sends the planning set with If-Match', () => {
+    const api = TestBed.inject(WorkItemsApi);
+    let item: unknown;
+    api.getById('w1').subscribe((w) => (item = w));
+    http.expectOne((r) => r.url.endsWith('/work-items/w1')).flush({ id: 'w1', version: 2 });
+    expect(item).toEqual(expect.objectContaining({ accountableId: null, versionId: null, estimateHours: null, remainingHours: null, progressPercent: null, totals: null, watcherCount: 0, isWatching: false, attachmentCount: 0 }));
+
+    const planning = { accountableId: 'u1', versionId: 'v1', estimateHours: 12.5, remainingHours: 4, progressPercent: 35 };
+    api.setPlanning('w1', planning, 2).subscribe();
+    const req = http.expectOne(put('/work-items/w1/planning'));
+    expect(req.request.headers.get('If-Match')).toBe('"2"');
+    expect(req.request.body).toEqual(planning);
+  });
+
+  it('filters work items by accountable, version and watching', () => {
+    TestBed.inject(WorkItemsApi).list({ page: 1, pageSize: 10, filters: { accountableId: 'u1', versionId: 'v1', watchedByMe: true } as never }).subscribe();
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/work-items'));
+    expect(req.request.params.get('accountableId')).toBe('u1');
+    expect(req.request.params.get('versionId')).toBe('v1');
+    expect(req.request.params.get('watchedByMe')).toBe('true');
+    req.flush({ items: [{ id: 'w1' }], total: 1, page: 1, pageSize: 10 });
+  });
+
+  it('watches, unwatches and replaces watchers', () => {
+    const api = TestBed.inject(WorkItemsApi);
+    api.watchers('w1').subscribe();
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/work-items/w1/watchers')).flush([]);
+    api.watch('w1', true).subscribe();
+    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/work-items/w1/watch')).flush(null, { status: 204, statusText: 'No Content' });
+    api.watch('w1', false).subscribe();
+    http.expectOne((r) => r.method === 'DELETE' && r.url.endsWith('/work-items/w1/watch')).flush(null, { status: 204, statusText: 'No Content' });
+    api.setWatchers('w1', ['u1', 'u2']).subscribe();
+    expect(http.expectOne(put('/work-items/w1/watchers')).request.body).toEqual({ userIds: ['u1', 'u2'] });
+  });
+
+  it('uploads work-item files as multipart (files repeated, description), downloads them as blobs and deletes them', () => {
+    const api = TestBed.inject(WorkItemsApi);
+    api.attachments('w1').subscribe();
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/work-items/w1/attachments')).flush([]);
+
+    api.uploadAttachments('w1', [new File(['a'], 'a.pdf'), new File(['b'], 'b.mp4')], ' شرح ').subscribe();
+    const post = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/work-items/w1/attachments'));
+    const form = post.request.body as FormData;
+    expect(form.getAll('files').map((f) => (f as File).name)).toEqual(['a.pdf', 'b.mp4']);
+    expect(form.get('description')).toBe('شرح');
+    expect(post.request.reportProgress).toBe(true);
+
+    api.downloadAttachment('w1', 'f1', true).subscribe();
+    const inline = http.expectOne((r) => r.url.endsWith('/work-items/w1/attachments/f1'));
+    expect(inline.request.params.get('inline')).toBe('true');
+    expect(inline.request.responseType).toBe('blob');
+    inline.flush(new Blob(['x']));
+
+    api.deleteAttachment('w1', 'f1').subscribe();
+    http.expectOne((r) => r.method === 'DELETE' && r.url.endsWith('/work-items/w1/attachments/f1')).flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('sends the progress mode with the settings and the progress percent with a status', () => {
+    TestBed.inject(SettingsStore).update({ progressMode: 'status', version: 4 }).subscribe();
+    const settings = http.expectOne((r) => r.url.endsWith('/settings') && r.method !== 'GET');
+    expect(settings.request.body).toEqual({ progressMode: 'status' });
+    expect(settings.request.headers.get('If-Match')).toBe('"4"');
+    settings.flush({ progressMode: 'status', version: 5 });
+
+    TestBed.inject(StatusesApi).update('s1', { progressPercent: 40, version: 2 }).subscribe();
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/statuses/s1')).flush({ id: 's1', name: 'قيد التنفيذ', scope: 'work-item', version: 2 });
+    expect(http.expectOne(put('/statuses/s1')).request.body).toEqual(expect.objectContaining({ progressPercent: 40 }));
   });
 });

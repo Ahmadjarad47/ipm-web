@@ -13,6 +13,7 @@ const VISUALS: Readonly<Record<string, NotificationVisual>> = {
   'project.member-removed': { icon: 'users', tone: 'neutral' },
   'project.status-changed': { icon: 'folder', tone: 'info' },
   'comment.mentioned': { icon: 'comment', tone: 'gold' },
+  'work-item.commented': { icon: 'comment', tone: 'info' },
   'approval.requested': { icon: 'approval', tone: 'gold' },
   'approval.decided': { icon: 'check', tone: 'success' },
   'approval.superseded': { icon: 'alert', tone: 'warning' },
