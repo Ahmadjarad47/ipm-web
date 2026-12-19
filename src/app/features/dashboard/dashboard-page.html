@@ -293,7 +293,6 @@
       <ol class="timeline">
         @for (e of activityValue(); track e.id) {
           <li>
-            <app-avatar [name]="e.actorId | userName" [size]="30" />
             <div>
               <p>
                 <strong>{{ e.actorId | userName }}</strong> {{ actionLabel(e) }}

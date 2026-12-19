@@ -153,7 +153,7 @@
 
 <ng-template #timeCell let-row>{{ row.at | appDate: true }}</ng-template>
 <ng-template #actorCell let-row>
-  <span class="actor"><app-avatar [name]="row.actorId | userName" [size]="24" />{{ row.actorId | userName }}</span>
+  <span class="actor">{{ row.actorId | userName }}</span>
 </ng-template>
 <ng-template #actionCell let-row>
   @if (actionLabel(row.action); as label) {

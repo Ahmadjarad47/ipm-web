@@ -32,23 +32,11 @@
         color: #1c1f1e;
         font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
       }
-      .app-boot__logo {
-        display: grid;
-        place-items: center;
-        width: 64px;
-        height: 64px;
-        border-radius: 16px;
-        background: #b9a779;
-        color: #002623;
-        font-size: 32px;
-        font-weight: 700;
-        box-shadow: 0 0 0 6px rgb(185 167 121 / 22%);
-        animation: boot-pulse 1.6s ease-in-out infinite;
-      }
       .app-boot__name {
         margin: 0;
         font-size: 18px;
         font-weight: 600;
+        animation: boot-pulse 1.6s ease-in-out infinite;
       }
       @keyframes boot-pulse {
         50% {
@@ -64,7 +52,7 @@
       .app-boot.is-failed .app-boot__fail {
         display: block;
       }
-      .app-boot.is-failed .app-boot__logo {
+      .app-boot.is-failed .app-boot__name {
         animation: none;
       }
       @media (prefers-color-scheme: dark) {
@@ -78,7 +66,7 @@
         color: #e8ece9;
       }
       @media (prefers-reduced-motion: reduce) {
-        .app-boot__logo {
+        .app-boot__name {
           animation: none;
         }
       }
@@ -87,7 +75,6 @@
   <body>
     <app-root>
       <div class="app-boot" role="status" aria-live="polite">
-        <span class="app-boot__logo" aria-hidden="true">م</span>
         <p class="app-boot__name">نظام إدارة المشاريع الداخلي</p>
         <p class="app-boot__fail">تعذّر تحميل التطبيق. أعد تحميل الصفحة.</p>
       </div>

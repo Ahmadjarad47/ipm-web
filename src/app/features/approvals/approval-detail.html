@@ -14,7 +14,7 @@
     @if (r.overdue) {
       <app-badge tone="danger">متأخر</app-badge>
     }
-    <span class="who"><app-avatar [name]="r.requesterId | userName" [size]="24" /> {{ r.requesterId | userName }}</span>
+    <span class="who">{{ r.requesterId | userName }}</span>
     <span class="age muted">
       أُنشئ {{ r.createdAt | appDate: true }} · <span [class.warn]="r.overdue">{{ age() }}</span>
       @if (sla(); as text) {

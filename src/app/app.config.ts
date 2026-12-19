@@ -8,7 +8,9 @@ import {
   withComponentInputBinding,
   withInMemoryScrolling,
   withNavigationErrorHandler,
+  withViewTransitions,
 } from '@angular/router';
+import { skipSamePageTransition } from '@core/layout/page-transition';
 import { AppErrorHandler } from '@core/layout/app-error-handler';
 import { AppTitleStrategy } from '@core/layout/title-strategy';
 import { AuthService } from '@core/auth/auth.service';
@@ -33,6 +35,8 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
+      // Page changes cross-fade the main content (styles/_motion.scss); the shell stays still.
+      withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated: skipSamePageTransition }),
       // Failed lazy chunks / resolvers: offline page when disconnected, otherwise the 500 page (NFR-11).
       withNavigationErrorHandler(() => {
         const router = inject(Router);

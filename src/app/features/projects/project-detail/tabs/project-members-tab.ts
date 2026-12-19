@@ -11,7 +11,6 @@ import { ToastService } from '@core/notifications/toast.service';
 import { ProjectsApi } from '@domain/projects/project.api';
 import { ProjectMember, ProjectMembersResult, ProjectSummary } from '@domain/projects/project.models';
 import { RoleLookup, UserLookup } from '@domain/users/user.api';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { MemberWarningsData, MemberWarningsDialog } from '../member-warnings-dialog';
@@ -26,14 +25,13 @@ let nextId = 0;
 
 @Component({
   selector: 'app-project-members-tab',
-  imports: [MatButtonModule, MatFormFieldModule, MatSelectModule, MatTooltip, Avatar, Icon, EmptyState],
+  imports: [MatButtonModule, MatFormFieldModule, MatSelectModule, MatTooltip, Icon, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (project().members.length) {
       <ul class="members">
         @for (m of project().members; track m.userId) {
           <li>
-            <app-avatar [name]="nameOf(m.userId)" [size]="36" />
             <div class="who">
               <strong>{{ nameOf(m.userId) }}</strong>
               <span class="muted">{{ titleOf(m.userId) }}</span>

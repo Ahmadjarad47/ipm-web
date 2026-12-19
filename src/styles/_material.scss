@@ -197,8 +197,13 @@ html {
   box-shadow: none;
 }
 
-// Inline app icons inside Material icon buttons stay centred.
-.mat-mdc-icon-button app-icon {
+// Icons inside Material icon buttons sit at the exact centre of the button. The button is a block with
+// Material's 24px font and line-height, so an inline icon would ride the text baseline and drop a few
+// pixels; pinning it to the centre keeps every icon button (any size, padding or badge) aligned the same.
+.mat-mdc-icon-button > app-icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   display: inline-grid;
   place-items: center;
 }

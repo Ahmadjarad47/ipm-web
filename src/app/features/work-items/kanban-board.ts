@@ -11,7 +11,7 @@ import { WorkItem } from '@domain/work-items/work-item.models';
 import { Status } from '@domain/workflow/workflow.models';
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
 import { PriorityBadge, TypeChip } from '@shared/domain-ui/domain-ui';
-import { AvatarStack } from '@shared/ui/avatar/avatar';
+import { AssigneeNames } from '@shared/ui/assignee-names/assignee-names';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
@@ -51,7 +51,7 @@ const todayIso = (): string => {
  */
 @Component({
   selector: 'app-kanban-board',
-  imports: [NgTemplateOutlet, RouterLink, TypeChip, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe, DevIndicatorView, ActionMenu, Skeleton, ErrorState, EmptyState, Icon, MatButtonModule],
+  imports: [NgTemplateOutlet, RouterLink, TypeChip, PriorityBadge, AssigneeNames, AppDatePipe, UserNamesPipe, DevIndicatorView, ActionMenu, Skeleton, ErrorState, EmptyState, Icon, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kanban-board.html',
   styleUrl: './kanban-board.scss',

@@ -73,19 +73,6 @@
   }
 }
 
-.logo {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: var(--c-gold-500);
-  color: var(--c-on-gold);
-  box-shadow: 0 0 0 4px rgb(185 167 121 / 18%);
-  font-size: 22px;
-  font-weight: 700;
-}
-
 .nav {
   flex: 1;
   overflow-y: auto;
@@ -156,10 +143,6 @@
   border-radius: 14px;
   background: color-mix(in srgb, var(--on-brand-accent) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--on-brand-accent) 16%, transparent);
-
-  app-avatar {
-    border-color: var(--c-emerald-800);
-  }
 }
 
 .me-info {
@@ -550,8 +533,7 @@
   gap: var(--s-2);
   min-height: 38px;
   margin-inline-start: 6px;
-  padding: 3px;
-  padding-inline: 3px 14px;
+  padding: 3px 14px;
   border: 0;
   border-radius: 14px;
   background: var(--m-frost);
@@ -570,6 +552,10 @@
     box-shadow: var(--shadow-xs), var(--focus-ring);
   }
 
+  .who-icon {
+    display: none;
+  }
+
   .who {
     display: flex;
     flex-direction: column;
@@ -586,7 +572,13 @@
   }
 
   @media (max-width: 720px) {
+    justify-content: center;
+    min-width: 38px;
     padding-inline: 4px;
+
+    .who-icon {
+      display: inline-flex;
+    }
 
     .who {
       display: none;

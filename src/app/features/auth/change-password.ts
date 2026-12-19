@@ -24,7 +24,6 @@ import { PasswordChange } from './password-change';
   template: `
     <div class="login">
       <section class="hero on-dark" aria-hidden="true">
-        <span class="logo">م</span>
         <h2>نظام إدارة المشاريع الداخلي</h2>
         <p>خطوة أخيرة قبل البدء: اختر كلمة مرور خاصة بك لحماية حسابك.</p>
         <ul>
@@ -37,7 +36,6 @@ import { PasswordChange } from './password-change';
       <section class="panel">
         <form id="cp-form" class="card form" [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="submitting()">
           <div class="brand-compact">
-            <span class="logo logo--sm" aria-hidden="true">م</span>
             <span>نظام إدارة المشاريع الداخلي</span>
           </div>
           <h1>اختر كلمة مرور جديدة</h1>

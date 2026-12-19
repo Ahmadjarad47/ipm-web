@@ -2,7 +2,6 @@
 
 <aside id="sidebar" class="sidebar" [class.open]="sidebarOpen()" [attr.inert]="drawerHidden() ? '' : null" aria-label="القائمة الرئيسية">
   <div class="brand">
-    <span class="logo" aria-hidden="true">م</span>
     <div>
       <strong>إدارة المشاريع</strong>
       <small>النظام الداخلي</small>
@@ -25,7 +24,6 @@
 
   @if (auth.user(); as user) {
     <div class="me">
-      <app-avatar [name]="user.name" [size]="36" />
       <div class="me-info">
         <strong>{{ user.name }}</strong>
         <small>{{ user.title }}</small>
@@ -114,7 +112,7 @@
       @if (auth.user(); as user) {
         <div class="user-menu">
           <button #userBtn type="button" class="avatar-btn" [matMenuTriggerFor]="userMenu" [attr.aria-label]="'قائمة المستخدم: ' + user.name">
-            <app-avatar [name]="user.name" [size]="34" />
+            <app-icon class="who-icon" name="user" [size]="18" />
             <span class="who"><strong>{{ user.name }}</strong><small>{{ user.title }}</small></span>
           </button>
           <mat-menu #userMenu="matMenu" class="user-menu-panel" xPosition="before" aria-label="قائمة المستخدم">

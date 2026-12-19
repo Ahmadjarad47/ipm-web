@@ -143,7 +143,6 @@
           <h2><a class="pcard-link" [routerLink]="['/projects', p.id]">{{ p.name }}</a></h2>
           <app-project-progress [progress]="p.progress" />
           <div class="row meta">
-            <app-avatar [name]="p.ownerId | userName" [size]="24" />
             <span>{{ p.ownerId | userName }}</span>
             <span class="spacer"></span>
             <span class="muted">{{ p.endDate | appDate }}</span>
@@ -166,7 +165,7 @@
 <ng-template #statusTpl let-p><app-status-badge [statusId]="p.statusId" /></ng-template>
 <ng-template #progressTpl let-p><app-project-progress [progress]="p.progress" /></ng-template>
 <ng-template #ownerTpl let-p>
-  <span class="row owner"><app-avatar [name]="p.ownerId | userName" [size]="24" />{{ p.ownerId | userName }}</span>
+  <span class="row owner">{{ p.ownerId | userName }}</span>
 </ng-template>
 <ng-template #startTpl let-p>{{ p.startDate | appDate }}</ng-template>
 <ng-template #endTpl let-p>{{ p.endDate | appDate }}</ng-template>

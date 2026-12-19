@@ -156,14 +156,14 @@
               } @else if (canAssign()) {
                 <button type="button" class="inline-btn" aria-label="تعديل المكلّفين" (click)="startEdit('assignees')">
                   @if (it.assigneeIds.length) {
-                    <app-avatar-stack [names]="it.assigneeIds | userNames" />
+                    <app-assignee-names [names]="it.assigneeIds | userNames" />
                   } @else {
                     <span class="muted">غير مُكلَّف</span>
                   }
                   <app-icon name="edit" [size]="12" />
                 </button>
               } @else {
-                <app-avatar-stack [names]="it.assigneeIds | userNames" />
+                <app-assignee-names [names]="it.assigneeIds | userNames" />
               }
             </dd>
 

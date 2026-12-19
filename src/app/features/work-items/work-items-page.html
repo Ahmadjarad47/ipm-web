@@ -104,7 +104,7 @@
 <ng-template #projectCell let-row><span class="ltr">{{ projects.get(row.projectId)?.code ?? '—' }}</span></ng-template>
 <ng-template #statusCell let-row><app-status-badge [statusId]="row.statusId" /></ng-template>
 <ng-template #priorityCell let-row><app-priority-badge [priority]="row.priority" /></ng-template>
-<ng-template #assigneesCell let-row><app-avatar-stack [names]="row.assigneeIds | userNames" [size]="26" /></ng-template>
+<ng-template #assigneesCell let-row><app-assignee-names [names]="row.assigneeIds | userNames" /></ng-template>
 <ng-template #dueCell let-row>
   <span class="nowrap" [class.late]="overdue(row)">{{ row.dueDate | appDate }}</span>
   @if (overdue(row)) {

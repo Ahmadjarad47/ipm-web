@@ -15,7 +15,6 @@ import { rxResource } from '@core/state/safe-resource';
 import { DepartmentsApi } from '@domain/departments/department.api';
 import { DepartmentMember } from '@domain/departments/department.models';
 import { AppDatePipe } from '@shared/pipes/pipes';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { Badge } from '@shared/ui/badge/badge';
 import { DataTable } from '@shared/ui/data-table/data-table';
 import { CellContext, ColumnDef, loadTablePrefs } from '@shared/ui/data-table/data-table.models';
@@ -30,7 +29,7 @@ const TABLE_ID = 'department-members';
 /** The department's members, optionally with everyone who has left it. */
 @Component({
   selector: 'app-department-members',
-  imports: [MatCheckbox, DataTable, Avatar, Badge, AppDatePipe, EmptyState, ErrorState, Skeleton],
+  imports: [MatCheckbox, DataTable, Badge, AppDatePipe, EmptyState, ErrorState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card" aria-label="موظفو القسم">
@@ -78,7 +77,6 @@ const TABLE_ID = 'department-members';
 
     <ng-template #nameTpl let-m>
       <span class="row">
-        <app-avatar [name]="m.name" [size]="30" />
         <strong>{{ m.name }}</strong>
         @if (!m.active) {
           <app-badge tone="neutral">حساب معطّل</app-badge>

@@ -12,7 +12,6 @@ import { NotificationSeenDirective } from '@core/notifications/notification-seen
 import { NotificationStore } from '@core/notifications/notification.store';
 import { Notification } from '@domain/activity/activity.models';
 import { notificationVisual } from '@features/notifications/notification-kind';
-import { Avatar } from '@shared/ui/avatar/avatar';
 import { Icon } from '@shared/ui/icon/icon';
 import { RelativeTimePipe } from '@shared/pipes/pipes';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
@@ -35,7 +34,6 @@ type NotifTab = 'all' | 'unread';
     RouterLink,
     RouterLinkActive,
     Icon,
-    Avatar,
     RelativeTimePipe,
     OfflineBanner,
     ContextMenu,

@@ -1,5 +1,7 @@
 import { afterNextRender, afterRenderEffect, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, model, viewChild } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
+import { prefersReducedMotion } from '@shared/util/platform';
 
 export interface TabItem<K extends string = string> {
   readonly key: K;
@@ -59,6 +61,30 @@ export class Tabs<K extends string = string> {
         if (prefix) el.setAttribute('aria-controls', prefix + key);
         else el.removeAttribute('aria-controls');
       }
+    });
+
+    // Switching tabs slides the new panel in from the side of the chosen tab. Panels are the parent's,
+    // found by their aria-labelledby (= idPrefix + key); the first render and an unchanged tab do not animate.
+    const doc = inject(DOCUMENT);
+    let shown: K | undefined;
+    afterRenderEffect(() => {
+      const key = this.active();
+      const before = shown;
+      shown = key;
+      if (before === undefined || before === key || prefersReducedMotion()) return;
+      const panel = doc.querySelector<HTMLElement>(`[role="tabpanel"][aria-labelledby="${CSS.escape(this.idPrefix() + key)}"]`);
+      if (!panel?.animate) return;
+      const keys = this.tabs().map((t) => t.key);
+      const forward = keys.indexOf(key) > keys.indexOf(before);
+      const rtl = getComputedStyle(this.host.nativeElement).direction === 'rtl';
+      const dx = (forward !== rtl ? 1 : -1) * 16;
+      panel.animate(
+        [
+          { opacity: 0, transform: `translateX(${dx}px)` },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
     });
 
     // Material scrolls the active tab into view only when the selection changes. When the bar

@@ -9,7 +9,7 @@ import { WorkItemsApi } from '@domain/work-items/work-item.api';
 import { WorkItem } from '@domain/work-items/work-item.models';
 import { PriorityBadge, StatusBadge, TypeChip } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, UserNamesPipe } from '@shared/pipes/pipes';
-import { AvatarStack } from '@shared/ui/avatar/avatar';
+import { AssigneeNames } from '@shared/ui/assignee-names/assignee-names';
 import { DataTable } from '@shared/ui/data-table/data-table';
 import { CellContext, ColumnDef } from '@shared/ui/data-table/data-table.models';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
@@ -27,7 +27,7 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-project-work-items-tab',
-  imports: [MatButtonModule, CanDirective, DataTable, Icon, EmptyState, ErrorState, Skeleton, RouterLink, TypeChip, StatusBadge, PriorityBadge, AvatarStack, AppDatePipe, UserNamesPipe],
+  imports: [MatButtonModule, CanDirective, DataTable, Icon, EmptyState, ErrorState, Skeleton, RouterLink, TypeChip, StatusBadge, PriorityBadge, AssigneeNames, AppDatePipe, UserNamesPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="row bar">
@@ -87,7 +87,7 @@ const PAGE_SIZE = 10;
     <ng-template #typeTpl let-w><app-type-chip [typeId]="w.typeId" /></ng-template>
     <ng-template #statusTpl let-w><app-status-badge [statusId]="w.statusId" /></ng-template>
     <ng-template #priorityTpl let-w><app-priority-badge [priority]="w.priority" /></ng-template>
-    <ng-template #assigneesTpl let-w><app-avatar-stack [names]="w.assigneeIds | userNames" /></ng-template>
+    <ng-template #assigneesTpl let-w><app-assignee-names [names]="w.assigneeIds | userNames" /></ng-template>
     <ng-template #dueTpl let-w>{{ w.dueDate | appDate }}</ng-template>
   `,
   styles: `
