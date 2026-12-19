@@ -78,3 +78,11 @@
 @media (pointer: coarse) {
   .inline-btn, .meta button { min-block-size: 44px; }
 }
+
+.meta .spacer { flex: 1; }
+.watch { display: inline-flex; align-items: center; gap: var(--s-1); }
+.watch .on { border-color: var(--c-primary); color: var(--c-primary-fg); background: var(--c-emerald-50); }
+.watch .count { min-inline-size: 0; }
+.card-head { display: flex; align-items: center; gap: var(--s-2); }
+.card-head .section-title { margin: 0; }
+.totals { display: grid; gap: var(--s-2); margin-block-start: var(--s-3); padding-block-start: var(--s-3); border-block-start: 1px solid var(--c-border); font-size: var(--fs-sm); }

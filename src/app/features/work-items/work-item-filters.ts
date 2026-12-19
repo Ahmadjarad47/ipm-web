@@ -15,9 +15,9 @@ export interface ListUrlState {
 /** Filters whose value is a list of ids ("any of"). */
 export const LIST_FILTER_KEYS = ['typeId', 'statusId', 'priority', 'assigneeIds'] as const;
 /** Filters whose value is a plain string. */
-export const TEXT_FILTER_KEYS = ['projectId', 'parentId', 'blockedBy', 'blocking', 'dueFrom', 'dueTo', 'createdFrom', 'createdTo'] as const;
+export const TEXT_FILTER_KEYS = ['projectId', 'versionId', 'accountableId', 'parentId', 'blockedBy', 'blocking', 'dueFrom', 'dueTo', 'createdFrom', 'createdTo'] as const;
 /** Yes/no filters; `false` is meaningful for the tri-state ones. */
-export const FLAG_FILTER_KEYS = ['hasChildren', 'hasDependency', 'unblocked', 'unassigned', 'overdue'] as const;
+export const FLAG_FILTER_KEYS = ['hasChildren', 'hasDependency', 'unblocked', 'unassigned', 'overdue', 'watchedByMe'] as const;
 /** Tri-state flags that can also be explicitly "no". */
 const TRI_STATE = new Set<string>(['hasChildren', 'hasDependency']);
 
@@ -100,6 +100,9 @@ export interface ChipLabels {
 
 export const FILTER_GROUP_LABELS: Readonly<Record<string, string>> = {
   projectId: 'المشروع',
+  versionId: 'الإصدار',
+  accountableId: 'المسؤول',
+  watchedByMe: 'أتابعها',
   typeId: 'النوع',
   statusId: 'الحالة',
   priority: 'الأولوية',
@@ -135,9 +138,10 @@ export function activeChips(filters: FilterMap, resolve: (key: string, value: st
   return chips;
 }
 
-/** Filters after removing one chip (a single list value or the whole key). */
+/** Filters after removing one chip (a single list value or the whole key). A version belongs to its project: both go together. */
 export function withoutChip(filters: FilterMap, chip: FilterChip): FilterMap {
   const next: Record<string, FilterValue> = { ...filters };
+  if (chip.key === 'projectId') delete next['versionId'];
   const current = next[chip.key];
   if (chip.value !== undefined && Array.isArray(current)) {
     const rest = current.filter((v) => String(v) !== chip.value);

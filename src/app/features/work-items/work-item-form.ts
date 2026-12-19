@@ -10,6 +10,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '@core/auth/auth.service';
 import { ProjectLookup } from '@domain/projects/project.api';
+import { VersionsApi } from '@domain/projects/version.api';
+import { assignableVersions, ProjectVersion } from '@domain/projects/version.models';
 import { UserLookup } from '@domain/users/user.api';
 import { WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { FieldValue, Priority, WorkItem, WorkItemCreate } from '@domain/work-items/work-item.models';
@@ -19,6 +21,7 @@ import { pluralAr } from '@shared/util/plural-ar';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DynamicFields, DynamicFieldsGroup, syncDynamicControls } from '@shared/ui/dynamic-field/dynamic-fields';
 import { AssigneePicker } from './assignee-picker';
+import { parseHours, planningProblems } from './planning-logic';
 import { asApiError, isAssigneeDepartmentError, ltr, newAssigneeDepartments, noMembersText, notBlank, PRIORITY_OPTIONS, WORK_ITEM_COUNT } from './work-item-utils';
 
 export interface WorkItemFormData {
@@ -111,6 +114,42 @@ const REQUIRED_MESSAGES: Readonly<Record<string, string>> = {
           <mat-datepicker #duePicker />
           <mat-error>{{ errors()['dueDate'] }}</mat-error>
         </mat-form-field>
+        <h3 class="section-title span-2 plan-title">التخطيط <small class="muted">(اختياري)</small></h3>
+        @if (canAssign()) {
+          <mat-form-field>
+            <mat-label>المسؤول</mat-label>
+            <mat-select [id]="uid + '-wi-accountable'" formControlName="accountableId" [errorStateMatcher]="matcher('accountableId')">
+              <mat-option [value]="null">— بدون —</mat-option>
+              @for (u of memberUsers(); track u.id) {
+                <mat-option [value]="u.id">{{ u.name }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ errors()['accountableId'] }}</mat-error>
+          </mat-form-field>
+        }
+        <mat-form-field>
+          <mat-label>الإصدار</mat-label>
+          <mat-select [id]="uid + '-wi-version'" formControlName="versionId" [errorStateMatcher]="matcher('versionId')">
+            <mat-option [value]="null">— بدون —</mat-option>
+            @for (v of openVersions(); track v.id) {
+              <mat-option [value]="v.id">{{ v.name }}</mat-option>
+            }
+          </mat-select>
+          @if (!openVersions().length && projectId()) {
+            <mat-hint>لا توجد إصدارات مفتوحة في المشروع.</mat-hint>
+          }
+          <mat-error>{{ errors()['versionId'] }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الساعات المقدّرة</mat-label>
+          <input matInput class="ltr" dir="ltr" type="number" min="0" step="0.25" inputmode="decimal" [id]="uid + '-wi-estimate'" formControlName="estimateHours" [errorStateMatcher]="matcher('estimateHours')" />
+          <mat-error>{{ errors()['estimateHours'] }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>الساعات المتبقية</mat-label>
+          <input matInput class="ltr" dir="ltr" type="number" min="0" step="0.25" inputmode="decimal" [id]="uid + '-wi-remaining'" formControlName="remainingHours" [errorStateMatcher]="matcher('remainingHours')" />
+          <mat-error>{{ errors()['remainingHours'] }}</mat-error>
+        </mat-form-field>
         @if (canAssign()) {
           <div class="span-2 assignees">
             <span class="label">المكلّفون</span>
@@ -144,6 +183,8 @@ const REQUIRED_MESSAGES: Readonly<Record<string, string>> = {
   styles: `
     :host { display: block; max-inline-size: calc(100vw - 32px); }
     .fields-title { margin-block: var(--s-4) var(--s-2); }
+    .plan-title { margin-block: var(--s-2) 0; }
+    .plan-title small { font-weight: 400; font-size: var(--fs-xs); }
     mat-form-field { min-inline-size: 0; }
     .assignees > .label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
     .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
@@ -159,6 +200,7 @@ export class WorkItemForm {
   private readonly projectLookup = inject(ProjectLookup);
   private readonly typeLookup = inject(WorkItemTypeLookup);
   private readonly users = inject(UserLookup);
+  private readonly versionsApi = inject(VersionsApi);
 
   protected readonly ltr = ltr;
   protected readonly priorities = PRIORITY_OPTIONS;
@@ -172,6 +214,10 @@ export class WorkItemForm {
     startDate: new FormControl<string | null>(null),
     dueDate: new FormControl<string | null>(null),
     parentId: new FormControl<string | null>(null),
+    accountableId: new FormControl<string | null>(null),
+    versionId: new FormControl<string | null>(null),
+    estimateHours: new FormControl<string | number | null>(null),
+    remainingHours: new FormControl<string | number | null>(null),
   });
   protected readonly fieldsGroup: DynamicFieldsGroup = new FormRecord<FormControl<FieldValue>>({});
 
@@ -180,7 +226,7 @@ export class WorkItemForm {
   /** The server refused an assignee's department; shown under the picker. */
   protected readonly assigneeError = signal('');
 
-  private readonly projectId = toSignal(this.form.controls.projectId.valueChanges, { initialValue: this.form.controls.projectId.value });
+  protected readonly projectId = toSignal(this.form.controls.projectId.valueChanges, { initialValue: this.form.controls.projectId.value });
   private readonly typeId = toSignal(this.form.controls.typeId.valueChanges, { initialValue: this.form.controls.typeId.value });
 
   protected readonly projects = computed(() =>
@@ -196,6 +242,20 @@ export class WorkItemForm {
   protected readonly canAssign = computed(() => this.auth.can('tasks.assign', this.projectId()));
   protected readonly memberIds = computed(() => (this.project()?.members ?? []).map((m) => m.userId));
   protected readonly emptyMembersText = computed(() => noMembersText(this.projectId(), this.projectLookup));
+  /** Active project members, for the accountable picker. */
+  protected readonly memberUsers = computed(() =>
+    this.memberIds()
+      .map((id) => this.users.get(id))
+      .filter((u): u is NonNullable<typeof u> => !!u && u.active)
+      .sort((a, b) => a.name.localeCompare(b.name, 'ar')),
+  );
+  private readonly versions = rxResource({
+    params: () => this.projectId() || undefined,
+    stream: ({ params }) => this.versionsApi.forProject(params),
+    defaultValue: [] as readonly ProjectVersion[],
+  });
+  /** Only open versions take new work. */
+  protected readonly openVersions = computed(() => assignableVersions(this.versions.value()));
 
   private readonly candidates = rxResource({
     params: () => this.projectId() || undefined,
@@ -239,10 +299,14 @@ export class WorkItemForm {
         if (current && !ids.has(current)) this.form.controls.parentId.setValue(null);
       });
     });
-    // Assignees belong to the project; reset when it changes.
+    // Assignees, the accountable and the version belong to the project; reset when it changes.
     effect(() => {
       this.projectId();
-      untracked(() => this.form.controls.assigneeIds.setValue([]));
+      untracked(() => {
+        this.form.controls.assigneeIds.setValue([]);
+        this.form.controls.accountableId.setValue(null);
+        this.form.controls.versionId.setValue(null);
+      });
     });
   }
 
@@ -284,6 +348,18 @@ export class WorkItemForm {
     if (this.form.invalid || this.fieldsGroup.invalid) return;
     const v = this.form.getRawValue();
     const assigneeIds = this.canAssign() ? v.assigneeIds : [];
+    const planning = {
+      accountableId: this.canAssign() ? v.accountableId : null,
+      versionId: v.versionId,
+      estimateHours: parseHours(v.estimateHours),
+      remainingHours: parseHours(v.remainingHours),
+      progressPercent: null,
+    };
+    const problems = planningProblems(planning, true);
+    if (Object.keys(problems).length) {
+      this.errors.set(problems);
+      return;
+    }
     const payload: WorkItemCreate = {
       projectId: v.projectId,
       typeId: v.typeId,
@@ -296,6 +372,11 @@ export class WorkItemForm {
       dueDate: v.dueDate || null,
       parentId: v.parentId || null,
       fields: this.fieldsGroup.getRawValue(),
+      // Only what was chosen is sent: an empty planning keeps the request as it was before planning existed.
+      ...(planning.accountableId ? { accountableId: planning.accountableId } : {}),
+      ...(planning.versionId ? { versionId: planning.versionId } : {}),
+      ...(planning.estimateHours !== null ? { estimateHours: planning.estimateHours } : {}),
+      ...(planning.remainingHours !== null ? { remainingHours: planning.remainingHours } : {}),
     };
     this.saving.set(true);
     this.api.create(payload).subscribe({

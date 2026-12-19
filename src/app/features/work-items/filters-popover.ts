@@ -11,6 +11,8 @@ import { rxResource } from '@core/state/safe-resource';
 import { AuthService } from '@core/auth/auth.service';
 import { FilterValue } from '@core/models/entity.model';
 import { ProjectLookup } from '@domain/projects/project.api';
+import { VersionsApi } from '@domain/projects/version.api';
+import { ProjectVersion, sortVersions } from '@domain/projects/version.models';
 import { UserLookup } from '@domain/users/user.api';
 import { WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { StatusLookup } from '@domain/workflow/workflow.api';
@@ -138,6 +140,26 @@ let nextId = 0;
             </mat-select>
           </mat-form-field>
 
+          @if (text1('projectId')) {
+            <mat-form-field>
+              <mat-label>الإصدار</mat-label>
+              <mat-select [id]="uid + '-f-version'" [value]="text1('versionId')" (selectionChange)="setValue('versionId', $event.value)">
+                <mat-option value="">كل الإصدارات</mat-option>
+                @for (v of versions(); track v.id) {
+                  <mat-option [value]="v.id">{{ v.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+          <mat-form-field>
+            <mat-label>المسؤول</mat-label>
+            <mat-select [id]="uid + '-f-accountable'" [value]="text1('accountableId')" (selectionChange)="setValue('accountableId', $event.value)">
+              <mat-option value="">الكل</mat-option>
+              @for (u of activeUsers(); track u.id) {
+                <mat-option [value]="u.id">{{ u.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
           <fieldset class="group">
             <legend>النوع</legend>
             @for (t of activeTypes(); track t.id) {
@@ -224,6 +246,7 @@ let nextId = 0;
           <div class="group">
             <mat-checkbox [checked]="flag('unblocked')" (change)="setFlag('unblocked', $event.checked)">غير محجوب</mat-checkbox>
             <mat-checkbox [checked]="flag('overdue')" (change)="setFlag('overdue', $event.checked)">متأخرة فقط</mat-checkbox>
+            <mat-checkbox [checked]="flag('watchedByMe')" (change)="setFlag('watchedByMe', $event.checked)">أتابعها</mat-checkbox>
           </div>
         </div>
         <div class="foot">
@@ -252,6 +275,7 @@ export class FiltersPopover {
   private readonly typeLookup = inject(WorkItemTypeLookup);
   private readonly statusLookup = inject(StatusLookup);
   private readonly users = inject(UserLookup);
+  private readonly versionsApi = inject(VersionsApi);
 
   readonly filters = input.required<FilterMap>();
   /** Display text of picked items (id -> ref), resolved by the page. */
@@ -268,6 +292,13 @@ export class FiltersPopover {
   protected readonly activeTypes = computed(() => this.typeLookup.items().filter((t) => t.active));
   protected readonly statuses = computed(() => this.statusLookup.items().filter((s) => s.scope === 'work-item' && s.active).sort((a, b) => a.order - b.order));
   protected readonly activeUsers = computed(() => this.users.items().filter((u) => u.active));
+  /** Versions belong to one project: offered only once a project is chosen. */
+  private readonly versionList = rxResource({
+    params: () => this.text1('projectId') || undefined,
+    stream: ({ params }) => this.versionsApi.forProject(params),
+    defaultValue: [] as readonly ProjectVersion[],
+  });
+  protected readonly versions = computed(() => sortVersions(this.versionList.value()));
   protected readonly activeCount = computed(() =>
     Object.values(this.filters()).filter((v) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length)).length,
   );
@@ -318,6 +349,15 @@ export class FiltersPopover {
   }
 
   protected setValue(key: string, value: string): void {
+    // A version belongs to one project: changing the project drops it.
+    if (key === 'projectId' && value !== this.text1('projectId')) {
+      const next: Record<string, FilterValue> = { ...this.filters() };
+      delete next['versionId'];
+      if (value) next['projectId'] = value;
+      else delete next['projectId'];
+      this.filtersChange.emit(next);
+      return;
+    }
     this.set(key, value || undefined);
   }
 

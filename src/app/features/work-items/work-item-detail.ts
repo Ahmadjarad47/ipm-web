@@ -1,4 +1,3 @@
-import { environment } from '@env/environment';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -17,18 +16,21 @@ import { ToastService } from '@core/notifications/toast.service';
 import { ApprovalRequestsApi } from '@domain/approvals/approval.api';
 import { APPROVER_POSITION_LABELS, ApprovalRequest, ApprovalStage, ApproverPosition } from '@domain/approvals/approval.models';
 import { ProjectLookup } from '@domain/projects/project.api';
+import { VersionsApi } from '@domain/projects/version.api';
+import { ProjectVersion, VERSION_STATUS_LABELS } from '@domain/projects/version.models';
+import { SettingsStore } from '@domain/settings/settings.api';
 import { RoleLookup, UserLookup } from '@domain/users/user.api';
 import { RelationsApi, WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { Priority, PRIORITY_LABELS, WorkItem } from '@domain/work-items/work-item.models';
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
 import { Transition } from '@domain/workflow/workflow.models';
 import { ActivityLog } from '@shared/domain-ui/activity-log';
-import { AttachmentsPanel } from '@shared/domain-ui/attachments-panel';
 import { CommentsPanel } from '@shared/domain-ui/comments-panel';
 import { ApprovalStatusBadge, PriorityBadge, TypeChip } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, UserNamePipe, UserNamesPipe } from '@shared/pipes/pipes';
 import { AssigneeNames } from '@shared/ui/assignee-names/assignee-names';
 import { Badge } from '@shared/ui/badge/badge';
+import { PercentBar } from '@shared/ui/percent-bar/percent-bar';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
@@ -51,6 +53,10 @@ import { StatusHistory } from './status-history';
 import { TransitionDialog, TransitionDialogData } from './transition-dialog';
 import { TypeChangeData, TypeChangeDialog } from './type-change-dialog';
 import { WorkItemEditData, WorkItemEditDialog } from './work-item-edit-dialog';
+import { WorkItemAttachments } from './work-item-attachments';
+import { PlanningDialog, PlanningDialogData } from './planning-dialog';
+import { formatHours } from './planning-logic';
+import { WatchersDialog, WatchersDialogData } from './watchers-dialog';
 import { asApiError, dateInputValue, isAssigneeDepartmentError, isItemOverdue, ltr, newAssigneeDepartments, noMembersText, PRIORITY_OPTIONS } from './work-item-utils';
 
 type DetailTab = 'hierarchy' | 'relations' | 'history' | 'assignments' | 'comments' | 'attachments' | 'graph' | 'activity';
@@ -72,7 +78,7 @@ interface ApprovalRow {
   selector: 'app-work-item-detail',
   imports: [
     RouterLink, PageHeader, EmptyState, ErrorState, Skeleton, Icon, Tabs, TypeChip, PriorityBadge, AssigneeNames, AppDatePipe, UserNamePipe,
-    UserNamesPipe, CommentsPanel, ActivityLog, AttachmentsPanel, HierarchyPanel, RelationsPanel, StatusHistory, ItemGraphTab, DevPanel, ApprovalStatusBadge,
+    UserNamesPipe, CommentsPanel, ActivityLog, WorkItemAttachments, PercentBar, HierarchyPanel, RelationsPanel, StatusHistory, ItemGraphTab, DevPanel, ApprovalStatusBadge,
     ActionMenu, AssigneePicker, AssignmentHistory, Badge,
     MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
@@ -96,6 +102,8 @@ export class WorkItemDetail {
   private readonly users = inject(UserLookup);
   private readonly roles = inject(RoleLookup);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly versionsApi = inject(VersionsApi);
+  private readonly settings = inject(SettingsStore);
 
   readonly id = input.required<string>();
 
@@ -196,12 +204,78 @@ export class WorkItemDetail {
       { key: 'history', label: 'سجل الحالة' },
       { key: 'assignments', label: 'سجل التكليف' },
       { key: 'comments', label: 'التعليقات' },
-      ...(environment.features.attachments ? [{ key: 'attachments' as const, label: 'المرفقات' }] : []),
+      { key: 'attachments', label: 'المرفقات', count: this.item()?.attachmentCount ?? 0 },
       ...(this.canViewRelations() ? [{ key: 'graph' as const, label: 'المخطط' }] : []),
       { key: 'activity', label: 'النشاط' },
     ];
     return all;
   });
+
+  // ---------- planning: accountable, version, hours, progress ----------
+
+  /** Versions of the item's project (names for the sidebar, choices for the planning dialog). */
+  private readonly versions = rxResource({
+    params: () => this.item()?.projectId,
+    stream: ({ params }) => this.versionsApi.forProject(params),
+    defaultValue: [] as readonly ProjectVersion[],
+  });
+  protected readonly version = computed(() => this.versions.value().find((v) => v.id === this.item()?.versionId));
+  protected readonly versionLabels = VERSION_STATUS_LABELS;
+  protected readonly progressFromStatus = computed(() => this.settings.value().progressMode === 'status');
+  protected readonly hours = formatHours;
+  protected readonly canPlan = computed(() => !!this.item() && !this.item()!.archived && (this.canEditFields() || this.canAssign()));
+
+  protected editPlanning(): void {
+    const item = this.item();
+    if (!item) return;
+    this.dialog
+      .open<PlanningDialog, PlanningDialogData, WorkItem>(PlanningDialog, {
+        data: {
+          item,
+          versions: this.versions.value(),
+          memberIds: (this.project()?.members ?? []).map((m) => m.userId),
+          canAssign: this.canAssign(),
+          canEdit: this.canEditFields(),
+          progressFromStatus: this.progressFromStatus(),
+        },
+        width: DIALOG_WIDTH.md,
+      })
+      .afterClosed.subscribe((saved) => {
+        if (saved) this.toast.success('تم حفظ التخطيط');
+        this.refresh();
+      });
+  }
+
+  // ---------- watching ----------
+  protected readonly watchBusy = signal(false);
+
+  protected toggleWatch(): void {
+    const item = this.item();
+    if (!item || this.watchBusy()) return;
+    const next = !item.isWatching;
+    this.watchBusy.set(true);
+    this.api.watch(item.id, next).subscribe({
+      next: () => {
+        this.watchBusy.set(false);
+        this.toast.success(next ? 'أنت تتابع هذا العمل الآن' : 'ألغيت متابعة هذا العمل');
+        this.resource.reload();
+      },
+      error: () => this.watchBusy.set(false),
+    });
+  }
+
+  protected showWatchers(): void {
+    const item = this.item();
+    if (!item) return;
+    this.dialog
+      .open<WatchersDialog, WatchersDialogData, boolean>(WatchersDialog, {
+        data: { item, canEdit: !item.archived && this.auth.can('tasks.edit', item.projectId), memberIds: (this.project()?.members ?? []).map((m) => m.userId) },
+        width: DIALOG_WIDTH.sm,
+      })
+      .afterClosed.subscribe((changed) => {
+        if (changed) this.resource.reload();
+      });
+  }
 
   // ---------- workflow ----------
   private readonly category = computed(() => this.statuses.get(this.item()?.statusId)?.category);
