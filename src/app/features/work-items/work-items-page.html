@@ -18,7 +18,7 @@
       (clearAll)="clearFilters()"
     />
     <span class="spacer"></span>
-    <app-views-menu [userId]="userId()" [current]="currentView()" (apply)="applyView($event)" />
+    <app-views-menu [userId]="userId()" [current]="currentView()" [projectId]="selectedProjectId() || null" (apply)="applyView($event)" />
     <mat-button-toggle-group class="seg" aria-label="طريقة العرض" [value]="view()" (change)="setView($event.value)">
       <mat-button-toggle value="table"><app-icon name="list" /> جدول</mat-button-toggle>
       <mat-button-toggle value="kanban"><app-icon name="board" /> كانبان</mat-button-toggle>
