@@ -133,6 +133,13 @@ export interface WorkItem extends Entity {
   readonly watcherCount: number;
   readonly isWatching: boolean;
   readonly attachmentCount: number;
+  /** Hours logged on this item («الوقت المصروف»): the sum of its time entries (R4). */
+  readonly spentHours: number;
+  /**
+   * Detail read only: the statuses the caller may move this item to now (R13, role rules included). `null` when the answer does not
+   * carry it (the list, an older server): the screen then falls back to its own checks.
+   */
+  readonly allowedToStatusIds: readonly string[] | null;
 }
 
 export interface DevIndicator {
@@ -146,6 +153,8 @@ export interface WorkItemTotals {
   readonly remainingHours: number | null;
   /** Weighted by hours; a plain average when no hours are set. */
   readonly progressPercent: number | null;
+  /** Hours logged on every descendant. */
+  readonly spentHours: number | null;
 }
 
 /** `PUT /work-items/{id}/planning`: the full planning set (the accountable needs tasks.assign, the rest tasks.edit). */

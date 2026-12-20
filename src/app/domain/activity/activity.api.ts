@@ -39,10 +39,13 @@ export class AuditApi extends BaseApiService<AuditEvent> {
 }
 
 /** A comment as the API returns it; the edit history is a separate read (`revisions`). */
-type ServerComment = Omit<Comment, 'revisions' | 'updatedAt' | 'attachments'> & { readonly attachments?: Comment['attachments'] | null };
+type ServerComment = Omit<Comment, 'revisions' | 'updatedAt' | 'attachments' | 'reactions'> & {
+  readonly attachments?: Comment['attachments'] | null;
+  readonly reactions?: Comment['reactions'] | null;
+};
 
-/** `attachments` may be missing on older responses: it then defaults to none. */
-const toComment = (c: ServerComment): Comment => ({ ...c, attachments: c.attachments ?? [], revisions: [], updatedAt: c.createdAt });
+/** `attachments` and `reactions` may be missing on older responses: they then default to none. */
+const toComment = (c: ServerComment): Comment => ({ ...c, attachments: c.attachments ?? [], reactions: c.reactions ?? [], revisions: [], updatedAt: c.createdAt });
 
 @Injectable({ providedIn: 'root' })
 export class CommentsApi extends BaseApiService<Comment, Pick<Comment, 'subjectType' | 'subjectId' | 'body'>> {
@@ -81,6 +84,20 @@ export class CommentsApi extends BaseApiService<Comment, Pick<Comment, 'subjectT
   /** Deleting needs the version of the comment the screen shows (a comment has no read of its own). */
   override remove(id: string, version = 0): Observable<void> {
     return this.http.delete<void>(`${this.url}/${encodeURIComponent(id)}`, { headers: ifMatch(version) });
+  }
+
+  /** Adds the caller's reaction (adding the same emoji twice is still one reaction). */
+  addReaction(id: string, emoji: string): Observable<void> {
+    return this.http.put<void>(this.reactionUrl(id, emoji), null);
+  }
+
+  /** Removes the caller's own reaction. */
+  removeReaction(id: string, emoji: string): Observable<void> {
+    return this.http.delete<void>(this.reactionUrl(id, emoji));
+  }
+
+  private reactionUrl(id: string, emoji: string): string {
+    return `${this.url}/${encodeURIComponent(id)}/reactions/${encodeURIComponent(emoji)}`;
   }
 
   revisions(id: string): Observable<readonly CommentRevision[]> {

@@ -15,6 +15,9 @@ import { VersionsApi } from './projects/version.api';
 import { SettingsStore } from './settings/settings.api';
 import { StatusesApi } from './workflow/workflow.api';
 import { WorkItemsApi } from './work-items/work-item.api';
+import { OpenProjectHistoryApi } from './activity/openproject-history';
+import { TimeActivitiesApi, TimeEntriesApi } from './time/time.api';
+import { WorkflowsApi } from './workflow/workflow.api';
 
 /**
  * What the web app sends the real API (docs/INTEGRATION.md in the backend repository): routes, verbs and the `If-Match` header.
@@ -166,7 +169,7 @@ describe('API contract of the domain services', () => {
 
     const put = http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/projects/p1/members'));
     expect(put.request.headers.get('If-Match')).toBe('"4"');
-    expect(put.request.body).toEqual({ members: [{ userId: 'u', roleId: 'r' }] });
+    expect(put.request.body).toEqual({ members: [{ userId: 'u', roleId: 'r', extraRoleIds: [] }] });
     put.flush({ project: { id: 'p1' }, warnings: [] });
     http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1')).flush({ id: 'p1', version: 5 });
   });
@@ -433,5 +436,147 @@ describe('API contract: OpenProject parity', () => {
     TestBed.inject(StatusesApi).update('s1', { progressPercent: 40, version: 2 }).subscribe();
     http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/statuses/s1')).flush({ id: 's1', name: 'قيد التنفيذ', scope: 'work-item', version: 2 });
     expect(http.expectOne(put('/statuses/s1')).request.body).toEqual(expect.objectContaining({ progressPercent: 40 }));
+  });
+});
+
+/** OpenProject parity, phase 2: time logging, imported OpenProject history, comment reactions, member departments, role rules on transitions. */
+describe('API contract: OpenProject parity, phase 2', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  const put = (path: string) => (r: { method: string; url: string }) => r.method === 'PUT' && r.url.endsWith(path);
+  const noContent = { status: 204, statusText: 'No Content' };
+
+  it('reads and writes time activities, with If-Match on the edit', () => {
+    const api = TestBed.inject(TimeActivitiesApi);
+    let list: readonly unknown[] = [];
+    api.list().subscribe((l) => (list = l));
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/time-activities')).flush([{ id: 'a1', name: 'Development', sortOrder: 1, version: 1 }]);
+    expect(list).toEqual([expect.objectContaining({ id: 'a1', active: true, isDefault: false })]);
+
+    const body = { name: 'تطوير', sortOrder: 2, active: true, isDefault: true };
+    api.create(body).subscribe();
+    expect(http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/time-activities')).request.body).toEqual(body);
+    api.update('a1', body, 4).subscribe();
+    const req = http.expectOne(put('/time-activities/a1'));
+    expect(req.request.headers.get('If-Match')).toBe('"4"');
+    expect(req.request.body).toEqual(body);
+  });
+
+  it('logs, edits and deletes time on a work item', () => {
+    const api = TestBed.inject(TimeEntriesApi);
+    let entries: readonly { comment: string; activityId: string | null }[] = [];
+    api.forWorkItem('w1').subscribe((e) => (entries = e));
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/work-items/w1/time-entries')).flush([{ id: 't1', hours: 1.5, spentOn: '2026-12-01', version: 1 }]);
+    expect(entries).toEqual([expect.objectContaining({ id: 't1', comment: '', activityId: null })]);
+
+    const body = { spentOn: '2026-12-01', hours: 1.5, activityId: 'a1', comment: 'مراجعة', userId: 'u2' };
+    api.create('w1', body).subscribe();
+    const post = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/work-items/w1/time-entries'));
+    expect(post.request.body).toEqual(body);
+    post.flush({ id: 't2', version: 1 }, { status: 201, statusText: 'Created' });
+
+    api.update('t2', { spentOn: '2026-12-02', hours: 2 }, 3).subscribe();
+    const edit = http.expectOne(put('/time-entries/t2'));
+    expect(edit.request.headers.get('If-Match')).toBe('"3"');
+    expect(edit.request.body).toEqual({ spentOn: '2026-12-02', hours: 2 });
+
+    api.remove('t2', 4).subscribe();
+    const del = http.expectOne((r) => r.method === 'DELETE' && r.url.endsWith('/time-entries/t2'));
+    expect(del.request.headers.get('If-Match')).toBe('"4"');
+    del.flush(null, noContent);
+  });
+
+  it('lists time entries with only the filters that are set, and the total hours', () => {
+    let page: unknown;
+    TestBed.inject(TimeEntriesApi).list({ projectId: 'p1', userId: '', from: '2026-12-01', to: null, page: 2, pageSize: 25 }).subscribe((p) => (page = p));
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/time-entries'));
+    expect(req.request.params.get('projectId')).toBe('p1');
+    expect(req.request.params.get('from')).toBe('2026-12-01');
+    expect(req.request.params.has('userId')).toBe(false);
+    expect(req.request.params.has('to')).toBe(false);
+    expect(req.request.params.get('page')).toBe('2');
+    expect(req.request.params.get('pageSize')).toBe('25');
+    req.flush({ items: [{ id: 't1', hours: 2 }], page: 2, pageSize: 25, total: 26, totalHours: 40.5 });
+    expect(page).toEqual(expect.objectContaining({ total: 26, totalHours: 40.5, items: [expect.objectContaining({ id: 't1', comment: '' })] }));
+  });
+
+  it('fills spent hours and the allowed statuses of a work item', () => {
+    const api = TestBed.inject(WorkItemsApi);
+    let item: unknown;
+    api.getById('w1').subscribe((w) => (item = w));
+    http.expectOne((r) => r.url.endsWith('/work-items/w1')).flush({ id: 'w1', version: 2, totals: { estimateHours: 3, remainingHours: 1, progressPercent: 50 } });
+    expect(item).toEqual(expect.objectContaining({ spentHours: 0, allowedToStatusIds: null, totals: expect.objectContaining({ spentHours: null }) }));
+
+    api.getById('w2').subscribe((w) => (item = w));
+    http.expectOne((r) => r.url.endsWith('/work-items/w2')).flush({ id: 'w2', version: 1, spentHours: 4.25, allowedToStatusIds: ['s2'] });
+    expect(item).toEqual(expect.objectContaining({ spentHours: 4.25, allowedToStatusIds: ['s2'] }));
+  });
+
+  it('reads the OpenProject history of a work item and of a project, newest first', () => {
+    const api = TestBed.inject(OpenProjectHistoryApi);
+    let list: readonly { id: string }[] = [];
+    api.forSubject('work-item', 'w1').subscribe((l) => (list = l));
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/work-items/w1/openproject-history')).flush([
+      { id: 'h1', version: 1, at: '2025-01-01T08:00:00Z', actorId: 'u1', actorName: 'A', changes: [{ field: 'subject', from: null, to: 'x' }] },
+      { id: 'h2', version: 2, at: '2025-02-01T08:00:00Z', actorId: 'u1', actorName: 'A', changes: [] },
+    ]);
+    expect(list.map((e) => e.id)).toEqual(['h2', 'h1']);
+
+    api.forSubject('project', 'p1').subscribe();
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1/openproject-history')).flush([]);
+  });
+
+  it('adds and removes a reaction, and lists comments with their reactions', () => {
+    const api = TestBed.inject(CommentsApi);
+    api.addReaction('c1', 'thumbs_up').subscribe();
+    http.expectOne(put('/comments/c1/reactions/thumbs_up')).flush(null, noContent);
+    api.removeReaction('c1', 'thumbs_up').subscribe();
+    http.expectOne((r) => r.method === 'DELETE' && r.url.endsWith('/comments/c1/reactions/thumbs_up')).flush(null, noContent);
+
+    let comments: readonly { reactions: readonly unknown[] }[] = [];
+    api.forSubject('work-item', 'w1').subscribe((c) => (comments = c));
+    http.expectOne((r) => r.url.endsWith('/comments')).flush({
+      items: [{ id: 'c1', reactions: [{ emoji: 'heart', count: 2, userIds: ['u1', 'u2'], mine: true }] }, { id: 'c2' }],
+      page: 1, pageSize: 200, total: 2,
+    });
+    expect(comments.map((c) => c.reactions.length)).toEqual([1, 0]);
+  });
+
+  it('replaces the member departments with PUT and If-Match, and keeps extra roles on the members', () => {
+    const api = TestBed.inject(ProjectsApi);
+    let project: { departments: readonly unknown[]; members: readonly unknown[] } | undefined;
+    api.getById('p1').subscribe((p) => (project = p));
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1')).flush({ id: 'p1', version: 3, members: [{ userId: 'u1', roleId: 'r1' }] });
+    expect(project?.departments).toEqual([]);
+    expect(project?.members).toEqual([{ userId: 'u1', roleId: 'r1', extraRoleIds: [], viaDepartmentId: null }]);
+
+    api.setDepartments('p1', [{ departmentId: 'd1', roleId: 'r1' }], 3).subscribe();
+    const req = http.expectOne(put('/projects/p1/departments'));
+    expect(req.request.headers.get('If-Match')).toBe('"3"');
+    expect(req.request.body).toEqual({ departments: [{ departmentId: 'd1', roleId: 'r1' }] });
+    req.flush({});
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1')).flush({ id: 'p1', version: 4 });
+
+    api.setMembers('p1', [{ userId: 'u1', roleId: 'r1', extraRoleIds: ['r2'], viaDepartmentId: 'd1' }], 4).subscribe();
+    const members = http.expectOne(put('/projects/p1/members'));
+    expect(members.request.body).toEqual({ members: [{ userId: 'u1', roleId: 'r1', extraRoleIds: ['r2'] }] });
+    members.flush({ project: { id: 'p1' } });
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1')).flush({ id: 'p1', version: 5 });
+  });
+
+  it('sends the role rules of each transition with the workflow', () => {
+    const transitions = [{ fromStatusId: 's1', toStatusId: 's2', rules: [{ roleId: 'r1', when: 'assignee' as const }] }];
+    TestBed.inject(WorkflowsApi).update('wf1', { transitions, version: 6 }).subscribe();
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/workflows/wf1')).flush({ id: 'wf1', name: 'n', transitions: [], statusIds: ['s1', 's2'], version: 6 });
+    const req = http.expectOne(put('/workflows/wf1'));
+    expect(req.request.headers.get('If-Match')).toBe('"6"');
+    expect((req.request.body as { transitions: unknown }).transitions).toEqual(transitions);
   });
 });

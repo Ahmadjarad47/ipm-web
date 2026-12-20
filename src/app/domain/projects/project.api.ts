@@ -8,6 +8,7 @@ import { LookupStore } from '@core/state/lookup.store';
 import {
   MemberWarning,
   Project,
+  ProjectDepartment,
   ProjectChildRef,
   ProjectCreate,
   ProjectFieldValue,
@@ -22,7 +23,7 @@ import {
 } from './project.models';
 
 /** Keys added with sub-projects, project fields and health: older answers (and the list) may leave some out. */
-type NewProjectKeys = 'parentId' | 'parentName' | 'children' | 'childCount' | 'fields' | 'health' | 'healthNote' | 'healthUpdatedAt' | 'healthUpdatedBy';
+type NewProjectKeys = 'parentId' | 'parentName' | 'children' | 'childCount' | 'fields' | 'health' | 'healthNote' | 'healthUpdatedAt' | 'healthUpdatedBy' | 'departments';
 
 /** A project as the list and the single read return it: the Git repositories are a resource of their own. */
 type ServerProject = Omit<ProjectSummary, 'repositories' | NewProjectKeys> &
@@ -30,12 +31,25 @@ type ServerProject = Omit<ProjectSummary, 'repositories' | NewProjectKeys> &
 
 const NO_CHILDREN: readonly ProjectChildRef[] = [];
 const NO_REPOSITORIES: readonly Repository[] = [];
+const NO_DEPARTMENTS: readonly ProjectDepartment[] = [];
+
+/** Every member gets its extra roles and the department it came through (both added with OpenProject parity, phase 2). */
+export function toMember(m: ProjectMember): ProjectMember {
+  return { ...m, extraRoleIds: m.extraRoleIds ?? [], viaDepartmentId: m.viaDepartmentId ?? null };
+}
+
+/** What `PUT /projects/{id}/members` takes for one member: the read-only department link is never sent back. */
+export function toMemberWrite(m: ProjectMember): ProjectMember {
+  return { userId: m.userId, roleId: m.roleId, extraRoleIds: m.extraRoleIds ?? [] };
+}
 
 /** The one place that knows the wire shape of a project: every key the screens read gets a value. */
 export function toProject(p: ServerProject): ProjectSummary {
   return {
     ...p,
     repositories: p.repositories ?? NO_REPOSITORIES,
+    members: (p.members ?? []).map(toMember),
+    departments: p.departments ?? NO_DEPARTMENTS,
     parentId: p.parentId ?? null,
     parentName: p.parentName ?? null,
     children: p.children ?? NO_CHILDREN,
@@ -83,7 +97,7 @@ export class ProjectsApi extends BaseApiService<ProjectSummary, ProjectCreate, U
   /** Replaces the whole member list; the answer carries warnings (e.g. a removed member who still holds assigned items). */
   setMembers(id: string, members: readonly ProjectMember[], version: number): Observable<ProjectMembersResult> {
     return this.http
-      .put<{ readonly project: ServerProject; readonly warnings?: readonly MemberWarning[] }>(`${this.url}/${encodeURIComponent(id)}/members`, { members }, { headers: ifMatch(version) })
+      .put<{ readonly project: ServerProject; readonly warnings?: readonly MemberWarning[] }>(`${this.url}/${encodeURIComponent(id)}/members`, { members: members.map(toMemberWrite) }, { headers: ifMatch(version) })
       .pipe(switchMap((r) => this.getById(id).pipe(map((project) => ({ ...project, warnings: r.warnings })))));
   }
 
@@ -125,6 +139,11 @@ export class ProjectsApi extends BaseApiService<ProjectSummary, ProjectCreate, U
 
   setHealth(id: string, update: ProjectHealthUpdate, version: number): Observable<ProjectSummary> {
     return this.putThenRead(id, 'health', update, version);
+  }
+
+  /** Replaces the whole list of member departments; the server adds or removes the members that came through them (R9). */
+  setDepartments(id: string, departments: readonly ProjectDepartment[], version: number): Observable<ProjectSummary> {
+    return this.putThenRead(id, 'departments', { departments: departments.map((d) => ({ departmentId: d.departmentId, roleId: d.roleId })) }, version);
   }
 
   /** PUT to a sub-resource with If-Match (the fresh version when none is known), then the project as the screens read it. */

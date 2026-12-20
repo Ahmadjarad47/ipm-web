@@ -4,6 +4,16 @@ export interface ProjectMember {
   readonly userId: string;
   /** Project-scope role; grants nothing outside this project (FR-PRJ-05). */
   readonly roleId: string;
+  /** More project-scope roles («أدوار إضافية»): the member's permissions are the union of all their roles (R11). */
+  readonly extraRoleIds?: readonly string[];
+  /** Read-only: the member department that added this person (`null` for a direct member). Never sent back. */
+  readonly viaDepartmentId?: string | null;
+}
+
+/** A department that is a member of the project with one role: each of its active employees becomes a member with it (R9). */
+export interface ProjectDepartment {
+  readonly departmentId: string;
+  readonly roleId: string;
 }
 
 export interface Repository {
@@ -45,6 +55,8 @@ export interface Project extends Entity {
   readonly endDate: string;
   readonly archived: boolean;
   readonly members: readonly ProjectMember[];
+  /** Departments that are members («الأقسام الأعضاء»); changed only through `PUT /projects/{id}/departments`. */
+  readonly departments: readonly ProjectDepartment[];
   readonly allowedTypeIds: readonly string[];
   readonly defaultTypeId: string;
   /** Per-project workflow override: work item type id -> workflow id (FR-WF-10). */

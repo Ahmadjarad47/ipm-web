@@ -18,6 +18,10 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'tasks.assign': 'تكليف الأعضاء بالأعمال',
   'tasks.delete': 'أرشفة الأعمال',
 
+  'time.log': 'تسجيل وقتي، وتعديل سجلاتي وحذفها',
+  'time.view': 'عرض وقت الجميع في المشروع',
+  'time.manage': 'إدارة وقت الآخرين: تسجيله وتعديله وحذفه',
+
   'statuses.manage': 'إدارة الحالات: إنشاؤها وتعديلها وتعطيلها',
   'workflows.manage': 'إدارة مسارات العمل والانتقالات المسموحة',
   'workflow.transition': 'نقل العمل بين الحالات',

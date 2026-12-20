@@ -27,7 +27,18 @@ import {
 } from './work-item.models';
 
 /** Keys added with planning, watchers and work-item attachments: the list (and older answers) may leave them out. */
-type PlanningKeys = 'accountableId' | 'versionId' | 'estimateHours' | 'remainingHours' | 'progressPercent' | 'totals' | 'watcherCount' | 'isWatching' | 'attachmentCount';
+type PlanningKeys =
+  | 'accountableId'
+  | 'versionId'
+  | 'estimateHours'
+  | 'remainingHours'
+  | 'progressPercent'
+  | 'totals'
+  | 'watcherCount'
+  | 'isWatching'
+  | 'attachmentCount'
+  | 'spentHours'
+  | 'allowedToStatusIds';
 export type ServerWorkItem = Omit<WorkItem, PlanningKeys> & Partial<Pick<WorkItem, PlanningKeys>>;
 
 /** The one place that knows the wire shape of a work item: every planning key gets a value. */
@@ -39,10 +50,12 @@ export function toWorkItem<T extends ServerWorkItem>(w: T): T & Pick<WorkItem, P
     estimateHours: w.estimateHours ?? null,
     remainingHours: w.remainingHours ?? null,
     progressPercent: w.progressPercent ?? null,
-    totals: w.totals ?? null,
+    totals: w.totals ? { ...w.totals, spentHours: w.totals.spentHours ?? null } : null,
     watcherCount: w.watcherCount ?? 0,
     isWatching: w.isWatching ?? false,
     attachmentCount: w.attachmentCount ?? 0,
+    spentHours: w.spentHours ?? 0,
+    allowedToStatusIds: w.allowedToStatusIds ?? null,
   };
 }
 
