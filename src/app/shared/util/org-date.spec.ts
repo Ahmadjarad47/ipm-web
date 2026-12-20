@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, isPastDue, monthRange, orgDateOf, orgToday } from './org-date';
+import { addDays, isPastDue, monthRange, orgDateOf, orgToday, orgTimeOf, orgWallTimeToIso } from './org-date';
 
 describe('org-date', () => {
   it('uses the org zone, not UTC, to decide today', () => {
@@ -33,5 +33,24 @@ describe('org-date', () => {
     expect(isPastDue('2026-03-10', 'Asia/Riyadh', now)).toBe(true);
     expect(isPastDue('2026-03-10', 'UTC', now)).toBe(false);
     expect(isPastDue(null, 'UTC', now)).toBe(false);
+  });
+});
+
+describe('org wall-clock time', () => {
+  it('turns a date and time typed in the org zone into the UTC instant, and back', () => {
+    expect(orgWallTimeToIso('2026-12-21', '10:30', 'Asia/Riyadh')).toBe('2026-12-21T07:30:00.000Z');
+    expect(orgWallTimeToIso('2026-12-21', '01:00', 'Asia/Riyadh')).toBe('2026-12-20T22:00:00.000Z');
+    expect(orgTimeOf('Asia/Riyadh', '2026-12-21T07:30:00Z')).toBe('10:30');
+  });
+
+  it('follows daylight saving in zones that have it', () => {
+    expect(orgWallTimeToIso('2026-07-01', '09:00', 'America/Los_Angeles')).toBe('2026-07-01T16:00:00.000Z');
+    expect(orgWallTimeToIso('2026-01-15', '09:00', 'America/Los_Angeles')).toBe('2026-01-15T17:00:00.000Z');
+  });
+
+  it('refuses a malformed date or time', () => {
+    expect(orgWallTimeToIso('2026-12-21', '25:00', 'UTC')).toBeNull();
+    expect(orgWallTimeToIso('21/12/2026', '10:00', 'UTC')).toBeNull();
+    expect(orgWallTimeToIso('2026-12-21', '', 'UTC')).toBeNull();
   });
 });

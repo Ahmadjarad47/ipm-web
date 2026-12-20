@@ -23,7 +23,7 @@ import {
 } from './project.models';
 
 /** Keys added with sub-projects, project fields and health: older answers (and the list) may leave some out. */
-type NewProjectKeys = 'parentId' | 'parentName' | 'children' | 'childCount' | 'fields' | 'health' | 'healthNote' | 'healthUpdatedAt' | 'healthUpdatedBy' | 'departments';
+type NewProjectKeys = 'parentId' | 'parentName' | 'children' | 'childCount' | 'fields' | 'health' | 'healthNote' | 'healthUpdatedAt' | 'healthUpdatedBy' | 'departments' | 'isFavorite';
 
 /** A project as the list and the single read return it: the Git repositories are a resource of their own. */
 type ServerProject = Omit<ProjectSummary, 'repositories' | NewProjectKeys> &
@@ -59,6 +59,7 @@ export function toProject(p: ServerProject): ProjectSummary {
     healthNote: p.healthNote ?? '',
     healthUpdatedAt: p.healthUpdatedAt ?? null,
     healthUpdatedBy: p.healthUpdatedBy ?? null,
+    isFavorite: p.isFavorite ?? false,
   };
 }
 
@@ -144,6 +145,12 @@ export class ProjectsApi extends BaseApiService<ProjectSummary, ProjectCreate, U
   /** Replaces the whole list of member departments; the server adds or removes the members that came through them (R9). */
   setDepartments(id: string, departments: readonly ProjectDepartment[], version: number): Observable<ProjectSummary> {
     return this.putThenRead(id, 'departments', { departments: departments.map((d) => ({ departmentId: d.departmentId, roleId: d.roleId })) }, version);
+  }
+
+  /** Stars or unstars the project for the caller (R10: starring twice is fine). No version: it is the caller's own list. */
+  setFavorite(id: string, favorite: boolean): Observable<void> {
+    const url = `${this.url}/${encodeURIComponent(id)}/favorite`;
+    return favorite ? this.http.put<void>(url, null) : this.http.delete<void>(url);
   }
 
   /** PUT to a sub-resource with If-Match (the fresh version when none is known), then the project as the screens read it. */

@@ -4,7 +4,7 @@
  */
 export const PERMISSION_GROUPS = {
   projects: ['projects.view', 'projects.create', 'projects.edit', 'projects.archive', 'projects.members.manage', 'versions.manage'],
-  tasks: ['tasks.view', 'tasks.create', 'tasks.edit', 'tasks.assign', 'tasks.delete'],
+  tasks: ['tasks.view', 'tasks.create', 'tasks.edit', 'tasks.assign', 'tasks.delete', 'views.publish'],
   time: ['time.log', 'time.view', 'time.manage'],
   workflow: ['statuses.manage', 'workflows.manage', 'workflow.transition'],
   approvals: ['approvals.request', 'approvals.view', 'approvals.decide', 'approvals.configure', 'approvals.override'],
@@ -31,6 +31,7 @@ export const PERMISSION_GROUPS = {
     'departments.tasks.view',
   ],
   structure: ['structure.manage', 'structure.upload'],
+  meetingsDocuments: ['meetings.view', 'meetings.manage', 'documents.view', 'documents.manage'],
 } as const;
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS;
@@ -52,6 +53,7 @@ export const PERMISSION_GROUP_LABELS: Record<PermissionGroup, string> = {
   relationships: 'العلاقات',
   departments: 'الأقسام',
   structure: 'الهيكلية',
+  meetingsDocuments: 'الاجتماعات والمستندات',
 };
 
 /** System = global grant; Project = only inside projects where the user is a member with that role. */

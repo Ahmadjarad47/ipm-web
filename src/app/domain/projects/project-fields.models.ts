@@ -26,6 +26,8 @@ export interface ProjectFieldDefinition {
   readonly min: number | null;
   readonly max: number | null;
   readonly active: boolean;
+  /** Only for `user` fields (R11): everyone picked in the field becomes a project member with this project-scope role. */
+  readonly grantsRoleId: string | null;
   readonly version: number;
 }
 
@@ -35,7 +37,7 @@ export interface ProjectFieldCatalog {
   readonly fields: readonly ProjectFieldDefinition[];
 }
 
-export type ProjectFieldSave = Omit<ProjectFieldDefinition, 'id' | 'version'>;
+export type ProjectFieldSave = Omit<ProjectFieldDefinition, 'id' | 'version' | 'grantsRoleId'> & { readonly grantsRoleId?: string | null };
 export type ProjectFieldSectionSave = Pick<ProjectFieldSection, 'name' | 'sortOrder' | 'active'>;
 
 export const EMPTY_CATALOG: ProjectFieldCatalog = { sections: [], fields: [] };

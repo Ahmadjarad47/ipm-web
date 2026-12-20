@@ -18,6 +18,9 @@ import { WorkItemsApi } from './work-items/work-item.api';
 import { OpenProjectHistoryApi } from './activity/openproject-history';
 import { TimeActivitiesApi, TimeEntriesApi } from './time/time.api';
 import { WorkflowsApi } from './workflow/workflow.api';
+import { MeetingsApi } from './meetings/meeting.api';
+import { DocumentsApi, DocumentTypesApi } from './documents/document.api';
+import { SavedViewsApi } from './views/saved-view.api';
 
 /**
  * What the web app sends the real API (docs/INTEGRATION.md in the backend repository): routes, verbs and the `If-Match` header.
@@ -580,5 +583,217 @@ describe('API contract: OpenProject parity, phase 2', () => {
     const req = http.expectOne(put('/workflows/wf1'));
     expect(req.request.headers.get('If-Match')).toBe('"6"');
     expect((req.request.body as { transitions: unknown }).transitions).toEqual(transitions);
+  });
+});
+
+/** OpenProject parity, phase 3: meetings, documents, saved views, favorite projects, fields that grant a role, working days. */
+describe('API contract: OpenProject parity, phase 3', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  const put = (path: string) => (r: { method: string; url: string }) => r.method === 'PUT' && r.url.endsWith(path);
+  const post = (path: string) => (r: { method: string; url: string }) => r.method === 'POST' && r.url.endsWith(path);
+  const del = (path: string) => (r: { method: string; url: string }) => r.method === 'DELETE' && r.url.endsWith(path);
+  const noContent = { status: 204, statusText: 'No Content' };
+  const meeting = { id: 'm1', projectId: 'p1', title: 'مراجعة', startsAt: '2026-12-21T07:30:00Z', durationMinutes: 60, state: 'open', version: 4, participants: [], agenda: [] };
+
+  it('lists meetings with only the filters that are set, and fills a meeting with its lists in agenda order', () => {
+    const api = TestBed.inject(MeetingsApi);
+    let rows: readonly { location: string; isInvited: boolean }[] = [];
+    api.list({ projectId: 'p1', state: 'open', from: '2026-12-20', to: null, page: 1, pageSize: 20 }).subscribe((p) => (rows = p.items));
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/meetings'));
+    expect(req.request.params.get('projectId')).toBe('p1');
+    expect(req.request.params.get('state')).toBe('open');
+    expect(req.request.params.get('from')).toBe('2026-12-20');
+    expect(req.request.params.has('to')).toBe(false);
+    req.flush({ items: [{ id: 'm1', title: 't', startsAt: '2026-12-21T07:30:00Z', durationMinutes: 30, state: 'open', version: 1 }], total: 1, page: 1, pageSize: 20 });
+    expect(rows).toEqual([expect.objectContaining({ location: '', isInvited: false, participantCount: 0 })]);
+
+    let m: { agenda: readonly { id: string; outcome: string }[]; participants: readonly { attended: boolean | null }[] } | undefined;
+    api.get('m1').subscribe((x) => (m = x));
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/meetings/m1')).flush({
+      ...meeting,
+      participants: [{ userId: 'u1', userName: 'A', invited: true }],
+      agenda: [{ id: 'a2', position: 2, title: 'ب' }, { id: 'a1', position: 1, title: 'أ' }],
+    });
+    expect(m?.agenda.map((a) => a.id)).toEqual(['a1', 'a2']);
+    expect(m?.agenda[0].outcome).toBe('');
+    expect(m?.participants[0].attended).toBeNull();
+  });
+
+  it('creates a meeting under the project and edits, invites, closes, reopens and deletes it with If-Match', () => {
+    const api = TestBed.inject(MeetingsApi);
+    const body = { title: 'مراجعة', location: 'القاعة', startsAt: '2026-12-21T07:30:00.000Z', durationMinutes: 60, participantIds: ['u1', 'u2'] };
+    api.create('p1', body).subscribe();
+    const create = http.expectOne(post('/projects/p1/meetings'));
+    expect(create.request.body).toEqual(body);
+    create.flush(meeting, { status: 201, statusText: 'Created' });
+
+    api.update('m1', { title: 'x', location: null, startsAt: body.startsAt, durationMinutes: 30 }, 4).subscribe();
+    const edit = http.expectOne(put('/meetings/m1'));
+    expect(edit.request.headers.get('If-Match')).toBe('"4"');
+    edit.flush(null, noContent);
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/meetings/m1')).flush({ ...meeting, version: 5 });
+
+    api.setParticipants('m1', [{ userId: 'u1', invited: true, attended: true }], 5).subscribe();
+    const people = http.expectOne(put('/meetings/m1/participants'));
+    expect(people.request.headers.get('If-Match')).toBe('"5"');
+    expect(people.request.body).toEqual({ participants: [{ userId: 'u1', invited: true, attended: true }] });
+    people.flush({ ...meeting, version: 6 });
+
+    api.close('m1', 6).subscribe();
+    const close = http.expectOne(post('/meetings/m1/close'));
+    expect(close.request.headers.get('If-Match')).toBe('"6"');
+    close.flush({ ...meeting, state: 'closed', version: 7 });
+    api.reopen('m1', 7).subscribe();
+    expect(http.expectOne(post('/meetings/m1/reopen')).request.headers.get('If-Match')).toBe('"7"');
+
+    api.remove('m1', 8).subscribe();
+    const remove = http.expectOne(del('/meetings/m1'));
+    expect(remove.request.headers.get('If-Match')).toBe('"8"');
+    remove.flush(null, noContent);
+  });
+
+  it('adds, edits, orders and removes agenda items with the meeting version, answering the meeting', () => {
+    const api = TestBed.inject(MeetingsApi);
+    let version = 0;
+    api.addAgendaItem('m1', { title: 'بند', workItemId: 'w1', durationMinutes: 15, inBacklog: false }, 4).subscribe((m) => (version = m.version));
+    const add = http.expectOne(post('/meetings/m1/agenda-items'));
+    expect(add.request.headers.get('If-Match')).toBe('"4"');
+    expect(add.request.body).toEqual({ title: 'بند', workItemId: 'w1', durationMinutes: 15, inBacklog: false });
+    add.flush({ ...meeting, version: 5 });
+    expect(version).toBe(5);
+
+    api.updateAgendaItem('m1', 'a1', { outcome: 'تقرر' }, 5).subscribe();
+    const edit = http.expectOne(put('/meetings/m1/agenda-items/a1'));
+    expect(edit.request.headers.get('If-Match')).toBe('"5"');
+    expect(edit.request.body).toEqual({ outcome: 'تقرر' });
+    edit.flush({ ...meeting, version: 6 });
+
+    api.reorderAgenda('m1', ['a2', 'a1'], 6).subscribe();
+    const order = http.expectOne(put('/meetings/m1/agenda-items/order'));
+    expect(order.request.body).toEqual({ ids: ['a2', 'a1'] });
+    order.flush({ ...meeting, version: 7 });
+
+    api.removeAgendaItem('m1', 'a1', 7).subscribe();
+    expect(http.expectOne(del('/meetings/m1/agenda-items/a1')).request.headers.get('If-Match')).toBe('"7"');
+  });
+
+  it('reads and writes document types, with If-Match on the edit', () => {
+    const api = TestBed.inject(DocumentTypesApi);
+    let list: readonly unknown[] = [];
+    api.list().subscribe((l) => (list = l));
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/document-types')).flush([{ id: 't1', name: 'Note', sortOrder: 1, isDefault: true, version: 1 }]);
+    expect(list).toEqual([expect.objectContaining({ id: 't1', active: true, isDefault: true })]);
+    const body = { name: 'تقرير', sortOrder: 2, active: true, isDefault: false };
+    api.create(body).subscribe();
+    expect(http.expectOne(post('/document-types')).request.body).toEqual(body);
+    api.update('t1', body, 3).subscribe();
+    expect(http.expectOne(put('/document-types/t1')).request.headers.get('If-Match')).toBe('"3"');
+  });
+
+  it('lists, reads, creates, edits and deletes project documents, and handles their files', () => {
+    const api = TestBed.inject(DocumentsApi);
+    let rows: readonly { typeId: string | null; attachmentCount: number }[] = [];
+    api.forProject('p1').subscribe((l) => (rows = l));
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects/p1/documents')).flush([{ id: 'd1', title: 'م', version: 1 }]);
+    expect(rows).toEqual([expect.objectContaining({ typeId: null, attachmentCount: 0, body: '' })]);
+
+    let doc: { attachments: readonly { size: number }[] } | undefined;
+    api.get('d1').subscribe((d) => (doc = d));
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/documents/d1')).flush({ id: 'd1', body: 'نص', attachments: [{ id: 'f1', fileName: 'a.pdf', sizeBytes: 2048 }], version: 2 });
+    expect(doc?.attachments[0].size).toBe(2048);
+
+    api.create('p1', { title: 'مستند', typeId: null, body: '' }).subscribe();
+    expect(http.expectOne(post('/projects/p1/documents')).request.body).toEqual({ title: 'مستند', typeId: null, body: '' });
+    api.update('d1', { title: 'x', typeId: 't1', body: 'y' }, 2).subscribe();
+    expect(http.expectOne(put('/documents/d1')).request.headers.get('If-Match')).toBe('"2"');
+    api.remove('d1', 3).subscribe();
+    expect(http.expectOne(del('/documents/d1')).request.headers.get('If-Match')).toBe('"3"');
+
+    api.uploadAttachments('d1', [new File(['a'], 'a.pdf'), new File(['b'], 'b.png')]).subscribe();
+    const upload = http.expectOne(post('/documents/d1/attachments'));
+    expect((upload.request.body as FormData).getAll('files').map((f) => (f as File).name)).toEqual(['a.pdf', 'b.png']);
+    expect(upload.request.reportProgress).toBe(true);
+    api.downloadAttachment('d1', 'f1').subscribe();
+    const download = http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/documents/d1/attachments/f1'));
+    expect(download.request.responseType).toBe('blob');
+    download.flush(new Blob(['x']));
+    api.deleteAttachment('d1', 'f1').subscribe();
+    http.expectOne(del('/documents/d1/attachments/f1')).flush(null, noContent);
+  });
+
+  it('lists saved views for a project and writes them with If-Match', () => {
+    const api = TestBed.inject(SavedViewsApi);
+    let views: readonly { canEdit: boolean; projectId: string | null }[] = [];
+    api.list('p1').subscribe((v) => (views = v));
+    const list = http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/views'));
+    expect(list.request.params.get('projectId')).toBe('p1');
+    list.flush([{ id: 'v1', name: 'All open', isPublic: true, isMine: false, state: {}, version: 1 }]);
+    expect(views).toEqual([expect.objectContaining({ canEdit: false, projectId: null })]);
+
+    api.list().subscribe();
+    expect(http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/views')).request.params.has('projectId')).toBe(false);
+
+    const body = { name: 'عرضي', projectId: null, isPublic: false, state: { filters: {}, view: 'table' } };
+    api.create(body).subscribe();
+    expect(http.expectOne(post('/views')).request.body).toEqual(body);
+    api.update('v1', body, 2).subscribe();
+    expect(http.expectOne(put('/views/v1')).request.headers.get('If-Match')).toBe('"2"');
+    api.remove('v1', 3).subscribe();
+    expect(http.expectOne(del('/views/v1')).request.headers.get('If-Match')).toBe('"3"');
+  });
+
+  it('stars and unstars a project, filters the list by favorites and reads isFavorite', () => {
+    const api = TestBed.inject(ProjectsApi);
+    api.setFavorite('p1', true).subscribe();
+    http.expectOne(put('/projects/p1/favorite')).flush(null, noContent);
+    api.setFavorite('p1', false).subscribe();
+    http.expectOne(del('/projects/p1/favorite')).flush(null, noContent);
+
+    let items: readonly { isFavorite: boolean }[] = [];
+    api.list({ page: 1, pageSize: 10, filters: { favorite: true } as never }).subscribe((p) => (items = p.items));
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/projects'));
+    expect(req.request.params.get('favorite')).toBe('true');
+    req.flush({ items: [{ id: 'p1', isFavorite: true }, { id: 'p2' }], total: 2, page: 1, pageSize: 10 });
+    expect(items.map((p) => p.isFavorite)).toEqual([true, false]);
+  });
+
+  it('sends the role a user field grants, and reads null when the field grants none', () => {
+    const api = TestBed.inject(ProjectFieldsApi);
+    let fields: readonly { grantsRoleId: string | null }[] = [];
+    api.catalog().subscribe((c) => (fields = c.fields));
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/project-fields')).flush({ sections: [], fields: [{ id: 'f1', key: 'pm', type: 'user' }] });
+    expect(fields[0].grantsRoleId).toBeNull();
+
+    const body = { key: 'pm', label: 'مدير المشروع', type: 'user' as const, multiple: false, required: false, sectionId: null, sortOrder: 1, options: [], hint: null, min: null, max: null, active: true, grantsRoleId: 'r-admin' };
+    api.updateField('f1', body, 2).subscribe();
+    expect(http.expectOne(put('/project-fields/f1')).request.body).toEqual(body);
+  });
+
+  it('sends the working days with the settings and reads the default when the server leaves them out', () => {
+    const store = TestBed.inject(SettingsStore);
+    store.update({ workingDays: [1, 2, 3, 4, 7], version: 4 }).subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/settings') && r.method !== 'GET');
+    expect(req.request.body).toEqual({ workingDays: [1, 2, 3, 4, 7] });
+    req.flush({ version: 5 });
+    expect(store.value().workingDays).toEqual([1, 2, 3, 4, 7]);
+  });
+
+  it('fills the working-day duration of a work item, null when the server leaves it out', () => {
+    const api = TestBed.inject(WorkItemsApi);
+    let item: { durationDays: number | null } | undefined;
+    api.getById('w1').subscribe((w) => (item = w));
+    http.expectOne((r) => r.url.endsWith('/work-items/w1')).flush({ id: 'w1', version: 1 });
+    expect(item?.durationDays).toBeNull();
+    api.getById('w2').subscribe((w) => (item = w));
+    http.expectOne((r) => r.url.endsWith('/work-items/w2')).flush({ id: 'w2', version: 1, durationDays: 5 });
+    expect(item?.durationDays).toBe(5);
   });
 });

@@ -56,6 +56,7 @@ export function toCatalog(r: Partial<ProjectFieldCatalog> | null): ProjectFieldC
       min: f.min ?? null,
       max: f.max ?? null,
       active: f.active ?? true,
+      grantsRoleId: f.grantsRoleId ?? null,
     })),
   };
 }

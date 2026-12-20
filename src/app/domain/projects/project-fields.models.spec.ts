@@ -30,6 +30,7 @@ const field = (over: Partial<ProjectFieldDefinition>): ProjectFieldDefinition =>
   min: null,
   max: null,
   active: true,
+  grantsRoleId: null,
   version: 1,
   ...over,
 });

@@ -78,6 +78,8 @@ export interface Project extends Entity {
   readonly healthNote: string;
   readonly healthUpdatedAt: string | null;
   readonly healthUpdatedBy: string | null;
+  /** Starred by the caller («المفضّلة»); changed with `PUT/DELETE /projects/{id}/favorite`. */
+  readonly isFavorite: boolean;
 }
 
 export interface ProjectChildRef {

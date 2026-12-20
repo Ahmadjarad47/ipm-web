@@ -38,7 +38,8 @@ type PlanningKeys =
   | 'isWatching'
   | 'attachmentCount'
   | 'spentHours'
-  | 'allowedToStatusIds';
+  | 'allowedToStatusIds'
+  | 'durationDays';
 export type ServerWorkItem = Omit<WorkItem, PlanningKeys> & Partial<Pick<WorkItem, PlanningKeys>>;
 
 /** The one place that knows the wire shape of a work item: every planning key gets a value. */
@@ -56,6 +57,7 @@ export function toWorkItem<T extends ServerWorkItem>(w: T): T & Pick<WorkItem, P
     attachmentCount: w.attachmentCount ?? 0,
     spentHours: w.spentHours ?? 0,
     allowedToStatusIds: w.allowedToStatusIds ?? null,
+    durationDays: w.durationDays ?? null,
   };
 }
 

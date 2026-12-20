@@ -140,6 +140,8 @@ export interface WorkItem extends Entity {
    * carry it (the list, an older server): the screen then falls back to its own checks.
    */
   readonly allowedToStatusIds: readonly string[] | null;
+  /** R13: working days from start to due date, both counted; `null` while either date is empty. */
+  readonly durationDays: number | null;
 }
 
 export interface DevIndicator {
@@ -283,3 +285,13 @@ export interface MyTasksSummary {
 }
 
 export type MyTasksState = 'open' | 'done';
+
+/** «5 أيام عمل», «يوم عمل واحد»; `null` when there is no duration to show (R13). */
+export function workingDurationText(days: number | null | undefined): string | null {
+  if (days === null || days === undefined || !Number.isFinite(days) || days < 0) return null;
+  if (days === 0) return 'لا أيام عمل';
+  if (days === 1) return 'يوم عمل واحد';
+  if (days === 2) return 'يوما عمل';
+  const r = days % 100;
+  return r >= 3 && r <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
+}
