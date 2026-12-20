@@ -179,7 +179,7 @@ import { hasEnded, participantRows, participantsChanged, ParticipantRow, rowsToW
   styles: `
     .closed-note { margin-block-end: var(--s-4); }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-4); align-items: start; }
-    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 1180px) { .layout { grid-template-columns: 1fr; } }
     .card-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); }
     .card-head .section-title { margin: 0; }
     .agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
@@ -188,12 +188,13 @@ import { hasEnded, participantRows, participantsChanged, ParticipantRow, rowsToW
     .num { display: grid; place-items: center; inline-size: 28px; block-size: 28px; flex-shrink: 0; border-radius: 50%; background: var(--c-emerald-50); color: var(--c-primary-fg); font-weight: 700; font-size: var(--fs-sm); }
     .body { flex: 1; min-inline-size: 0; display: grid; gap: 4px; }
     .title-row { gap: var(--s-2); flex-wrap: wrap; }
-    .wi { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+    .wi { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+    .wi .ltr { white-space: nowrap; }
     .meta { display: flex; flex-wrap: wrap; gap: var(--s-3); font-size: var(--fs-xs); }
     .meta span { display: inline-flex; align-items: center; gap: 4px; }
     .notes { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--c-text-2); font-size: var(--fs-sm); }
     .outcome { padding: var(--s-2); border-inline-start: 3px solid var(--c-gold-500); background: var(--c-gold-100); border-radius: var(--r-sm); font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
-    .acts { display: flex; flex-wrap: wrap; flex-shrink: 0; }
+    .acts { display: grid; grid-template-columns: repeat(2, auto); flex-shrink: 0; }
     .ptable { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
     .ptable th, .ptable td { padding: var(--s-1) var(--s-2); border-bottom: 1px solid var(--c-border); text-align: start; }
     .ptable th { color: var(--c-text-2); font-weight: 600; }
