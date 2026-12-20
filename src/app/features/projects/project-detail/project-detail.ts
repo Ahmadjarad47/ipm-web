@@ -52,11 +52,12 @@ import { ProjectWorkItemsTab } from './tabs/project-work-items-tab';
 import { ProjectVersionsTab } from './tabs/project-versions-tab';
 import { ProjectTimeTab } from './tabs/project-time-tab';
 import { ProjectMeetingsTab } from './tabs/project-meetings-tab';
+import { ProjectDocumentsTab } from './tabs/project-documents-tab';
 import { ProjectHealthCard } from './project-health-card';
 import { ProjectInfoCard } from './project-info-card';
 import { ProjectHealthPill } from '@shared/domain-ui/project-health';
 
-type DetailTab = 'items' | 'versions' | 'time' | 'meetings' | 'graph' | 'members' | 'attachments' | 'git' | 'approvals' | 'comments' | 'activity' | 'settings';
+type DetailTab = 'items' | 'versions' | 'time' | 'meetings' | 'documents' | 'graph' | 'members' | 'attachments' | 'git' | 'approvals' | 'comments' | 'activity' | 'settings';
 
 const PROGRESS_HELP = 'تُحتسب الأعمال الطرفية فقط (التي لا أبناء لها) فلا يتكرر العدّ بين الأب وأبنائه. تُستثنى الملغاة والمؤرشفة، والموافقة لا تعني الإنجاز.';
 
@@ -65,7 +66,7 @@ const PROGRESS_HELP = 'تُحتسب الأعمال الطرفية فقط (الت
   imports: [
     MatButtonModule, MatCardModule,
     CanDirective, PageHeader, EmptyState, ErrorState, Skeleton, HelpTip, Icon, StatusBadge, Badge, KpiCard, Tabs, ProjectProgress, AppDatePipe, UserNamePipe, RouterLink,
-    ActionsMenu, ProjectStatusHistory, ProjectInfoCard, ProjectHealthCard, ProjectHealthPill, ProjectVersionsTab, ProjectTimeTab, ProjectMeetingsTab,
+    ActionsMenu, ProjectStatusHistory, ProjectInfoCard, ProjectHealthCard, ProjectHealthPill, ProjectVersionsTab, ProjectTimeTab, ProjectMeetingsTab, ProjectDocumentsTab,
     ProjectWorkItemsTab, ProjectGraphTab, ProjectSettingsTab, AttachmentsPanel, ProjectMembersTab, ProjectGitTab, ProjectApprovalsTab, CommentsPanel, ActivityLog, OpenProjectHistory,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -145,6 +146,7 @@ export class ProjectDetail {
     const tabs: TabItem<DetailTab>[] = [{ key: 'items', label: 'الأعمال', count: p?.workItemCount ?? null }, { key: 'versions', label: 'الإصدارات' }];
     if (this.auth.canAny(['time.log', 'time.view', 'time.manage'], id)) tabs.push({ key: 'time', label: 'الوقت' });
     if (this.auth.canAny(['meetings.view', 'meetings.manage'], id)) tabs.push({ key: 'meetings', label: 'الاجتماعات' });
+    if (this.auth.canAny(['documents.view', 'documents.manage'], id)) tabs.push({ key: 'documents', label: 'المستندات' });
     if (this.auth.can('workitem.relations.view', id)) tabs.push({ key: 'graph', label: 'المخطط' });
     tabs.push({ key: 'members', label: 'الأعضاء', count: p?.members.length ?? null });
     if (environment.features.attachments && this.auth.can('files.download', id)) tabs.push({ key: 'attachments', label: 'المرفقات', count: attachmentCount });

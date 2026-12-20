@@ -1,4 +1,3 @@
-import { extensionOf } from '@domain/attachments/attachment.models';
 import { WorkItemPlanning } from '@domain/work-items/work-item.models';
 
 /** Largest hour value the server stores (numeric(8,2), R13). */
@@ -50,15 +49,5 @@ export function formatHours(hours: number | null | undefined): string {
   return `${text} س`;
 }
 
-const IMAGE_EXTENSIONS: readonly string[] = ['png', 'jpg', 'jpeg', 'gif'];
-const VIDEO_EXTENSIONS: readonly string[] = ['mp4', 'webm'];
 
-/** Previewed inline as a thumbnail (the server serves these with `?inline=true`; svg never is). */
-export function isPreviewableImage(fileName: string, contentType = ''): boolean {
-  return IMAGE_EXTENSIONS.includes(extensionOf(fileName)) || /^image\/(png|jpe?g|gif)$/i.test(contentType);
-}
-
-/** Played in the page with a <video> element. */
-export function isPlayableVideo(fileName: string, contentType = ''): boolean {
-  return VIDEO_EXTENSIONS.includes(extensionOf(fileName)) || /^video\/(mp4|webm)$/i.test(contentType);
-}
+export { isPlayableVideo, isPreviewableImage } from '@domain/attachments/attachment.models';

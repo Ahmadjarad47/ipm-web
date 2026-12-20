@@ -85,6 +85,13 @@ export const routes: Routes = [
         loadComponent: () => import('@features/meetings/meeting-page').then((m) => m.MeetingPage),
       },
       {
+        // `documents.view` in the document's project; the page shows «غير موجود» otherwise.
+        path: 'documents/:id',
+        title: 'المستند',
+        data: crumbs({ label: 'المشاريع', link: '/projects' }, 'المستند'),
+        loadComponent: () => import('@features/documents/document-page').then((m) => m.DocumentPage),
+      },
+      {
         // Children (features/admin/admin.routes.ts) should declare their own `data.crumbs`, e.g.
         // crumbs('الإدارة', 'أنواع الأعمال'); this is the fallback for the whole section.
         path: 'admin',

@@ -75,3 +75,10 @@ export function documentProblems(save: { readonly title: string; readonly body: 
 export function sortDocuments(list: readonly DocumentSummary[]): readonly DocumentSummary[] {
   return [...list].sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt));
 }
+
+/** Active types in their order; the type a document already has stays selectable even when it was deactivated since. */
+export function selectableTypes(types: readonly DocumentType[], currentId: string | null = null): readonly DocumentType[] {
+  return types
+    .filter((t) => t.active || t.id === currentId)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'ar'));
+}
