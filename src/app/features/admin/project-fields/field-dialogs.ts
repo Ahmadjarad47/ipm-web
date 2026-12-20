@@ -17,6 +17,7 @@ import {
   ProjectFieldSave,
   ProjectFieldSection,
 } from '@domain/projects/project-fields.models';
+import { RoleLookup } from '@domain/users/user.api';
 import { FIELD_TYPES, FieldOption, FieldType } from '@domain/work-items/work-item.models';
 import { DialogShell } from '@shared/ui/dialog/dialog-shell';
 import { DIALOG_DATA, DialogRef } from '@shared/ui/dialog/dialog.service';
@@ -155,6 +156,17 @@ export interface FieldDialogData {
             @if (errors()['max']; as e) { <mat-hint class="error-text">{{ e }}</mat-hint> }
           </mat-form-field>
         }
+        @if (type() === 'user') {
+          <mat-form-field class="span-2">
+            <mat-label>يعطي دوراً</mat-label>
+            <mat-select id="pf-grants-role" [value]="grantsRoleId()" (selectionChange)="grantsRoleId.set($event.value)">
+              <mat-option [value]="null">— لا يعطي دورًا —</mat-option>
+              @for (r of projectRoles(); track r.id) { <mat-option [value]="r.id">{{ r.name }}</mat-option> }
+            </mat-select>
+            @if (errors()['grantsRoleId']; as e) { <mat-hint class="error-text">{{ e }}</mat-hint> }
+            @else { <mat-hint>من يُختار في هذا الحقل يصبح عضوًا في المشروع بهذا الدور (أو يُضاف له دورًا إضافيًا). إزالته من الحقل لا تُزيل عضويته.</mat-hint> }
+          </mat-form-field>
+        }
         <mat-form-field class="span-2">
           <mat-label>تلميح (اختياري)</mat-label>
           <input matInput id="pf-hint" maxlength="200" [value]="hint()" (input)="hint.set($any($event.target).value)" />
@@ -232,12 +244,18 @@ export class FieldDialog {
   protected readonly multiple = signal(this.editing?.multiple ?? false);
   protected readonly active = signal(this.editing?.active ?? true);
   protected readonly options = signal<readonly FieldOption[]>(this.editing?.options ?? []);
+  protected readonly grantsRoleId = signal<string | null>(this.editing?.grantsRoleId ?? null);
+  private readonly roles = inject(RoleLookup);
+  /** R11: only project-scope roles can be granted through a field. */
+  protected readonly projectRoles = computed(() =>
+    this.roles.items().filter((r) => r.scope === 'project' || r.id === this.grantsRoleId()).sort((a, b) => a.name.localeCompare(b.name, 'ar')),
+  );
   private readonly savedValues = new Set((this.editing?.options ?? []).map((o) => o.value));
 
   protected readonly multiCapable = computed(() => MULTI_VALUE_TYPES.includes(this.type()));
   protected readonly saving = signal(false);
   protected readonly errors = signal<Readonly<Record<string, string>>>({});
-  private readonly known = ['label', 'key', 'type', 'sectionId', 'sortOrder', 'hint', 'min', 'max', 'options'];
+  private readonly known = ['label', 'key', 'type', 'sectionId', 'sortOrder', 'hint', 'min', 'max', 'options', 'grantsRoleId'];
   protected readonly rest = computed(() => Object.entries(this.errors()).filter(([k]) => !this.known.includes(k)));
 
   protected num(raw: string): number | null {
@@ -263,6 +281,7 @@ export class FieldDialog {
     this.type.set(type);
     if (!MULTI_VALUE_TYPES.includes(type)) this.multiple.set(false);
     if (type === 'boolean') this.required.set(false);
+    if (type !== 'user') this.grantsRoleId.set(null);
   }
 
   protected isSavedOption(o: FieldOption): boolean {
@@ -325,6 +344,7 @@ export class FieldDialog {
       min,
       max,
       active: this.active(),
+      grantsRoleId: (this.editing?.type ?? type) === 'user' ? this.grantsRoleId() : null,
     };
     const request$ = this.editing ? this.api.updateField(this.editing.id, body, this.editing.version) : this.api.createField(body);
     this.saving.set(true);

@@ -3,6 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { MatCard, MatCardContent } from '@angular/material/card';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProjectFieldsApi, ProjectFieldsStore } from '@domain/projects/project-fields.api';
+import { RoleLookup } from '@domain/users/user.api';
 import { FIELD_TYPE_LABELS, ProjectFieldDefinition, ProjectFieldSave, ProjectFieldSection } from '@domain/projects/project-fields.models';
 import { Badge } from '@shared/ui/badge/badge';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
@@ -98,6 +99,7 @@ import { FieldDialog, FieldDialogData, SectionDialog, SectionDialogData } from '
                       {{ typeLabels[f.type] }}
                       @if (f.multiple) { <app-badge tone="info">متعدد</app-badge> }
                       @if (f.type === 'select') { <small class="muted">({{ f.options.length }} خيارات)</small> }
+                      @if (f.type === 'user' && f.grantsRoleId) { <small class="muted">يعطي دور «{{ roleName(f.grantsRoleId) }}»</small> }
                     </td>
                     <td>{{ sectionName(f.sectionId) }}</td>
                     <td class="num">{{ f.sortOrder }}</td>
@@ -120,6 +122,7 @@ export class ProjectFieldsPage {
   private readonly api = inject(ProjectFieldsApi);
   private readonly dialog = inject(DialogService);
   private readonly toast = inject(ToastService);
+  private readonly roles = inject(RoleLookup);
 
   protected readonly typeLabels = FIELD_TYPE_LABELS;
   protected readonly catalog = this.store.catalog;
@@ -133,6 +136,10 @@ export class ProjectFieldsPage {
 
   protected fieldCount(sectionId: string): number {
     return this.catalog().fields.filter((f) => f.sectionId === sectionId).length;
+  }
+
+  protected roleName(id: string): string {
+    return this.roles.get(id)?.name ?? '—';
   }
 
   protected sectionName(id: string | null): string {
