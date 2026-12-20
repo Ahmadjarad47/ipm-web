@@ -22,6 +22,8 @@ import { addToSelection, MAX_COMMENT_FILES } from '@domain/activity/comment-atta
 import { formatBytes } from '@domain/attachments/attachment.models';
 import { Icon } from '@shared/ui/icon/icon';
 import { CommentAttachmentsView } from './comment-attachments-view';
+import { CommentReactions } from './comment-reactions';
+import { toggleReaction } from '@domain/activity/reactions';
 import { AppDatePipe, RelativeTimePipe, UserNamePipe } from '@shared/pipes/pipes';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 
@@ -29,7 +31,7 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
 /** Comments for any subject (FR-COL-01/02/06/07). `@username` mentions notify that user. */
 @Component({
   selector: 'app-comments-panel',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, Icon, CommentAttachmentsView, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, Icon, CommentAttachmentsView, CommentReactions, EmptyState, ErrorState, Skeleton, RelativeTimePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (comments.error()) {
@@ -71,6 +73,7 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
                   <p class="body">{{ c.body }}</p>
                 }
                 <app-comment-attachments [commentId]="c.id" [attachments]="c.attachments" [canDownload]="canDownload()" />
+                <app-comment-reactions [reactions]="c.reactions" [canReact]="canComment()" [busy]="reacting().has(c.id)" (toggled)="react(c, $event)" />
               }
             </div>
           </li>
@@ -290,6 +293,31 @@ export class CommentsPanel {
 
   protected closeMentions(): void {
     this.mentionQuery.set(null);
+  }
+
+  // ---------- reactions (R7): shown at once, sent in the background; a failure reloads the true state ----------
+
+  /** Comments whose reaction toggle is still on its way (one at a time per comment). */
+  protected readonly reacting = signal<ReadonlySet<string>>(new Set());
+
+  protected react(c: Comment, emoji: string): void {
+    const me = this.me();
+    if (!me || c.deleted || this.reacting().has(c.id)) return;
+    const mine = c.reactions.some((r) => r.emoji === emoji && r.mine);
+    this.comments.update((list) => list.map((x) => (x.id === c.id ? { ...x, reactions: toggleReaction(x.reactions, emoji, me) } : x)));
+    this.reacting.update((s) => new Set(s).add(c.id));
+    const done = () => this.reacting.update((s) => {
+      const next = new Set(s);
+      next.delete(c.id);
+      return next;
+    });
+    (mine ? this.api.removeReaction(c.id, emoji) : this.api.addReaction(c.id, emoji)).subscribe({
+      next: done,
+      error: () => {
+        done();
+        this.comments.reload();
+      },
+    });
   }
 
   protected canEdit(c: Comment): boolean {
