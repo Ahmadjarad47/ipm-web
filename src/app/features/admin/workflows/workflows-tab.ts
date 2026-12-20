@@ -10,7 +10,8 @@ import { PERMISSION_LABELS } from '@core/auth/permission-labels';
 import { isApiError } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { StatusesApi, StatusLookup, WorkflowLookup, WorkflowsApi } from '@domain/workflow/workflow.api';
-import { Status, Transition } from '@domain/workflow/workflow.models';
+import { Status, Transition, TRANSITION_RULE_WHEN_LABELS } from '@domain/workflow/workflow.models';
+import { RoleLookup } from '@domain/users/user.api';
 import { HELP } from '@shared/help/help-texts';
 import { Badge } from '@shared/ui/badge/badge';
 import { ConfirmService } from '@shared/ui/dialog/confirm-dialog';
@@ -165,6 +166,7 @@ export class WorkflowsTab {
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly confirm = inject(ConfirmService);
+  private readonly roles = inject(RoleLookup);
 
   protected readonly canManage = computed(() => this.auth.can('workflows.manage'));
   protected readonly saving = signal(false);
@@ -210,6 +212,7 @@ export class WorkflowsTab {
       ...(t.requiresAssignee ? ['يتطلب مكلَّفًا'] : []),
       ...(t.requiresApproval ? ['يتطلب موافقة'] : []),
       ...(t.blockedByOpenDependencies ? ['تمنعه اعتماديات مفتوحة'] : []),
+      ...(t.rules ?? []).map((r) => `للدور «${this.roles.get(r.roleId)?.name ?? '—'}» ${TRANSITION_RULE_WHEN_LABELS[r.when]}`),
     ];
   }
 

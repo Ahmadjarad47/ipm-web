@@ -23,7 +23,7 @@ import { RoleLookup, UserLookup } from '@domain/users/user.api';
 import { RelationsApi, WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { Priority, PRIORITY_LABELS, WorkItem } from '@domain/work-items/work-item.models';
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
-import { Transition } from '@domain/workflow/workflow.models';
+import { allowedTransitions, Transition } from '@domain/workflow/workflow.models';
 import { ActivityLog } from '@shared/domain-ui/activity-log';
 import { OpenProjectHistory } from '@shared/domain-ui/openproject-history';
 import { CommentsPanel } from '@shared/domain-ui/comments-panel';
@@ -289,12 +289,14 @@ export class WorkItemDetail {
   private readonly category = computed(() => this.statuses.get(this.item()?.statusId)?.category);
   protected readonly isClosed = computed(() => this.category() === 'done' || this.category() === 'cancelled');
 
-  /** Transitions leaving the current status in this item's workflow (FR-WF-04), if the user may transition. */
+  /**
+   * Transitions leaving the current status in this item's workflow (FR-WF-04), if the user may transition. When the server says which
+   * targets the user may reach (`allowedToStatusIds`, role rules included — R13) only those are offered; otherwise the client checks apply.
+   */
   protected readonly transitions = computed<readonly (Transition & { readonly name: string })[]>(() => {
     const item = this.item();
     if (!item || item.archived || !this.auth.can('workflow.transition', item.projectId)) return [];
-    return this.workflows
-      .transitionsFrom(this.type()?.workflowId, item.statusId)
+    return allowedTransitions(this.workflows.transitionsFrom(this.type()?.workflowId, item.statusId), item.allowedToStatusIds)
       .filter((t) => this.statuses.get(t.toStatusId)?.active)
       .filter((t) => !t.permission || this.auth.can(t.permission, item.projectId))
       .filter((t) => !t.requiresAssignee || item.assigneeIds.length > 0)
