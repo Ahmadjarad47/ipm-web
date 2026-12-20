@@ -523,7 +523,9 @@ describe('API contract: OpenProject parity, phase 2', () => {
     const api = TestBed.inject(OpenProjectHistoryApi);
     let list: readonly { id: string }[] = [];
     api.forSubject('work-item', 'w1').subscribe((l) => (list = l));
-    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/work-items/w1/openproject-history')).flush([
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/work-items/w1/openproject-history'));
+    expect(req.request.headers.get('X-Silent-Error')).toBe('1');
+    req.flush([
       { id: 'h1', version: 1, at: '2025-01-01T08:00:00Z', actorId: 'u1', actorName: 'A', changes: [{ field: 'subject', from: null, to: 'x' }] },
       { id: 'h2', version: 2, at: '2025-02-01T08:00:00Z', actorId: 'u1', actorName: 'A', changes: [] },
     ]);

@@ -108,6 +108,7 @@
             }
             @case ('activity') {
               <app-activity-log [subjectId]="it.id" />
+              <app-openproject-history subject="work-item" [subjectId]="it.id" />
             }
           }
         </mat-card-content>

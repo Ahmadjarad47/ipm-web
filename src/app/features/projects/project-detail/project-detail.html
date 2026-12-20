@@ -106,6 +106,7 @@
         @case ('activity') {
           <app-project-status-history [projectId]="p.id" [refreshKey]="approvalsKey()" />
           <app-activity-log [projectId]="p.id" />
+          <app-openproject-history subject="project" [subjectId]="p.id" />
         }
       }
     </div>

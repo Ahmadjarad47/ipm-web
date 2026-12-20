@@ -20,6 +20,7 @@ import { ProjectSummary } from '@domain/projects/project.models';
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
 import { StatusBadge } from '@shared/domain-ui/domain-ui';
 import { ActivityLog } from '@shared/domain-ui/activity-log';
+import { OpenProjectHistory } from '@shared/domain-ui/openproject-history';
 import { AttachmentsPanel } from '@shared/domain-ui/attachments-panel';
 import { CommentsPanel } from '@shared/domain-ui/comments-panel';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
@@ -64,7 +65,7 @@ const PROGRESS_HELP = 'تُحتسب الأعمال الطرفية فقط (الت
     MatButtonModule, MatCardModule,
     CanDirective, PageHeader, EmptyState, ErrorState, Skeleton, HelpTip, Icon, StatusBadge, Badge, KpiCard, Tabs, ProjectProgress, AppDatePipe, UserNamePipe, RouterLink,
     ActionsMenu, ProjectStatusHistory, ProjectInfoCard, ProjectHealthCard, ProjectHealthPill, ProjectVersionsTab, ProjectTimeTab,
-    ProjectWorkItemsTab, ProjectGraphTab, ProjectSettingsTab, AttachmentsPanel, ProjectMembersTab, ProjectGitTab, ProjectApprovalsTab, CommentsPanel, ActivityLog,
+    ProjectWorkItemsTab, ProjectGraphTab, ProjectSettingsTab, AttachmentsPanel, ProjectMembersTab, ProjectGitTab, ProjectApprovalsTab, CommentsPanel, ActivityLog, OpenProjectHistory,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-detail.html',

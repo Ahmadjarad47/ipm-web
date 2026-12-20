@@ -88,10 +88,11 @@ export class OpenProjectHistoryApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
+  /** Quiet on failure (`X-Silent-Error`): the section shows its own inline error instead of a toast. */
   forSubject(subject: OpenProjectHistorySubject, id: string): Observable<readonly OpenProjectHistoryEntry[]> {
     const path = subject === 'project' ? 'projects' : 'work-items';
     return this.http
-      .get<readonly OpenProjectHistoryEntry[]>(`${this.base}/${path}/${encodeURIComponent(id)}/openproject-history`)
+      .get<readonly OpenProjectHistoryEntry[]>(`${this.base}/${path}/${encodeURIComponent(id)}/openproject-history`, { headers: { 'X-Silent-Error': '1' } })
       .pipe(map(toOpenProjectHistory));
   }
 }

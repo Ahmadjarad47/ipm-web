@@ -25,6 +25,7 @@ import { Priority, PRIORITY_LABELS, WorkItem } from '@domain/work-items/work-ite
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
 import { Transition } from '@domain/workflow/workflow.models';
 import { ActivityLog } from '@shared/domain-ui/activity-log';
+import { OpenProjectHistory } from '@shared/domain-ui/openproject-history';
 import { CommentsPanel } from '@shared/domain-ui/comments-panel';
 import { ApprovalStatusBadge, PriorityBadge, TypeChip } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, UserNamePipe, UserNamesPipe } from '@shared/pipes/pipes';
@@ -80,7 +81,7 @@ interface ApprovalRow {
   imports: [
     RouterLink, PageHeader, EmptyState, ErrorState, Skeleton, Icon, Tabs, TypeChip, PriorityBadge, AssigneeNames, AppDatePipe, UserNamePipe,
     UserNamesPipe, CommentsPanel, ActivityLog, WorkItemAttachments, PercentBar, HierarchyPanel, RelationsPanel, StatusHistory, ItemGraphTab, DevPanel, ApprovalStatusBadge,
-    ActionMenu, AssigneePicker, AssignmentHistory, Badge, WorkItemTime,
+    ActionMenu, AssigneePicker, AssignmentHistory, Badge, WorkItemTime, OpenProjectHistory,
     MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
