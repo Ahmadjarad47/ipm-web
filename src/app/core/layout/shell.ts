@@ -12,7 +12,7 @@ import { ThemeService } from '@core/preferences/theme.service';
 import { NotificationSeenDirective } from '@core/notifications/notification-seen.directive';
 import { NotificationStore } from '@core/notifications/notification.store';
 import { Notification } from '@domain/activity/activity.models';
-import { notificationVisual } from '@features/notifications/notification-kind';
+import { notificationKindLabel, notificationLink, notificationVisual } from '@features/notifications/notification-kind';
 import { Icon } from '@shared/ui/icon/icon';
 import { RelativeTimePipe } from '@shared/pipes/pipes';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
@@ -67,6 +67,7 @@ export class Shell {
 
   protected readonly sidebarOpen = signal(false);
   protected readonly visual = notificationVisual;
+  protected readonly kindLabel = notificationKindLabel;
   protected readonly notifTab = signal<NotifTab>('all');
   private static readonly dateFmt = new Intl.DateTimeFormat(APP_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   private readonly now = signal(new Date());
@@ -168,7 +169,7 @@ export class Shell {
 
   protected openNotification(n: Notification): void {
     this.notifications.markRead(n);
-    void this.router.navigateByUrl(n.link);
+    void this.router.navigateByUrl(notificationLink(n));
   }
 
   protected closePanels(): void {

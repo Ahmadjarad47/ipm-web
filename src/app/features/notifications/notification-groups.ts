@@ -22,7 +22,8 @@ export function kindOf(n: Pick<Notification, 'link'>): NotificationKind {
   const link = n.link;
   if (link.startsWith('/approvals')) return 'approvals';
   if (link.startsWith('/work-items')) return 'workItems';
-  if (link.startsWith('/projects')) return 'projects';
+  // Meetings and documents belong to a project.
+  if (link.startsWith('/projects') || link.startsWith('/meetings') || link.startsWith('/documents')) return 'projects';
   return 'other';
 }
 

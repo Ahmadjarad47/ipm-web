@@ -10,6 +10,8 @@ describe('notification groups', () => {
     expect(kindOf(n('1', '', '/approvals/a1'))).toBe('approvals');
     expect(kindOf(n('1', '', '/work-items/w1'))).toBe('workItems');
     expect(kindOf(n('1', '', '/projects/p1'))).toBe('projects');
+    expect(kindOf(n('1', '', '/meetings/m1'))).toBe('projects');
+    expect(kindOf(n('1', '', '/documents/d1'))).toBe('projects');
     expect(kindOf(n('1', '', '/profile'))).toBe('other');
     const m = n('2', '', '/work-items/w', 'تمت الإشارة إليك في تعليق');
     expect(isMention(m)).toBe(true);
