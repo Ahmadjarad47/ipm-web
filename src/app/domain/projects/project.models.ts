@@ -162,3 +162,8 @@ export interface RotatedSecret {
   readonly repositoryId: string;
   readonly secret: string;
 }
+
+/** Starred projects first, each group keeping its order (lists without a sort of their own, project pickers). */
+export function favoritesFirst<T extends { readonly isFavorite: boolean }>(items: readonly T[]): readonly T[] {
+  return [...items.filter((p) => p.isFavorite), ...items.filter((p) => !p.isFavorite)];
+}

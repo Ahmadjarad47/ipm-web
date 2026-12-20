@@ -56,6 +56,7 @@ import { ProjectDocumentsTab } from './tabs/project-documents-tab';
 import { ProjectHealthCard } from './project-health-card';
 import { ProjectInfoCard } from './project-info-card';
 import { ProjectHealthPill } from '@shared/domain-ui/project-health';
+import { FavoriteStar } from '@shared/domain-ui/favorite-star';
 
 type DetailTab = 'items' | 'versions' | 'time' | 'meetings' | 'documents' | 'graph' | 'members' | 'attachments' | 'git' | 'approvals' | 'comments' | 'activity' | 'settings';
 
@@ -67,7 +68,7 @@ const PROGRESS_HELP = 'تُحتسب الأعمال الطرفية فقط (الت
     MatButtonModule, MatCardModule,
     CanDirective, PageHeader, EmptyState, ErrorState, Skeleton, HelpTip, Icon, StatusBadge, Badge, KpiCard, Tabs, ProjectProgress, AppDatePipe, UserNamePipe, RouterLink,
     ActionsMenu, ProjectStatusHistory, ProjectInfoCard, ProjectHealthCard, ProjectHealthPill, ProjectVersionsTab, ProjectTimeTab, ProjectMeetingsTab, ProjectDocumentsTab,
-    ProjectWorkItemsTab, ProjectGraphTab, ProjectSettingsTab, AttachmentsPanel, ProjectMembersTab, ProjectGitTab, ProjectApprovalsTab, CommentsPanel, ActivityLog, OpenProjectHistory,
+    FavoriteStar, ProjectWorkItemsTab, ProjectGraphTab, ProjectSettingsTab, AttachmentsPanel, ProjectMembersTab, ProjectGitTab, ProjectApprovalsTab, CommentsPanel, ActivityLog, OpenProjectHistory,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-detail.html',

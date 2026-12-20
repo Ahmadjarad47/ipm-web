@@ -11,6 +11,7 @@ import { rxResource } from '@core/state/safe-resource';
 import { AuthService } from '@core/auth/auth.service';
 import { FilterValue } from '@core/models/entity.model';
 import { ProjectLookup } from '@domain/projects/project.api';
+import { favoritesFirst } from '@domain/projects/project.models';
 import { VersionsApi } from '@domain/projects/version.api';
 import { ProjectVersion, sortVersions } from '@domain/projects/version.models';
 import { UserLookup } from '@domain/users/user.api';
@@ -290,7 +291,8 @@ export class FiltersPopover {
   protected readonly uid = `wi-f${++nextId}`;
   protected readonly priorities = PRIORITY_OPTIONS;
 
-  protected readonly activeProjects = computed(() => this.projects.items().filter((p) => !p.archived));
+  /** Open projects, my favorites first. */
+  protected readonly activeProjects = computed(() => favoritesFirst(this.projects.items().filter((p) => !p.archived)));
   protected readonly activeTypes = computed(() => this.typeLookup.items().filter((t) => t.active));
   protected readonly statuses = computed(() => this.statusLookup.items().filter((s) => s.scope === 'work-item' && s.active).sort((a, b) => a.order - b.order));
   protected readonly activeUsers = computed(() => this.users.items().filter((u) => u.active));

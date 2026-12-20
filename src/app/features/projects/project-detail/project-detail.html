@@ -6,6 +6,7 @@
   <app-error-state title="تعذّر تحميل المشروع" text="حدث خطأ أثناء التحميل، حاول مجددًا." (retry)="resource.reload()" />
 } @else if (project(); as p) {
   <app-page-header [title]="p.name" [crumbs]="crumbs()">
+    <app-favorite-star [projectId]="p.id" [favorite]="p.isFavorite" [name]="p.name" [size]="18" />
     <span class="ltr code">{{ p.code }}</span>
     <app-status-badge [statusId]="p.statusId" />
     <app-project-health [health]="p.health" [note]="p.healthNote" />

@@ -28,7 +28,7 @@ export class ProjectListStore extends EntityListStore<ProjectSummary> {
   /** Clears search and every filter, keeping the default "active projects only". */
   clearFilters(): void {
     this.setSearch('');
-    for (const key of ['statusId', 'ownerId', 'memberId', 'startTo', 'endFrom'] as const) this.setProjectFilter(key, undefined);
+    for (const key of ['statusId', 'ownerId', 'memberId', 'startTo', 'endFrom', 'favorite'] as const) this.setProjectFilter(key, undefined);
     this.setProjectFilter('archived', false);
   }
 }

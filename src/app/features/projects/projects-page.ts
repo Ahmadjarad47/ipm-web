@@ -16,11 +16,12 @@ import { AuthService } from '@core/auth/auth.service';
 import { CanDirective } from '@core/auth/can.directive';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProjectLookup, ProjectsApi } from '@domain/projects/project.api';
-import { ProjectSummary } from '@domain/projects/project.models';
+import { favoritesFirst, ProjectSummary } from '@domain/projects/project.models';
 import { UserLookup } from '@domain/users/user.api';
 import { StatusLookup } from '@domain/workflow/workflow.api';
 import { StatusBadge } from '@shared/domain-ui/domain-ui';
 import { ProjectHealthPill } from '@shared/domain-ui/project-health';
+import { FavoriteStar } from '@shared/domain-ui/favorite-star';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
 import { Badge } from '@shared/ui/badge/badge';
 import { DataTable } from '@shared/ui/data-table/data-table';
@@ -65,7 +66,7 @@ function loadView(): ViewMode {
   imports: [
     MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltip,
     CanDirective, DataTable, PageHeader, Icon, StatusBadge, Badge, AppDatePipe, UserNamePipe,
-    ProjectProgress, ProjectHealthPill, EmptyState, ErrorState, Skeleton, Paginator, RouterLink,
+    ProjectProgress, ProjectHealthPill, FavoriteStar, EmptyState, ErrorState, Skeleton, Paginator, RouterLink,
   ],
   providers: [ProjectListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,6 +121,9 @@ export class ProjectsPage {
   protected readonly startToDate = computed(() => isoToDate(this.filters()['startTo'] as string | undefined));
   protected readonly search = computed(() => this.store.query().search ?? '');
   protected readonly showArchived = computed(() => this.filters()['archived'] !== false);
+  protected readonly favoritesOnly = computed(() => this.filters()['favorite'] === true);
+  /** Starred projects first when the user chose no sort of their own. */
+  protected readonly rows = computed(() => (this.store.query().sort ? this.store.items() : favoritesFirst(this.store.items())));
   protected readonly firstLoad = computed(() => this.store.loading() && this.store.items().length === 0);
 
   /** Chips for every filter that differs from the default view. */
@@ -134,6 +138,7 @@ export class ProjectsPage {
     if (owner) list.push({ key: 'ownerId', label: `المالك: ${this.users.nameOf(owner)}` });
     const member = text('memberId');
     if (member) list.push({ key: 'memberId', label: `العضو: ${this.users.nameOf(member)}` });
+    if (this.favoritesOnly()) list.push({ key: 'favorite', label: 'المفضّلة فقط' });
     if (this.showArchived()) list.push({ key: 'archived', label: 'يشمل المؤرشف' });
     const endFrom = text('endFrom');
     if (endFrom) list.push({ key: 'endFrom', label: `المشاريع المنتهية في أو بعد ${this.appDate.transform(endFrom)}` });
@@ -150,7 +155,7 @@ export class ProjectsPage {
   private readonly loadedChildren = signal<Readonly<Record<string, readonly ProjectSummary[]>>>({});
   protected readonly loadingChildren = signal<ReadonlySet<string>>(new Set());
   protected readonly treeRows = computed(() =>
-    arrangeTree(mergeRows(this.store.items(), Object.values(this.loadedChildren()).flat()), this.collapsed()),
+    arrangeTree(mergeRows(this.rows(), Object.values(this.loadedChildren()).flat()), this.collapsed()),
   );
   protected readonly tableRows = computed(() => this.treeRows().map((r) => r.project));
   private readonly treeMeta = computed(() => new Map(this.treeRows().map((r) => [r.project.id, r])));
@@ -223,9 +228,20 @@ export class ProjectsPage {
     this.store.setProjectFilter('archived', checked ? undefined : false);
   }
 
+  /** Checked = only my favorite projects (`favorite=true`). */
+  protected onFavorites(checked: boolean): void {
+    this.store.setProjectFilter('favorite', checked || undefined);
+  }
+
+  /** A star changed: read the page again so the order (and the favorites filter) follow. */
+  protected onStarred(): void {
+    this.store.reload();
+  }
+
   protected removeFilter(filter: ActiveFilter): void {
     if (filter.key === 'search') this.store.setSearch('');
     else if (filter.key === 'archived') this.store.setProjectFilter('archived', false);
+    else if (filter.key === 'favorite') this.store.setProjectFilter('favorite', undefined);
     else this.store.setProjectFilter(filter.key, undefined);
   }
 
