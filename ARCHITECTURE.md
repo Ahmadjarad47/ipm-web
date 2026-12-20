@@ -114,4 +114,15 @@ Templates carry a `rule` (types, projects, priorities, actions, conditions, prio
 | Watchers: `POST/DELETE work-items/{id}/watch`, `GET/PUT work-items/{id}/watchers`; filter `watchedByMe`; notification kind `work-item.commented` | `features/work-items/watchers-dialog.ts` |
 | Work item attachments: `GET/POST work-items/{id}/attachments` (multipart `files` ×1–10 + `description`), `GET …/{aid}` (`?inline=true` for images), `DELETE …/{aid}`; videos are fetched as a blob and played in the page | `features/work-items/work-item-attachments.ts` |
 
+## OpenProject parity, phase 2 (backend module 15)
+
+| Feature | Where |
+|---|---|
+| Time logging («تسجيل الوقت»): permissions `time.log` / `time.view` / `time.manage`; `GET/POST work-items/{id}/time-entries`, `PUT/DELETE time-entries/{id}` (If-Match), `GET time-entries` (paged + `totalHours`); `spentHours` and `totals.spentHours` on the work item | `domain/time/*`, tab `features/work-items/work-item-time.ts` + `time-entry-dialog.ts`, project tab `project-detail/tabs/project-time-tab.ts` |
+| Activity kinds («أنواع النشاط», `settings.manage`): `GET/POST/PUT time-activities`, deactivated never deleted, one default | `TimeActivityStore`, admin `/admin/time-activities` |
+| Imported OpenProject history (read-only): `GET work-items/{id}/openproject-history`, `GET projects/{id}/openproject-history`, newest first; field keys mapped to Arabic, `cf:<label>` custom fields, long texts collapsed; hidden when empty | `domain/activity/openproject-history.ts`, `shared/domain-ui/openproject-history.ts` (history / activity tabs) |
+| Comment reactions: `reactions` on each comment, `PUT/DELETE comments/{id}/reactions/{emoji}`; toggled at once, reloaded on failure | `domain/activity/reactions.ts`, `shared/domain-ui/comment-reactions.ts` in `CommentsPanel` |
+| Member departments and extra roles: `project.departments`, `PUT projects/{id}/departments` (full list); members carry `extraRoleIds` (sent back) and `viaDepartmentId` (read-only, never sent) | `project.api.ts` (`toMember`, `toMemberWrite`, `setDepartments`), `project-detail/tabs/project-members-tab.ts`, `member-roles.ts` |
+| Role rules on transitions: `transition.rules: [{ roleId, when }]` (`always` / `author` / `assignee`) (empty = open); the work item detail offers only `allowedToStatusIds` when the server sends it, else the old client checks | `workflow.models.ts` (`allowedTransitions`, `transitionRuleProblems`), `admin/workflows/transition-rule-dialog.ts` |
+
 The in-app mock server listed at the top of this file was removed (commit 450b551); every screen talks to the real API.
