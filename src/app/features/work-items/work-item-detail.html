@@ -100,6 +100,9 @@
             @case ('attachments') {
               <app-work-item-attachments [item]="it" (changed)="refresh()" />
             }
+            @case ('time') {
+              <app-work-item-time [item]="it" (changed)="refresh()" />
+            }
             @case ('graph') {
               <app-item-graph-tab [item]="it" [refreshKey]="graphRefresh()" />
             }
@@ -283,6 +286,14 @@
             <dd>{{ hours(it.estimateHours) }}</dd>
             <dt>المتبقي</dt>
             <dd>{{ hours(it.remainingHours) }}</dd>
+            <dt>الوقت المصروف</dt>
+            <dd>
+              @if (canSeeTime()) {
+                <button type="button" class="inline-btn" (click)="tab.set('time')" aria-label="عرض الوقت المسجّل">{{ hours(it.spentHours) }}</button>
+              } @else {
+                {{ hours(it.spentHours) }}
+              }
+            </dd>
             <dt>نسبة الإنجاز</dt>
             <dd>
               <app-percent-bar [percent]="it.progressPercent" label="نسبة إنجاز العمل" emptyText="غير محددة" />
@@ -297,6 +308,8 @@
                 <dd>{{ hours(t.estimateHours) }}</dd>
                 <dt>المتبقي</dt>
                 <dd>{{ hours(t.remainingHours) }}</dd>
+                <dt>الوقت المصروف</dt>
+                <dd>{{ hours(t.spentHours) }}</dd>
                 <dt>نسبة الإنجاز</dt>
                 <dd><app-percent-bar [percent]="t.progressPercent" label="نسبة إنجاز الأعمال الفرعية" emptyText="لا توجد بيانات" /></dd>
               </dl>

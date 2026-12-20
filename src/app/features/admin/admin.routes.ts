@@ -62,6 +62,13 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./project-fields/project-fields-page').then((m) => m.ProjectFieldsPage),
   },
   {
+    path: 'time-activities',
+    title: 'أنواع النشاط',
+    canActivate: [permissionGuard],
+    data: { [ROUTE_PERMISSIONS]: ['settings.manage'], ...crumbs('أنواع النشاط') },
+    loadComponent: () => import('./time-activities/time-activities-page').then((m) => m.TimeActivitiesPage),
+  },
+  {
     path: 'settings',
     title: 'إعدادات النظام',
     canActivate: [permissionGuard],

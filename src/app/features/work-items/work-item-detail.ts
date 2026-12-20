@@ -57,9 +57,10 @@ import { WorkItemAttachments } from './work-item-attachments';
 import { PlanningDialog, PlanningDialogData } from './planning-dialog';
 import { formatHours } from './planning-logic';
 import { WatchersDialog, WatchersDialogData } from './watchers-dialog';
+import { WorkItemTime } from './work-item-time';
 import { asApiError, dateInputValue, isAssigneeDepartmentError, isItemOverdue, ltr, newAssigneeDepartments, noMembersText, PRIORITY_OPTIONS } from './work-item-utils';
 
-type DetailTab = 'hierarchy' | 'relations' | 'history' | 'assignments' | 'comments' | 'attachments' | 'graph' | 'activity';
+type DetailTab = 'hierarchy' | 'relations' | 'history' | 'assignments' | 'comments' | 'attachments' | 'time' | 'graph' | 'activity';
 type InlineField = 'priority' | 'assignees' | 'dueDate';
 
 interface FieldRow {
@@ -79,7 +80,7 @@ interface ApprovalRow {
   imports: [
     RouterLink, PageHeader, EmptyState, ErrorState, Skeleton, Icon, Tabs, TypeChip, PriorityBadge, AssigneeNames, AppDatePipe, UserNamePipe,
     UserNamesPipe, CommentsPanel, ActivityLog, WorkItemAttachments, PercentBar, HierarchyPanel, RelationsPanel, StatusHistory, ItemGraphTab, DevPanel, ApprovalStatusBadge,
-    ActionMenu, AssigneePicker, AssignmentHistory, Badge,
+    ActionMenu, AssigneePicker, AssignmentHistory, Badge, WorkItemTime,
     MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -182,6 +183,11 @@ export class WorkItemDetail {
     const item = this.item();
     return !!item && this.auth.can('workitem.relations.view', item.projectId);
   });
+  /** Time logging: own time (time.log), everyone's (time.view) or others' (time.manage). */
+  protected readonly canSeeTime = computed(() => {
+    const item = this.item();
+    return !!item && this.auth.canAny(['time.log', 'time.view', 'time.manage'], item.projectId);
+  });
   protected readonly canViewGit = computed(() => {
     const item = this.item();
     return !!item && this.auth.can('git.view', item.projectId);
@@ -205,6 +211,7 @@ export class WorkItemDetail {
       { key: 'assignments', label: 'سجل التكليف' },
       { key: 'comments', label: 'التعليقات' },
       { key: 'attachments', label: 'المرفقات', count: this.item()?.attachmentCount ?? 0 },
+      ...(this.canSeeTime() ? [{ key: 'time' as const, label: 'الوقت' }] : []),
       ...(this.canViewRelations() ? [{ key: 'graph' as const, label: 'المخطط' }] : []),
       { key: 'activity', label: 'النشاط' },
     ];
