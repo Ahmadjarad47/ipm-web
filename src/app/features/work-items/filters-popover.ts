@@ -74,6 +74,8 @@ export class ItemFilterPicker {
   readonly label = input.required<string>();
   readonly value = input<string>('');
   readonly valueLabel = input<string>('');
+  /** Limits the matches to one project (e.g. the work item an agenda item links to). */
+  readonly projectId = input<string | null>(null);
   readonly picked = output<PickedItem | null>();
 
   protected readonly ltr = ltr;
@@ -82,8 +84,8 @@ export class ItemFilterPicker {
   private readonly typed = signal<string | null>(null);
   protected readonly shown = computed(() => this.typed() ?? (this.value() ? ltr(this.valueLabel()) : ''));
   protected readonly results = rxResource({
-    params: () => ({ search: this.search() }),
-    stream: ({ params }) => this.api.list({ page: 1, pageSize: PICKER_LIMIT, search: params.search }),
+    params: () => ({ search: this.search(), projectId: this.projectId() }),
+    stream: ({ params }) => this.api.list({ page: 1, pageSize: PICKER_LIMIT, search: params.search, ...(params.projectId ? { filters: { projectId: params.projectId } } : {}) }),
   });
   protected readonly capped = computed(() => {
     const page = this.results.value();

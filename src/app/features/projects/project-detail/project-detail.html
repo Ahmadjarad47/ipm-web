@@ -82,6 +82,9 @@
         @case ('time') {
           <app-project-time-tab [project]="p" />
         }
+        @case ('meetings') {
+          <app-project-meetings-tab [project]="p" />
+        }
         @case ('graph') {
           <app-project-graph-tab [projectId]="p.id" />
         }
