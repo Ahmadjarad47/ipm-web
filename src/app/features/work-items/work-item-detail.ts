@@ -21,7 +21,7 @@ import { ProjectVersion, VERSION_STATUS_LABELS } from '@domain/projects/version.
 import { SettingsStore } from '@domain/settings/settings.api';
 import { RoleLookup, UserLookup } from '@domain/users/user.api';
 import { RelationsApi, WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
-import { Priority, PRIORITY_LABELS, WorkItem } from '@domain/work-items/work-item.models';
+import { Priority, PRIORITY_LABELS, WorkItem, workingDurationText } from '@domain/work-items/work-item.models';
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
 import { allowedTransitions, Transition } from '@domain/workflow/workflow.models';
 import { ActivityLog } from '@shared/domain-ui/activity-log';
@@ -149,6 +149,8 @@ export class WorkItemDetail {
   protected readonly priorityLabel = computed(() => PRIORITY_LABELS[this.item()?.priority ?? 'medium']);
   protected readonly priorities = PRIORITY_OPTIONS;
   protected readonly ltr = ltr;
+  /** «5 أيام عمل» between start and due date (R13); hidden while a date is missing. */
+  protected readonly durationText = computed(() => workingDurationText(this.item()?.durationDays));
   protected readonly overdue = computed(() => {
     const item = this.item();
     return !!item && isItemOverdue(item, this.statuses);

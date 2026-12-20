@@ -19,7 +19,7 @@ import { HELP } from '@shared/help/help-texts';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { HelpTip } from '@shared/ui/help-tip/help-tip';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
-import { DEFAULT_SETTINGS, PROGRESS_MODE_LABELS, ProgressMode, SettingsUpdate } from '@domain/settings/settings.models';
+import { DEFAULT_SETTINGS, IsoWeekday, PROGRESS_MODE_LABELS, ProgressMode, SettingsUpdate, sortWeekdays, WEEKDAYS, workingDaysProblem } from '@domain/settings/settings.models';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { ADMIN_HELP } from '../shared/admin-help';
@@ -158,6 +158,22 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
           </mat-card-content>
         </mat-card>
 
+        <mat-card appearance="outlined" aria-labelledby="g-days">
+          <mat-card-content class="stack">
+            <div><h2 id="g-days">أيام العمل</h2><p class="muted">الأيام التي تُحتسب منها مدة الأعمال (من تاريخ البدء إلى الاستحقاق).</p></div>
+            <fieldset class="types">
+              <legend>أيام العمل في الأسبوع</legend>
+              <div class="chk-list">
+                @for (d of weekdays; track d.day) {
+                  <mat-checkbox [checked]="workingDays().includes(d.day)" (change)="toggleDay(d.day, $event.checked)">{{ d.label }}</mat-checkbox>
+                }
+              </div>
+              <span class="hint">{{ workingDaysHint() }}</span>
+              @if (workingDaysError(); as e) { <span class="error-text" role="alert">{{ e }}</span> }
+            </fieldset>
+          </mat-card-content>
+        </mat-card>
+
         <mat-card appearance="outlined" aria-labelledby="g-ops">
           <mat-card-content class="stack">
             <div><h2 id="g-ops">التشغيل</h2><p class="muted">المنطقة الزمنية ومدة الاحتفاظ بسجل التدقيق.</p></div>
@@ -203,6 +219,15 @@ export class SettingsPage implements HasUnsavedChanges {
   protected readonly progressRuleHelp = HELP.progressRule;
   protected readonly types = computed(() => [...this.typeLookup.items()].sort((a, b) => a.order - b.order));
   protected readonly includedTypeIds = signal<readonly string[]>([]);
+  protected readonly weekdays = WEEKDAYS;
+  protected readonly workingDays = signal<readonly IsoWeekday[]>(DEFAULT_SETTINGS.workingDays);
+  /** The local check (R13) once the admin unticked every day, or what the server refused. */
+  protected readonly workingDaysError = computed(() => workingDaysProblem(this.workingDays()) ?? this.serverErrors()['workingDays'] ?? '');
+  protected readonly workingDaysHint = computed(() => {
+    const on = new Set(this.workingDays());
+    const off = WEEKDAYS.filter((d) => !on.has(d.day)).map((d) => d.label);
+    return off.length ? `العطلة الأسبوعية: ${off.join(' و')}.` : 'لا عطلة أسبوعية: كل الأيام أيام عمل.';
+  });
   protected readonly example = computed(() =>
     progressExample(this.types().filter((t) => this.includedTypeIds().includes(t.id)).map((t) => t.name)),
   );
@@ -241,6 +266,7 @@ export class SettingsPage implements HasUnsavedChanges {
     return (
       (Object.keys(v) as (keyof typeof v)[]).some((k) => v[k] !== base[k]) ||
       !sameIds(this.includedTypeIds(), base.progressIncludedTypeIds ?? []) ||
+      sortWeekdays(this.workingDays()).join(',') !== sortWeekdays(base.workingDays ?? DEFAULT_SETTINGS.workingDays).join(',') ||
       exts.length !== base.attachmentExtensions.length ||
       exts.some((e, i) => e !== base.attachmentExtensions[i])
     );
@@ -265,6 +291,10 @@ export class SettingsPage implements HasUnsavedChanges {
 
   protected onUnload(event: BeforeUnloadEvent): void {
     warnBeforeUnload(event, this.dirty());
+  }
+
+  protected toggleDay(day: IsoWeekday, checked: boolean): void {
+    this.workingDays.update((days) => (checked ? sortWeekdays([...days, day]) : days.filter((d) => d !== day)));
   }
 
   protected toggleType(id: string, checked: boolean): void {
@@ -305,6 +335,7 @@ export class SettingsPage implements HasUnsavedChanges {
     });
     this.extensions.set(s.attachmentExtensions);
     this.includedTypeIds.set(s.progressIncludedTypeIds ?? []);
+    this.workingDays.set(s.workingDays ?? DEFAULT_SETTINGS.workingDays);
     this.extDraft.set('');
     this.extError.set('');
     this.serverErrors.set({});
@@ -331,7 +362,7 @@ export class SettingsPage implements HasUnsavedChanges {
   }
 
   protected save(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || workingDaysProblem(this.workingDays())) {
       this.form.markAllAsTouched();
       return;
     }
@@ -342,6 +373,7 @@ export class SettingsPage implements HasUnsavedChanges {
       ...v,
       attachmentExtensions: this.extensions(),
       progressIncludedTypeIds: this.includedTypeIds(),
+      workingDays: sortWeekdays(this.workingDays()),
       version: current.version,
     };
     this.saving.set(true);

@@ -241,6 +241,11 @@
               }
             </dd>
 
+            @if (durationText(); as d) {
+              <dt>المدة</dt>
+              <dd>{{ d }}</dd>
+            }
+
             @if (it.completedAt) {
               <dt>تاريخ الإنجاز</dt>
               <dd>{{ it.completedAt | appDate: true }}</dd>
