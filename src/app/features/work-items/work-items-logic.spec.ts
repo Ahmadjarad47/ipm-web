@@ -107,3 +107,22 @@ describe('kanban columns', () => {
     expect(filterBoardItems(items, {}, 'a-2').map((i) => i.id)).toEqual(['A-2']);
   });
 });
+
+describe('work item filters: planning and watching', () => {
+  it('reads the version, the accountable and «أتابعها» from the URL and writes them back', () => {
+    const s = stateFromParams(params({ projectId: 'p1', versionId: 'v1', accountableId: 'u1', watchedByMe: 'true' }));
+    expect(s.filters).toEqual({ projectId: 'p1', versionId: 'v1', accountableId: 'u1', watchedByMe: true });
+    expect(stateToParams(s)).toEqual({ projectId: 'p1', versionId: 'v1', accountableId: 'u1', watchedByMe: 'true' });
+  });
+
+  it('labels the new chips', () => {
+    const chips = activeChips({ versionId: 'v1', accountableId: 'u1', watchedByMe: true }, (k, v) => `${k}=${v}`);
+    expect(chips.map((c) => c.text)).toEqual(['الإصدار: versionId=v1', 'المسؤول: accountableId=u1', 'أتابعها']);
+  });
+
+  it('drops the version together with its project', () => {
+    const next = withoutChip({ projectId: 'p1', versionId: 'v1', overdue: true }, { key: 'projectId', text: '' });
+    expect(next).toEqual({ overdue: true });
+    expect(withoutChip({ projectId: 'p1', versionId: 'v1' }, { key: 'versionId', text: '' })).toEqual({ projectId: 'p1' });
+  });
+});

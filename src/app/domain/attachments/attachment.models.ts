@@ -36,3 +36,16 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} ك.ب`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} م.ب`;
 }
+
+const IMAGE_EXTENSIONS: readonly string[] = ['png', 'jpg', 'jpeg', 'gif'];
+const VIDEO_EXTENSIONS: readonly string[] = ['mp4', 'webm'];
+
+/** Previewed inline as a thumbnail (the server serves these with `?inline=true`; svg never is). */
+export function isPreviewableImage(fileName: string, contentType = ''): boolean {
+  return IMAGE_EXTENSIONS.includes(extensionOf(fileName)) || /^image\/(png|jpe?g|gif)$/i.test(contentType);
+}
+
+/** Played in the page with a <video> element. */
+export function isPlayableVideo(fileName: string, contentType = ''): boolean {
+  return VIDEO_EXTENSIONS.includes(extensionOf(fileName)) || /^video\/(mp4|webm)$/i.test(contentType);
+}

@@ -86,7 +86,7 @@
                 @for (n of visibleNotifications(); track n.id) {
                   <li [appNotificationSeen]="n">
                     <button type="button" class="item" [class.unread]="!n.read" (click)="openNotification(n)">
-                      <span class="ico tone-{{ visual(n.kind).tone }}"><app-icon [name]="visual(n.kind).icon" [size]="16" /></span>
+                      <span class="ico tone-{{ visual(n.kind).tone }}" [title]="kindLabel(n.kind)"><app-icon [name]="visual(n.kind).icon" [size]="16" /><span class="sr-only">{{ kindLabel(n.kind) }}</span></span>
                       <span class="txt">
                         <strong>{{ n.title }}</strong>
                         <span class="body">{{ n.body }}</span>

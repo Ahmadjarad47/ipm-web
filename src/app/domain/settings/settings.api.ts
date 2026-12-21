@@ -16,7 +16,7 @@ export class SettingsStore {
 
   private readonly resource = rxResource({
     params: () => this.auth.user()?.id,
-    stream: () => this.http.get<SystemSettings>(this.url).pipe(map((saved) => ({ ...saved, id: 'settings', createdAt: '', updatedAt: '' }) as SystemSettings)),
+    stream: () => this.http.get<SystemSettings>(this.url).pipe(map(toSettings)),
   });
 
   readonly loading = this.resource.isLoading;
@@ -27,7 +27,7 @@ export class SettingsStore {
   update(changes: SettingsUpdate): Observable<SystemSettings> {
     const { version, ...body } = changes;
     return this.http.patch<SystemSettings>(this.url, body, { headers: ifMatch(version) }).pipe(
-      map((saved) => ({ ...saved, id: 'settings', createdAt: '', updatedAt: '' }) as SystemSettings),
+      map(toSettings),
       tap((s) => this.resource.set(s)),
     );
   }
@@ -35,4 +35,9 @@ export class SettingsStore {
   reload(): void {
     this.resource.reload();
   }
+}
+
+/** The record as the screens read it: keys an older server leaves out get their defaults. */
+export function toSettings(saved: SystemSettings): SystemSettings {
+  return { ...saved, workingDays: saved.workingDays?.length ? saved.workingDays : DEFAULT_SETTINGS.workingDays, id: 'settings', createdAt: '', updatedAt: '' };
 }

@@ -17,6 +17,7 @@ import { formatNumber } from '@shared/util/format';
 import { pluralAr } from '@shared/util/plural-ar';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { TabItem, Tabs } from '@shared/ui/tabs/tabs';
+import { notificationLink } from './notification-kind';
 import { groupByDay, isMention, KIND_LABELS, KindFilter, matchesKind } from './notification-groups';
 
 type NotificationTab = 'all' | 'unread';
@@ -197,7 +198,7 @@ export class NotificationsPage {
 
   protected open(n: Notification): void {
     this.store.markRead(n);
-    if (n.link) void this.router.navigateByUrl(n.link);
+    if (n.link) void this.router.navigateByUrl(notificationLink(n));
   }
 }
 

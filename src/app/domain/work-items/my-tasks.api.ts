@@ -5,6 +5,7 @@ import { API_BASE_URL } from '@core/api/api.config';
 import { PagedResult } from '@core/models/entity.model';
 import { Priority } from './work-item.models';
 import { MyTaskItem, MyTasksState, MyTasksSummary } from './work-item.models';
+import { toWorkItem } from './work-item.api';
 
 export interface MyTasksQuery {
   readonly state: MyTasksState;
@@ -38,5 +39,5 @@ export class MyTasksApi {
 /** The one place that knows the wire shape of the paged part. */
 function toMyTasks(r: MyTasks): MyTasks {
   const p = r.page;
-  return { page: { items: p?.items ?? [], total: p?.total ?? 0, page: p?.page ?? 1, pageSize: p?.pageSize ?? 0 }, summary: r.summary };
+  return { page: { items: (p?.items ?? []).map(toWorkItem), total: p?.total ?? 0, page: p?.page ?? 1, pageSize: p?.pageSize ?? 0 }, summary: r.summary };
 }

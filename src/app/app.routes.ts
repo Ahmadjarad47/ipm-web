@@ -78,6 +78,20 @@ export const routes: Routes = [
         loadChildren: () => import('@features/reports/reports.routes').then((m) => m.REPORT_ROUTES),
       },
       {
+        // Seen with `meetings.view` in the project or by an invited member (R3): the page itself shows «غير موجود» otherwise.
+        path: 'meetings/:id',
+        title: 'الاجتماع',
+        data: crumbs({ label: 'المشاريع', link: '/projects' }, 'الاجتماع'),
+        loadComponent: () => import('@features/meetings/meeting-page').then((m) => m.MeetingPage),
+      },
+      {
+        // `documents.view` in the document's project; the page shows «غير موجود» otherwise.
+        path: 'documents/:id',
+        title: 'المستند',
+        data: crumbs({ label: 'المشاريع', link: '/projects' }, 'المستند'),
+        loadComponent: () => import('@features/documents/document-page').then((m) => m.DocumentPage),
+      },
+      {
         // Children (features/admin/admin.routes.ts) should declare their own `data.crumbs`, e.g.
         // crumbs('الإدارة', 'أنواع الأعمال'); this is the fallback for the whole section.
         path: 'admin',

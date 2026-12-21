@@ -2,7 +2,7 @@ import { DEFAULT_PAGE_SIZE, Filters, ListQuery, Sort } from '@core/models/entity
 import { ProjectSummary } from '@domain/projects/project.models';
 
 /** Filter keys the projects endpoint understands beyond the entity fields (`memberId`, date-range bounds). */
-export type ProjectFilterKey = 'statusId' | 'ownerId' | 'memberId' | 'archived' | 'startTo' | 'endFrom';
+export type ProjectFilterKey = 'statusId' | 'ownerId' | 'memberId' | 'archived' | 'startTo' | 'endFrom' | 'favorite';
 
 export const SORTABLE_PROJECT_FIELDS: readonly (keyof ProjectSummary & string)[] = [
   'code', 'name', 'statusId', 'ownerId', 'progress', 'startDate', 'endDate',
@@ -17,7 +17,7 @@ export type UrlParams = Readonly<Record<string, string | null>>;
 
 /**
  * Query-string contract of the projects list:
- * `q` search · `status` · `owner` · `member` · `archived=1` (include archived) · `from`/`to` (projects overlapping the
+ * `q` search · `status` · `owner` · `member` · `fav=1` (my favorites only) · `archived=1` (include archived) · `from`/`to` (projects overlapping the
  * range: end >= from, start <= to) · `sort=field:dir` · `page`. Defaults (active only, page 1) are omitted.
  */
 export function queryToParams(query: ListQuery<ProjectSummary>): UrlParams {
@@ -31,6 +31,7 @@ export function queryToParams(query: ListQuery<ProjectSummary>): UrlParams {
     status: text('statusId'),
     owner: text('ownerId'),
     member: text('memberId'),
+    fav: f['favorite'] === true ? '1' : null,
     archived: f['archived'] === false ? null : '1',
     from: text('endFrom'),
     to: text('startTo'),
@@ -57,6 +58,7 @@ export function paramsToQuery(params: ParamReader, pageSize = DEFAULT_PAGE_SIZE)
   set('statusId', params.get('status'));
   set('ownerId', params.get('owner'));
   set('memberId', params.get('member'));
+  if (params.get('fav') === '1') filters['favorite'] = true;
   const from = params.get('from');
   const to = params.get('to');
   if (from && ISO_DAY.test(from)) filters['endFrom'] = from;

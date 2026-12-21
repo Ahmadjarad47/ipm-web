@@ -1,4 +1,5 @@
 import { Entity } from '@core/models/entity.model';
+import { CommentReaction } from './reactions';
 
 export type SubjectType = 'project' | 'workItem' | 'approval' | 'user' | 'role' | 'type' | 'status' | 'relation' | 'git' | 'department';
 
@@ -113,6 +114,8 @@ export interface Comment extends Entity {
   readonly revisions: readonly CommentRevision[];
   /** Files attached with the comment; empty for deleted comments. */
   readonly attachments: readonly CommentAttachment[];
+  /** Emoji reactions (count, who, and whether the caller reacted); empty when there are none. */
+  readonly reactions: readonly CommentReaction[];
 }
 
 export interface CommentRevision {

@@ -10,12 +10,18 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'projects.edit': 'تعديل بيانات المشروع وإعداداته',
   'projects.archive': 'أرشفة المشروع واستعادته',
   'projects.members.manage': 'إضافة أعضاء المشروع وتغيير أدوارهم وإزالتهم',
+  'versions.manage': 'إدارة الإصدارات',
 
   'tasks.view': 'عرض الأعمال',
   'tasks.create': 'إنشاء أعمال جديدة',
   'tasks.edit': 'تعديل بيانات الأعمال',
   'tasks.assign': 'تكليف الأعضاء بالأعمال',
   'tasks.delete': 'أرشفة الأعمال',
+  'views.publish': 'حفظ عروض عامة لقائمة الأعمال يراها الجميع',
+
+  'time.log': 'تسجيل وقتي، وتعديل سجلاتي وحذفها',
+  'time.view': 'عرض وقت الجميع في المشروع',
+  'time.manage': 'إدارة وقت الآخرين: تسجيله وتعديله وحذفه',
 
   'statuses.manage': 'إدارة الحالات: إنشاؤها وتعديلها وتعطيلها',
   'workflows.manage': 'إدارة مسارات العمل والانتقالات المسموحة',
@@ -65,4 +71,9 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
 
   'structure.manage': 'إدارة الهيكلية',
   'structure.upload': 'رفع ملفات للهيكلية',
+
+  'meetings.view': 'عرض اجتماعات المشروع (المدعو يرى اجتماعه دائمًا)',
+  'meetings.manage': 'إنشاء الاجتماعات وتعديلها وإغلاقها وحذفها، والمدعوون وجدول الأعمال',
+  'documents.view': 'عرض مستندات المشروع وتنزيل مرفقاتها',
+  'documents.manage': 'إنشاء مستندات المشروع وتعديلها وحذفها ومرفقاتها',
 };

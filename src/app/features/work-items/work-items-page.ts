@@ -14,6 +14,9 @@ import { AuthService } from '@core/auth/auth.service';
 import { FilterValue } from '@core/models/entity.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProjectLookup } from '@domain/projects/project.api';
+import { VersionsApi } from '@domain/projects/version.api';
+import { ProjectVersion } from '@domain/projects/version.models';
+import { rxResource } from '@core/state/safe-resource';
 import { UserLookup } from '@domain/users/user.api';
 import { BulkAction, BulkResult, WorkItemsApi, WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { PRIORITY_LABELS, Priority, WorkItem } from '@domain/work-items/work-item.models';
@@ -28,6 +31,7 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
+import { PercentBar } from '@shared/ui/percent-bar/percent-bar';
 import { pluralAr } from '@shared/util/plural-ar';
 import { BulkActionData, BulkActionDialog, BulkResultDialog, NamedOption } from './bulk-dialogs';
 import { buildCustomColumns, contextTypes, formatFieldValue } from './custom-columns';
@@ -55,7 +59,7 @@ function loadView(): ViewMode {
 @Component({
   selector: 'app-work-items-page',
   imports: [
-    PageHeader, DataTable, ErrorState, EmptyState, Icon, KanbanBoard, TypeChip, StatusBadge, PriorityBadge, AssigneeNames, AppDatePipe, UserNamesPipe,
+    PageHeader, DataTable, ErrorState, EmptyState, Icon, KanbanBoard, TypeChip, StatusBadge, PriorityBadge, AssigneeNames, AppDatePipe, UserNamesPipe, PercentBar,
     ViewsMenu, DevIndicatorView, FiltersPopover,
     MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckbox, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
@@ -88,6 +92,13 @@ export class WorkItemsPage {
 
   protected readonly selectedProjectId = computed(() => String(this.store.filters()['projectId'] ?? ''));
   protected readonly selectedProject = computed(() => this.projects.get(this.selectedProjectId()));
+  private readonly versionsApi = inject(VersionsApi);
+  /** Versions of the chosen project: names for the version filter chip. */
+  private readonly projectVersions = rxResource({
+    params: () => this.selectedProjectId() || undefined,
+    stream: ({ params }) => this.versionsApi.forProject(params),
+    defaultValue: [] as readonly ProjectVersion[],
+  });
   protected readonly canCreate = computed(() => this.auth.canSomewhere('tasks.create'));
 
   /** Display text of picked parent / blocker items (id -> ref). */
@@ -107,6 +118,7 @@ export class WorkItemsPage {
   private readonly createdCell = viewChild.required<TemplateRef<CellContext<WorkItem>>>('createdCell');
   private readonly selectCell = viewChild.required<TemplateRef<CellContext<WorkItem>>>('selectCell');
   private readonly devCell = viewChild.required<TemplateRef<CellContext<WorkItem>>>('devCell');
+  private readonly progressCell = viewChild.required<TemplateRef<CellContext<WorkItem>>>('progressCell');
 
   /** Types whose `showInList` fields become columns: the selected types, else the selected project's types. */
   private readonly customColumns = computed(() => {
@@ -127,6 +139,8 @@ export class WorkItemsPage {
       { key: 'assigneeIds', header: 'المكلّفون', template: this.assigneesCell(), hideOnMobile: true },
       { key: 'dueDate', header: 'الاستحقاق', sortable: true, template: this.dueCell() },
       { key: 'createdAt', header: 'تاريخ الإنشاء', sortable: true, template: this.createdCell(), hidden: true, hideOnMobile: true },
+      { key: 'accountableId', header: 'المسؤول', hidden: true, hideOnMobile: true, format: (row: WorkItem) => (row.accountableId ? this.users.nameOf(row.accountableId) : '—') },
+      { key: 'progressPercent', header: 'نسبة الإنجاز', width: '150px', template: this.progressCell(), hidden: true, hideOnMobile: true },
     ];
     const custom: ColumnDef<WorkItem>[] = this.customColumns().map((c) => ({
       key: c.key as `_${string}`,
@@ -232,7 +246,9 @@ export class WorkItemsPage {
   }
 
   protected pickBoardProject(projectId: string): void {
-    this.store.replaceFilters(projectId ? { ...this.store.filters(), projectId } : this.store.filters());
+    if (!projectId || projectId === this.selectedProjectId()) return;
+    const { versionId: _dropped, ...rest } = this.store.filters();
+    this.store.replaceFilters({ ...rest, projectId });
   }
 
   protected removeChip(chip: FilterChip): void {
@@ -258,7 +274,10 @@ export class WorkItemsPage {
       case 'priority':
         return PRIORITY_LABELS[value as Priority] ?? value;
       case 'assigneeIds':
+      case 'accountableId':
         return this.users.nameOf(value);
+      case 'versionId':
+        return this.projectVersions.value().find((v) => v.id === value)?.name ?? '…';
       case 'parentId':
       case 'blockedBy':
       case 'blocking':

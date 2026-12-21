@@ -19,6 +19,15 @@
     @if (it.archived) {
       <app-badge tone="neutral">مؤرشف</app-badge>
     }
+    <span class="spacer"></span>
+    <span class="watch" role="group" aria-label="المتابعة">
+      <button type="button" mat-stroked-button [class.on]="it.isWatching" [attr.aria-pressed]="it.isWatching" [disabled]="watchBusy()" [attr.aria-busy]="watchBusy()" (click)="toggleWatch()">
+        <app-icon name="eye" [size]="14" /> {{ it.isWatching ? 'إلغاء المتابعة' : 'تابِع' }}
+      </button>
+      <button type="button" mat-button class="count" (click)="showWatchers()" [attr.aria-label]="'المتابعون: ' + it.watcherCount">
+        <app-icon name="users" [size]="14" /> {{ it.watcherCount }}
+      </button>
+    </span>
   </div>
 
   <div class="row actions" role="group" aria-label="إجراءات الحالة">
@@ -89,13 +98,17 @@
               <app-comments-panel subjectType="work-item" [subjectId]="it.id" [projectId]="it.projectId" />
             }
             @case ('attachments') {
-              <app-attachments-panel subjectType="workItem" [subjectId]="it.id" [projectId]="it.projectId" [readonly]="it.archived" />
+              <app-work-item-attachments [item]="it" (changed)="refresh()" />
+            }
+            @case ('time') {
+              <app-work-item-time [item]="it" (changed)="refresh()" />
             }
             @case ('graph') {
               <app-item-graph-tab [item]="it" [refreshKey]="graphRefresh()" />
             }
             @case ('activity') {
               <app-activity-log [subjectId]="it.id" />
+              <app-openproject-history subject="work-item" [subjectId]="it.id" />
             }
           }
         </mat-card-content>
@@ -228,6 +241,11 @@
               }
             </dd>
 
+            @if (durationText(); as d) {
+              <dt>المدة</dt>
+              <dd>{{ d }}</dd>
+            }
+
             @if (it.completedAt) {
               <dt>تاريخ الإنجاز</dt>
               <dd>{{ it.completedAt | appDate: true }}</dd>
@@ -242,6 +260,67 @@
               <dd>{{ f.text }}</dd>
             }
           </dl>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <div class="card-head">
+            <h2 class="section-title">التخطيط</h2>
+            <span class="spacer"></span>
+            @if (canPlan()) {
+              <button type="button" mat-icon-button (click)="editPlanning()" aria-label="تعديل التخطيط"><app-icon name="edit" [size]="15" /></button>
+            }
+          </div>
+          <dl class="kv">
+            <dt>المسؤول</dt>
+            <dd>
+              @if (it.accountableId) { {{ it.accountableId | userName }} } @else { <span class="muted">غير محدد</span> }
+            </dd>
+            <dt>الإصدار</dt>
+            <dd>
+              @if (version(); as v) {
+                {{ v.name }}
+                @if (v.status !== 'open') { <app-badge tone="neutral">{{ versionLabels[v.status] }}</app-badge> }
+              } @else if (it.versionId) {
+                <span class="muted">…</span>
+              } @else {
+                <span class="muted">بدون</span>
+              }
+            </dd>
+            <dt>التقدير</dt>
+            <dd>{{ hours(it.estimateHours) }}</dd>
+            <dt>المتبقي</dt>
+            <dd>{{ hours(it.remainingHours) }}</dd>
+            <dt>الوقت المصروف</dt>
+            <dd>
+              @if (canSeeTime()) {
+                <button type="button" class="inline-btn" (click)="tab.set('time')" aria-label="عرض الوقت المسجّل">{{ hours(it.spentHours) }}</button>
+              } @else {
+                {{ hours(it.spentHours) }}
+              }
+            </dd>
+            <dt>نسبة الإنجاز</dt>
+            <dd>
+              <app-percent-bar [percent]="it.progressPercent" label="نسبة إنجاز العمل" emptyText="غير محددة" />
+              @if (progressFromStatus()) { <small class="muted">تُحتسب من الحالة</small> }
+            </dd>
+          </dl>
+          @if (it.totals; as t) {
+            <div class="totals" role="group" aria-label="مجموع الأعمال الفرعية">
+              <strong>مجموع الأعمال الفرعية</strong>
+              <dl class="kv">
+                <dt>التقدير</dt>
+                <dd>{{ hours(t.estimateHours) }}</dd>
+                <dt>المتبقي</dt>
+                <dd>{{ hours(t.remainingHours) }}</dd>
+                <dt>الوقت المصروف</dt>
+                <dd>{{ hours(t.spentHours) }}</dd>
+                <dt>نسبة الإنجاز</dt>
+                <dd><app-percent-bar [percent]="t.progressPercent" label="نسبة إنجاز الأعمال الفرعية" emptyText="لا توجد بيانات" /></dd>
+              </dl>
+            </div>
+          }
         </mat-card-content>
       </mat-card>
 

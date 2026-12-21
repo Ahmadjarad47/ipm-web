@@ -15,11 +15,13 @@ import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { CanDirective } from '@core/auth/can.directive';
 import { ToastService } from '@core/notifications/toast.service';
-import { ProjectLookup } from '@domain/projects/project.api';
-import { ProjectSummary } from '@domain/projects/project.models';
+import { ProjectLookup, ProjectsApi } from '@domain/projects/project.api';
+import { favoritesFirst, ProjectSummary } from '@domain/projects/project.models';
 import { UserLookup } from '@domain/users/user.api';
 import { StatusLookup } from '@domain/workflow/workflow.api';
 import { StatusBadge } from '@shared/domain-ui/domain-ui';
+import { ProjectHealthPill } from '@shared/domain-ui/project-health';
+import { FavoriteStar } from '@shared/domain-ui/favorite-star';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
 import { Badge } from '@shared/ui/badge/badge';
 import { DataTable } from '@shared/ui/data-table/data-table';
@@ -36,6 +38,7 @@ import { ProjectForm, ProjectFormData } from './project-form/project-form';
 import { ActiveFilter, parseSort, queryToParams } from './project-list-query';
 import { PROJECTS_TABLE_ID, ProjectListStore } from './project-list-store';
 import { ProjectProgress } from './project-progress';
+import { arrangeTree, mergeRows, TreeRow } from './project-tree';
 
 type ViewMode = 'table' | 'cards';
 
@@ -63,7 +66,7 @@ function loadView(): ViewMode {
   imports: [
     MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltip,
     CanDirective, DataTable, PageHeader, Icon, StatusBadge, Badge, AppDatePipe, UserNamePipe,
-    ProjectProgress, EmptyState, ErrorState, Skeleton, Paginator, RouterLink,
+    ProjectProgress, ProjectHealthPill, FavoriteStar, EmptyState, ErrorState, Skeleton, Paginator, RouterLink,
   ],
   providers: [ProjectListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +81,7 @@ export class ProjectsPage {
   private readonly dialog = inject(DialogService);
   private readonly toast = inject(ToastService);
   private readonly projectLookup = inject(ProjectLookup);
+  private readonly projectsApi = inject(ProjectsApi);
   private readonly statuses = inject(StatusLookup);
   private readonly users = inject(UserLookup);
   private readonly auth = inject(AuthService);
@@ -117,6 +121,9 @@ export class ProjectsPage {
   protected readonly startToDate = computed(() => isoToDate(this.filters()['startTo'] as string | undefined));
   protected readonly search = computed(() => this.store.query().search ?? '');
   protected readonly showArchived = computed(() => this.filters()['archived'] !== false);
+  protected readonly favoritesOnly = computed(() => this.filters()['favorite'] === true);
+  /** Starred projects first when the user chose no sort of their own. */
+  protected readonly rows = computed(() => (this.store.query().sort ? this.store.items() : favoritesFirst(this.store.items())));
   protected readonly firstLoad = computed(() => this.store.loading() && this.store.items().length === 0);
 
   /** Chips for every filter that differs from the default view. */
@@ -131,6 +138,7 @@ export class ProjectsPage {
     if (owner) list.push({ key: 'ownerId', label: `المالك: ${this.users.nameOf(owner)}` });
     const member = text('memberId');
     if (member) list.push({ key: 'memberId', label: `العضو: ${this.users.nameOf(member)}` });
+    if (this.favoritesOnly()) list.push({ key: 'favorite', label: 'المفضّلة فقط' });
     if (this.showArchived()) list.push({ key: 'archived', label: 'يشمل المؤرشف' });
     const endFrom = text('endFrom');
     if (endFrom) list.push({ key: 'endFrom', label: `المشاريع المنتهية في أو بعد ${this.appDate.transform(endFrom)}` });
@@ -139,6 +147,43 @@ export class ProjectsPage {
     return list;
   });
 
+  // ---------- tree: sub-projects drawn under their parent ----------
+
+  /** Parents the user folded. */
+  protected readonly collapsed = signal<ReadonlySet<string>>(new Set());
+  /** Sub-projects loaded on demand (they were on another page or filtered out), per parent. */
+  private readonly loadedChildren = signal<Readonly<Record<string, readonly ProjectSummary[]>>>({});
+  protected readonly loadingChildren = signal<ReadonlySet<string>>(new Set());
+  protected readonly treeRows = computed(() =>
+    arrangeTree(mergeRows(this.rows(), Object.values(this.loadedChildren()).flat()), this.collapsed()),
+  );
+  protected readonly tableRows = computed(() => this.treeRows().map((r) => r.project));
+  private readonly treeMeta = computed(() => new Map(this.treeRows().map((r) => [r.project.id, r])));
+
+  protected rowMeta(id: string): TreeRow | undefined {
+    return this.treeMeta().get(id);
+  }
+
+  /** Folds or unfolds a parent; unfolding loads the sub-projects that are not shown yet. */
+  protected toggleChildren(row: TreeRow): void {
+    const id = row.project.id;
+    if (row.expanded) {
+      this.collapsed.update((s) => new Set([...s, id]));
+      return;
+    }
+    this.collapsed.update((s) => new Set([...s].filter((x) => x !== id)));
+    if (!row.missingChildren || this.loadingChildren().has(id)) return;
+    this.loadingChildren.update((s) => new Set([...s, id]));
+    this.projectsApi.children(id).subscribe({
+      next: (children) => {
+        this.loadedChildren.update((m) => ({ ...m, [id]: children }));
+        this.loadingChildren.update((s) => new Set([...s].filter((x) => x !== id)));
+      },
+      error: () => this.loadingChildren.update((s) => new Set([...s].filter((x) => x !== id))),
+    });
+  }
+
+  private readonly healthTpl = viewChild.required<TemplateRef<CellContext<ProjectSummary>>>('healthTpl');
   private readonly statusTpl = viewChild.required<TemplateRef<CellContext<ProjectSummary>>>('statusTpl');
   private readonly progressTpl = viewChild.required<TemplateRef<CellContext<ProjectSummary>>>('progressTpl');
   private readonly ownerTpl = viewChild.required<TemplateRef<CellContext<ProjectSummary>>>('ownerTpl');
@@ -151,6 +196,7 @@ export class ProjectsPage {
     { key: 'code', header: 'الرمز', sortable: true, width: '110px', template: this.codeTpl() },
     { key: 'name', header: 'المشروع', sortable: true, required: true, template: this.nameTpl() },
     { key: 'statusId', header: 'الحالة', sortable: true, template: this.statusTpl() },
+    { key: 'health', header: 'حالة السير', template: this.healthTpl(), hideOnMobile: true },
     { key: 'progress', header: 'التقدّم', sortable: true, width: '180px', template: this.progressTpl() },
     { key: 'ownerId', header: 'المالك', sortable: true, template: this.ownerTpl() },
     { key: 'startDate', header: 'البداية', sortable: true, hideOnMobile: true, template: this.startTpl() },
@@ -182,9 +228,20 @@ export class ProjectsPage {
     this.store.setProjectFilter('archived', checked ? undefined : false);
   }
 
+  /** Checked = only my favorite projects (`favorite=true`). */
+  protected onFavorites(checked: boolean): void {
+    this.store.setProjectFilter('favorite', checked || undefined);
+  }
+
+  /** A star changed: read the page again so the order (and the favorites filter) follow. */
+  protected onStarred(): void {
+    this.store.reload();
+  }
+
   protected removeFilter(filter: ActiveFilter): void {
     if (filter.key === 'search') this.store.setSearch('');
     else if (filter.key === 'archived') this.store.setProjectFilter('archived', false);
+    else if (filter.key === 'favorite') this.store.setProjectFilter('favorite', undefined);
     else this.store.setProjectFilter(filter.key, undefined);
   }
 

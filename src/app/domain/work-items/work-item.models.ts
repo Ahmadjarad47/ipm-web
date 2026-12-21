@@ -119,6 +119,29 @@ export interface WorkItem extends Entity {
   readonly assigneeDepartments?: readonly AssigneeDepartment[];
   /** Development activity summary computed by the server (FR-GIT-02); absent when the caller lacks git.view. */
   readonly dev?: DevIndicator;
+  /** «المسؤول»: one active project member answerable for the work, independent of the assignees. */
+  readonly accountableId: string | null;
+  /** «الإصدار» of the same project the work is planned for. */
+  readonly versionId: string | null;
+  readonly estimateHours: number | null;
+  readonly remainingHours: number | null;
+  /** 0–100; computed from the status when the system progress mode is `status`. */
+  readonly progressPercent: number | null;
+  /** Read-only roll-up over every non-archived descendant; `null` for items without children. */
+  readonly totals: WorkItemTotals | null;
+  /** Filled on the detail read; the list may answer 0 / false. */
+  readonly watcherCount: number;
+  readonly isWatching: boolean;
+  readonly attachmentCount: number;
+  /** Hours logged on this item («الوقت المصروف»): the sum of its time entries (R4). */
+  readonly spentHours: number;
+  /**
+   * Detail read only: the statuses the caller may move this item to now (R13, role rules included). `null` when the answer does not
+   * carry it (the list, an older server): the screen then falls back to its own checks.
+   */
+  readonly allowedToStatusIds: readonly string[] | null;
+  /** R13: working days from start to due date, both counted; `null` while either date is empty. */
+  readonly durationDays: number | null;
 }
 
 export interface DevIndicator {
@@ -127,7 +150,43 @@ export interface DevIndicator {
   readonly mergedPrs: number;
 }
 
-export type WorkItemCreate = Pick<
+export interface WorkItemTotals {
+  readonly estimateHours: number | null;
+  readonly remainingHours: number | null;
+  /** Weighted by hours; a plain average when no hours are set. */
+  readonly progressPercent: number | null;
+  /** Hours logged on every descendant. */
+  readonly spentHours: number | null;
+}
+
+/** `PUT /work-items/{id}/planning`: the full planning set (the accountable needs tasks.assign, the rest tasks.edit). */
+export interface WorkItemPlanning {
+  readonly accountableId: string | null;
+  readonly versionId: string | null;
+  readonly estimateHours: number | null;
+  readonly remainingHours: number | null;
+  readonly progressPercent: number | null;
+}
+
+export interface Watcher {
+  readonly userId: string;
+  readonly name: string;
+  readonly since: string;
+}
+
+/** A file attached to a work item (metadata only; the bytes come through a permission-checked, audited download). */
+export interface WorkItemAttachment {
+  readonly id: string;
+  readonly fileName: string;
+  readonly contentType: string;
+  readonly size: number;
+  readonly description: string;
+  readonly uploadedBy: string;
+  readonly uploadedByName: string;
+  readonly createdAt: string;
+}
+
+export type WorkItemCreate = Partial<WorkItemPlanning> & Pick<
   WorkItem,
   | 'projectId'
   | 'typeId'
@@ -141,6 +200,9 @@ export type WorkItemCreate = Pick<
   | 'fields'
   | 'assigneeDepartments'
 >;
+
+/** The most files one upload request may carry (server rule R7). */
+export const MAX_WORK_ITEM_FILES = 10;
 
 /** One period someone was assigned to a work item (`GET work-items/{id}/assignments`). */
 export interface WorkItemAssignment {
@@ -223,3 +285,13 @@ export interface MyTasksSummary {
 }
 
 export type MyTasksState = 'open' | 'done';
+
+/** «5 أيام عمل», «يوم عمل واحد»; `null` when there is no duration to show (R13). */
+export function workingDurationText(days: number | null | undefined): string | null {
+  if (days === null || days === undefined || !Number.isFinite(days) || days < 0) return null;
+  if (days === 0) return 'لا أيام عمل';
+  if (days === 1) return 'يوم عمل واحد';
+  if (days === 2) return 'يوما عمل';
+  const r = days % 100;
+  return r >= 3 && r <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
+}

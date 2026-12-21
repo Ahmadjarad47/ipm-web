@@ -1,10 +1,10 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
 import { BaseApiService, SequenceStep } from '@core/api/base-api.service';
-import { toHttpParams } from '@core/api/query-params';
-import { ListQuery, UpdateDto } from '@core/models/entity.model';
+import { ifMatch, toHttpParams } from '@core/api/query-params';
+import { ListQuery, PagedResult, UpdateDto } from '@core/models/entity.model';
 import { LookupStore } from '@core/state/lookup.store';
 import { AssigneeDepartment } from '@domain/departments/department.models';
 import { CloseRequest, ReopenRequest, TransitionRequest } from '@domain/workflow/workflow.models';
@@ -17,15 +17,122 @@ import {
   RelationType,
   TypeChangeConflict,
   WorkItem,
+  Watcher,
   WorkItemAssignment,
+  WorkItemAttachment,
   WorkItemCreate,
+  WorkItemPlanning,
   WorkItemRelation,
   WorkItemType,
 } from './work-item.models';
 
+/** Keys added with planning, watchers and work-item attachments: the list (and older answers) may leave them out. */
+type PlanningKeys =
+  | 'accountableId'
+  | 'versionId'
+  | 'estimateHours'
+  | 'remainingHours'
+  | 'progressPercent'
+  | 'totals'
+  | 'watcherCount'
+  | 'isWatching'
+  | 'attachmentCount'
+  | 'spentHours'
+  | 'allowedToStatusIds'
+  | 'durationDays';
+export type ServerWorkItem = Omit<WorkItem, PlanningKeys> & Partial<Pick<WorkItem, PlanningKeys>>;
+
+/** The one place that knows the wire shape of a work item: every planning key gets a value. */
+export function toWorkItem<T extends ServerWorkItem>(w: T): T & Pick<WorkItem, PlanningKeys> {
+  return {
+    ...w,
+    accountableId: w.accountableId ?? null,
+    versionId: w.versionId ?? null,
+    estimateHours: w.estimateHours ?? null,
+    remainingHours: w.remainingHours ?? null,
+    progressPercent: w.progressPercent ?? null,
+    totals: w.totals ? { ...w.totals, spentHours: w.totals.spentHours ?? null } : null,
+    watcherCount: w.watcherCount ?? 0,
+    isWatching: w.isWatching ?? false,
+    attachmentCount: w.attachmentCount ?? 0,
+    spentHours: w.spentHours ?? 0,
+    allowedToStatusIds: w.allowedToStatusIds ?? null,
+    durationDays: w.durationDays ?? null,
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkItemsApi extends BaseApiService<WorkItem, WorkItemCreate, UpdateDto<WorkItem>> {
   protected readonly resource = 'work-items';
+
+  override list(query: ListQuery<WorkItem>): Observable<PagedResult<WorkItem>> {
+    return super.list(query).pipe(map((page) => ({ ...page, items: page.items.map(toWorkItem) })));
+  }
+
+  override getById(id: string): Observable<WorkItem> {
+    return super.getById(id).pipe(map(toWorkItem));
+  }
+
+  override create(payload: WorkItemCreate): Observable<WorkItem> {
+    return super.create(payload).pipe(map(toWorkItem));
+  }
+
+  override update(id: string, payload: UpdateDto<WorkItem>): Observable<WorkItem> {
+    return super.update(id, payload).pipe(map(toWorkItem));
+  }
+
+  // ---------- planning («المسؤول»، الإصدار، الساعات، نسبة الإنجاز) ----------
+
+  /** Replaces the whole planning set. In `status` progress mode the server computes the percent and refuses another value (422). */
+  setPlanning(id: string, planning: WorkItemPlanning, version: number): Observable<WorkItem> {
+    return this.http
+      .put<WorkItem>(`${this.url}/${encodeURIComponent(id)}/planning`, planning, { headers: ifMatch(version) })
+      .pipe(map(toWorkItem));
+  }
+
+  // ---------- watchers (never move the work item's version) ----------
+
+  watchers(id: string): Observable<readonly Watcher[]> {
+    return this.http.get<readonly Watcher[]>(`${this.url}/${encodeURIComponent(id)}/watchers`);
+  }
+
+  /** Starts (`true`) or stops watching the work item for the caller. */
+  watch(id: string, watching: boolean): Observable<void> {
+    const url = `${this.url}/${encodeURIComponent(id)}/watch`;
+    return watching ? this.http.post<void>(url, null) : this.http.delete<void>(url);
+  }
+
+  /** Replaces the whole watcher list (tasks.edit). */
+  setWatchers(id: string, userIds: readonly string[]): Observable<readonly Watcher[]> {
+    return this.http.put<readonly Watcher[]>(`${this.url}/${encodeURIComponent(id)}/watchers`, { userIds });
+  }
+
+  // ---------- attachments ----------
+
+  attachments(id: string): Observable<readonly WorkItemAttachment[]> {
+    return this.http
+      .get<readonly WorkItemAttachment[]>(`${this.url}/${encodeURIComponent(id)}/attachments`)
+      .pipe(map((list) => (list ?? []).map((a) => ({ ...a, description: a.description ?? '' }))));
+  }
+
+  /** One multipart request (`files` repeated, 1–10) with upload progress; all files are stored or none. */
+  uploadAttachments(id: string, files: readonly File[], description = ''): Observable<HttpEvent<readonly WorkItemAttachment[]>> {
+    const form = new FormData();
+    for (const file of files) form.append('files', file, file.name);
+    if (description.trim()) form.append('description', description.trim());
+    return this.http.post<readonly WorkItemAttachment[]>(`${this.url}/${encodeURIComponent(id)}/attachments`, form, { reportProgress: true, observe: 'events' });
+  }
+
+  /** The bytes of one attachment; `inline` asks for an image preview (png/jpg/gif). Every download is audited. */
+  downloadAttachment(id: string, attachmentId: string, inline = false): Observable<Blob> {
+    const params = inline ? new HttpParams().set('inline', 'true') : undefined;
+    return this.http.get(`${this.url}/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}`, { params, responseType: 'blob' });
+  }
+
+  /** Soft delete (files.delete, or the uploader). */
+  deleteAttachment(id: string, attachmentId: string): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}`);
+  }
 
   /** The screens filter by `assigneeIds`; the API names that filter `assigneeId` (a comma list matches any of them). */
   protected override toParams(query: ListQuery<WorkItem>): HttpParams {

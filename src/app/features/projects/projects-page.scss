@@ -49,3 +49,14 @@
 }
 
 
+
+/* Tree: sub-projects are indented under their parent, with a fold button on parents. */
+.tree-cell { display: inline-flex; align-items: center; gap: var(--s-1); padding-inline-start: calc(var(--depth, 0) * 22px); min-inline-size: 0; }
+.tree-toggle { display: inline-grid; place-items: center; inline-size: 24px; block-size: 24px; flex-shrink: 0; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--c-text-2); cursor: pointer; }
+.tree-toggle:hover { background: var(--c-surface-2); color: var(--c-text); }
+.tree-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.tree-toggle[aria-busy='true'] { opacity: .5; cursor: progress; }
+.tree-leaf { inline-size: 24px; flex-shrink: 0; }
+.tree-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-inline-size: 0; }
+.tree-name small { font-size: var(--fs-xs); }
+.parent-hint { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); }

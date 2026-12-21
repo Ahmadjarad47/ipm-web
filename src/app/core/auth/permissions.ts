@@ -3,8 +3,9 @@
  * and configured from the admin panel.
  */
 export const PERMISSION_GROUPS = {
-  projects: ['projects.view', 'projects.create', 'projects.edit', 'projects.archive', 'projects.members.manage'],
-  tasks: ['tasks.view', 'tasks.create', 'tasks.edit', 'tasks.assign', 'tasks.delete'],
+  projects: ['projects.view', 'projects.create', 'projects.edit', 'projects.archive', 'projects.members.manage', 'versions.manage'],
+  tasks: ['tasks.view', 'tasks.create', 'tasks.edit', 'tasks.assign', 'tasks.delete', 'views.publish'],
+  time: ['time.log', 'time.view', 'time.manage'],
   workflow: ['statuses.manage', 'workflows.manage', 'workflow.transition'],
   approvals: ['approvals.request', 'approvals.view', 'approvals.decide', 'approvals.configure', 'approvals.override'],
   collaboration: ['comments.create', 'comments.edit_own', 'files.upload', 'files.download', 'files.delete'],
@@ -30,6 +31,7 @@ export const PERMISSION_GROUPS = {
     'departments.tasks.view',
   ],
   structure: ['structure.manage', 'structure.upload'],
+  meetingsDocuments: ['meetings.view', 'meetings.manage', 'documents.view', 'documents.manage'],
 } as const;
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS;
@@ -40,6 +42,7 @@ export const ALL_PERMISSIONS: readonly PermissionKey[] = Object.values(PERMISSIO
 export const PERMISSION_GROUP_LABELS: Record<PermissionGroup, string> = {
   projects: 'المشاريع',
   tasks: 'المهام',
+  time: 'تسجيل الوقت',
   workflow: 'سير العمل',
   approvals: 'الموافقات',
   collaboration: 'التعاون',
@@ -50,6 +53,7 @@ export const PERMISSION_GROUP_LABELS: Record<PermissionGroup, string> = {
   relationships: 'العلاقات',
   departments: 'الأقسام',
   structure: 'الهيكلية',
+  meetingsDocuments: 'الاجتماعات والمستندات',
 };
 
 /** System = global grant; Project = only inside projects where the user is a member with that role. */

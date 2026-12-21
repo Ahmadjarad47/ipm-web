@@ -49,3 +49,30 @@ export function monthRange(date: string): { from: string; to: string } {
 export function isPastDue(dueDate: string | null | undefined, timeZone: string, now: Date = new Date()): boolean {
   return !!dueDate && dueDate.slice(0, 10) < orgToday(timeZone, now);
 }
+
+/** Wall-clock time (HH:mm) of an instant in the organisation time zone. */
+export function orgTimeOf(timeZone: string, at: Date | string): string {
+  const { h, mi } = zoneParts(timeZone, typeof at === 'string' ? new Date(at) : at);
+  return `${pad(h)}:${pad(mi)}`;
+}
+
+/**
+ * The UTC instant (ISO 8601) of a wall-clock date and time in the organisation time zone, e.g. a meeting typed as
+ * «2026-12-21 10:30» in Asia/Riyadh becomes `2026-12-21T07:30:00.000Z`. `null` for an invalid date or time.
+ */
+export function orgWallTimeToIso(date: string, time: string, timeZone: string): string | null {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const t = /^(\d{1,2}):(\d{2})$/.exec(time);
+  if (!d || !t) return null;
+  const [h, mi] = [Number(t[1]), Number(t[2])];
+  if (h > 23 || mi > 59) return null;
+  const wall = Date.UTC(Number(d[1]), Number(d[2]) - 1, Number(d[3]), h, mi);
+  // The zone's offset at that moment; a second pass settles instants next to a daylight-saving change.
+  const offsetAt = (instant: number): number => {
+    const p = zoneParts(timeZone, new Date(instant));
+    return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s) - instant;
+  };
+  let instant = wall - offsetAt(wall);
+  instant = wall - offsetAt(instant);
+  return Number.isNaN(instant) ? null : new Date(instant).toISOString();
+}
