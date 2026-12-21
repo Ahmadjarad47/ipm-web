@@ -2,10 +2,10 @@ import { inject, Injectable } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 
-const APP_NAME = 'إدارة المشاريع';
+const APP_NAME = 'رعد لإدارة المشاريع';
 
 /**
- * "<page> · إدارة المشاريع". Detail pages can refine it at runtime with `PageTitle.set('ERP-104 …')`.
+ * "<page> · رعد لإدارة المشاريع". Detail pages can refine it at runtime with `PageTitle.set('ERP-104 …')`.
  */
 @Injectable({ providedIn: 'root' })
 export class AppTitleStrategy extends TitleStrategy {
