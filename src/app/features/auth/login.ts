@@ -8,6 +8,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { ApiError } from '@core/models/api-error.model';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { Icon } from '@shared/ui/icon/icon';
+import { BrandLogo } from '@shared/ui/brand-logo/brand-logo';
 
 interface DemoAccount {
   readonly username: string;
@@ -16,7 +17,7 @@ interface DemoAccount {
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, Icon],
+  imports: [BrandLogo, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.html',
   styleUrls: ['./auth-shell.scss', './login.scss'],

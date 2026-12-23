@@ -23,7 +23,7 @@ import { Icon } from '@shared/ui/icon/icon';
         }
         @if (canReact()) {
           <button type="button" class="chip add" [matMenuTriggerFor]="picker" [disabled]="busy()" aria-label="إضافة تفاعل" matTooltip="إضافة تفاعل">
-            <app-icon name="plus" [size]="12" />
+            <app-icon name="plus" size="sm" />
             <span aria-hidden="true">🙂</span>
           </button>
           <mat-menu #picker="matMenu" class="reaction-picker">
@@ -42,14 +42,14 @@ import { Icon } from '@shared/ui/icon/icon';
   styles: `
     .reactions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); margin-block-start: var(--s-2); }
     .chip {
-      display: inline-flex; align-items: center; gap: 4px; block-size: 26px; padding-inline: var(--s-2);
+      display: inline-flex; align-items: center; gap: 4px; block-size: 24px; padding-inline: var(--s-2);
       border: 1px solid var(--c-border); border-radius: var(--r-pill); background: var(--c-surface); color: var(--c-text);
       font: inherit; font-size: var(--fs-sm); line-height: 1; cursor: pointer;
     }
     .chip:hover:not(:disabled) { background: var(--c-surface-2); }
     .chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
     .chip:disabled { cursor: default; opacity: 1; }
-    .chip.mine { border-color: var(--c-primary); background: var(--c-emerald-50); color: var(--c-primary-fg); font-weight: 700; }
+    .chip.mine { border-color: var(--c-primary); background: var(--menu-active); color: var(--menu-active-text); font-weight: 700; }
     .chip.add { color: var(--c-text-2); }
     .count { font-variant-numeric: tabular-nums; }
     .grid { display: grid; grid-template-columns: repeat(4, 44px); gap: 2px; padding: 2px var(--s-1); }

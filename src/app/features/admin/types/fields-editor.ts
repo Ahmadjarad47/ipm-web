@@ -40,7 +40,7 @@ import {
       <div class="row">
         <strong id="fe-title">الحقول الإضافية</strong>
         <span class="spacer"></span>
-        <button type="button" mat-stroked-button (click)="add()"><app-icon name="plus" [size]="14" /> حقل جديد</button>
+        <button type="button" mat-stroked-button (click)="add()"><app-icon name="plus" /> حقل جديد</button>
       </div>
       @if (!array().length) {
         <p class="muted">لا توجد حقول إضافية لهذا النوع.</p>
@@ -57,12 +57,12 @@ import {
           <div class="frow-head">
             <button type="button" mat-icon-button class="grip" [id]="'fdrag-' + i"
               [attr.aria-label]="'ترتيب الحقل ' + (i + 1) + ': استخدم مفتاحي السهم للأعلى وللأسفل'" matTooltip="اسحب لإعادة الترتيب"
-              (mousedown)="armed = i" (mouseup)="armed = null" (keydown.arrowup)="key($event, i, -1)" (keydown.arrowdown)="key($event, i, 1)"><app-icon name="menu" [size]="16" /></button>
+              (mousedown)="armed = i" (mouseup)="armed = null" (keydown.arrowup)="key($event, i, -1)" (keydown.arrowdown)="key($event, i, 1)"><app-icon name="grip" /></button>
             <span class="num">{{ i + 1 }}</span>
             <span class="spacer"></span>
-            <button type="button" mat-icon-button class="up" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'تحريك الحقل ' + (i + 1) + ' للأعلى'" matTooltip="تحريك للأعلى"><app-icon name="chevronDown" [size]="16" /></button>
-            <button type="button" mat-icon-button [disabled]="i === array().length - 1" (click)="move(i, 1)" [attr.aria-label]="'تحريك الحقل ' + (i + 1) + ' للأسفل'" matTooltip="تحريك للأسفل"><app-icon name="chevronDown" [size]="16" /></button>
-            <button type="button" mat-icon-button (click)="remove(i)" [attr.aria-label]="'حذف الحقل ' + (i + 1)" matTooltip="حذف الحقل"><app-icon name="trash" [size]="15" /></button>
+            <button type="button" mat-icon-button [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'تحريك الحقل ' + (i + 1) + ' للأعلى'" matTooltip="تحريك للأعلى"><app-icon name="arrowUp" /></button>
+            <button type="button" mat-icon-button [disabled]="i === array().length - 1" (click)="move(i, 1)" [attr.aria-label]="'تحريك الحقل ' + (i + 1) + ' للأسفل'" matTooltip="تحريك للأسفل"><app-icon name="arrowDown" /></button>
+            <button type="button" mat-icon-button (click)="remove(i)" [attr.aria-label]="'حذف الحقل ' + (i + 1)" matTooltip="حذف الحقل"><app-icon name="trash" /></button>
           </div>
           <div class="form-grid">
             <mat-form-field>
@@ -130,7 +130,7 @@ import {
                     <mat-label>العنوان</mat-label>
                     <input matInput formControlName="label" aria-label="عنوان الخيار" />
                   </mat-form-field>
-                  <button type="button" mat-icon-button (click)="row.controls.options.removeAt(j)" [attr.aria-label]="'حذف الخيار ' + (j + 1)" matTooltip="حذف الخيار"><app-icon name="close" [size]="14" /></button>
+                  <button type="button" mat-icon-button (click)="row.controls.options.removeAt(j)" [attr.aria-label]="'حذف الخيار ' + (j + 1)" matTooltip="حذف الخيار"><app-icon name="trash" /></button>
                 </div>
               }
               @if (row.errors?.['noOptions']) {

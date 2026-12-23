@@ -25,7 +25,7 @@ export type BadgeTone = 'success' | 'warning' | 'danger' | 'danger-solid' | 'inf
     :host(.badge--neutral) { background: var(--c-neutral-bg); color: var(--c-neutral); }
     :host(.badge--gold) { background: var(--c-gold-100); color: var(--c-gold-600); }
     :host(.badge--emerald) { background: var(--c-emerald-100); color: var(--c-emerald-800); }
-    :host(.badge--custom) { background: color-mix(in srgb, var(--badge-color) 20%, var(--c-surface)); color: color-mix(in srgb, var(--badge-color) 72%, var(--c-text)); border-color: color-mix(in srgb, var(--badge-color) 45%, transparent); }
+    :host(.badge--custom) { background: color-mix(in srgb, var(--badge-color) 20%, var(--c-surface)); color: color-mix(in srgb, var(--badge-color) 55%, var(--c-text)); border-color: color-mix(in srgb, var(--badge-color) 45%, transparent); }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
   `,
 })

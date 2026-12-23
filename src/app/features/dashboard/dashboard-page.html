@@ -1,86 +1,80 @@
-<section class="hero" aria-labelledby="db-hero">
-  <div>
-    <p class="hero__eyebrow">رعد لإدارة المشاريع</p>
-    <h1 id="db-hero">{{ greeting() }}{{ user()?.name ? '، ' + user()!.name : '' }}</h1>
-    <p class="hero__text">
-      نظرة عامة على المشاريع والأعمال والموافقات ضمن صلاحياتك.
-      @if (statsValue(); as s) {
-        لديك <strong>{{ s.pendingApprovals }}</strong> موافقة بانتظارك و<strong>{{ s.overdueWorkItems }}</strong> عمل متأخر.
-      }
-    </p>
-    <div class="hero__actions">
-      <a mat-flat-button class="mat-gold" routerLink="/approvals">الموافقات</a>
-      <a mat-stroked-button class="hero-outline" routerLink="/work-items">الأعمال</a>
-    </div>
+<header class="welcome">
+  <div class="welcome__text">
+    <h1>{{ greeting() }}{{ user()?.name ? '، ' + user()!.name : '' }}</h1>
+    @if (summary(); as h) {
+      <p>{{ h.lead }}<strong>{{ h.approvals }}</strong> بانتظارك{{ h.join }}<strong>{{ h.overdue }}</strong>.</p>
+    }
   </div>
-</section>
+  <div class="welcome__actions">
+    <a mat-stroked-button routerLink="/approvals"><app-icon name="approval" /> الموافقات</a>
+    <a mat-stroked-button routerLink="/work-items"><app-icon name="list" /> الأعمال</a>
+  </div>
+</header>
 
-<mat-card appearance="outlined" class="fbar-card">
-  <mat-card-content>
-    <form class="fbar" aria-label="مرشحات لوحة القيادة" (submit)="$event.preventDefault()">
-      <mat-form-field>
-        <mat-label>المشروع</mat-label>
-        <mat-select id="db-project" [ngModel]="filters().projectId" name="project" (ngModelChange)="patch({ projectId: $event })">
-          <mat-option value="">كل المشاريع المتاحة لي</mat-option>
-          @for (p of projects.items(); track p.id) {
-            @if (!p.archived) {
-              <mat-option [value]="p.id">{{ p.name }}</mat-option>
-            }
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>الفترة</mat-label>
-        <mat-select id="db-period" [ngModel]="filters().period" name="period" (ngModelChange)="patch({ period: asPeriod($event) })">
-          @for (p of periods; track p.key) {
-            <mat-option [value]="p.key">{{ p.label }}</mat-option>
-          }
-        </mat-select>
-        <app-help-tip matSuffix [text]="periodHelp" label="شرح احتساب الفترة" />
-      </mat-form-field>
-      @if (filters().period === 'custom') {
-        <mat-form-field>
-          <mat-label>من</mat-label>
-          <input matInput id="db-from" dir="ltr" [matDatepicker]="fromPicker" [max]="toDate()" [value]="fromDate()" (dateChange)="patch({ from: iso($event.value) })" />
-          <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
-          <mat-datepicker #fromPicker />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>إلى</mat-label>
-          <input matInput id="db-to" dir="ltr" [matDatepicker]="toPicker" [min]="fromDate()" [value]="toDate()" (dateChange)="patch({ to: iso($event.value) })" />
-          <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
-          <mat-datepicker #toPicker />
-        </mat-form-field>
+<form class="filter-strip" aria-label="مرشحات لوحة القيادة" (submit)="$event.preventDefault()">
+  <mat-form-field>
+    <mat-label>المشروع</mat-label>
+    <mat-select id="db-project" [ngModel]="filters().projectId" name="project" (ngModelChange)="patch({ projectId: $event })">
+      <mat-option value="">كل المشاريع المتاحة لي</mat-option>
+      @for (p of projects.items(); track p.id) {
+        @if (!p.archived) {
+          <mat-option [value]="p.id">{{ p.name }}</mat-option>
+        }
       }
-      <mat-form-field>
-        <mat-label>فئة الحالة</mat-label>
-        <mat-select id="db-cat" [ngModel]="filters().category" name="category" (ngModelChange)="patch({ category: asCategory($event) })">
-          <mat-option value="">كل الفئات</mat-option>
-          @for (c of categories; track c.key) {
-            <mat-option [value]="c.key">{{ c.label }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>المكلّف</mat-label>
-        <mat-select id="db-user" [ngModel]="filters().assigneeId" name="assignee" (ngModelChange)="patch({ assigneeId: $event })">
-          <mat-option value="">الجميع</mat-option>
-          @for (u of users.items(); track u.id) {
-            <mat-option [value]="u.id">{{ u.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <button type="button" mat-button class="reset" [disabled]="!filtersActive()" (click)="resetFilters()">إعادة ضبط</button>
-    </form>
-  </mat-card-content>
-</mat-card>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>الفترة</mat-label>
+    <mat-select id="db-period" [ngModel]="filters().period" name="period" (ngModelChange)="patch({ period: asPeriod($event) })">
+      @for (p of periods; track p.key) {
+        <mat-option [value]="p.key">{{ p.label }}</mat-option>
+      }
+    </mat-select>
+    <app-help-tip matSuffix [text]="periodHelp" label="شرح احتساب الفترة" />
+  </mat-form-field>
+  @if (filters().period === 'custom') {
+    <mat-form-field class="range">
+      <mat-label>من — إلى</mat-label>
+      <mat-date-range-input [rangePicker]="rangePicker">
+        <input matStartDate id="db-from" placeholder="من" aria-label="من" [value]="fromDate()" (dateChange)="patch({ from: iso($event.value) })" />
+        <input matEndDate id="db-to" placeholder="إلى" aria-label="إلى" [value]="toDate()" (dateChange)="patch({ to: iso($event.value) })" />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
+      <mat-date-range-picker #rangePicker />
+    </mat-form-field>
+  }
+  <mat-form-field>
+    <mat-label>فئة الحالة</mat-label>
+    <mat-select id="db-cat" [ngModel]="filters().category" name="category" (ngModelChange)="patch({ category: asCategory($event) })">
+      <mat-option value="">كل الفئات</mat-option>
+      @for (c of categories; track c.key) {
+        <mat-option [value]="c.key">{{ c.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>المكلّف</mat-label>
+    <mat-select id="db-user" [ngModel]="filters().assigneeId" name="assignee" (ngModelChange)="patch({ assigneeId: $event })">
+      <mat-option value="">الجميع</mat-option>
+      @for (u of users.items(); track u.id) {
+        <mat-option [value]="u.id">{{ u.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  @if (filtersActive()) {
+    <button type="button" mat-button (click)="resetFilters()">إعادة ضبط</button>
+  }
+  @if (invalidRange()) {
+    <p class="error-text full" role="alert">تاريخ «من» يجب ألا يكون بعد تاريخ «إلى». الأرقام أدناه حسب آخر فترة صحيحة.</p>
+  }
+</form>
 
 @if (stats.error()) {
   <mat-card appearance="outlined" role="region" aria-label="المؤشرات">
     <app-error-state title="تعذّر تحميل المؤشرات" (retry)="stats.reload()" />
   </mat-card>
 } @else if (stats.isLoading() && !statsValue()) {
-  <app-skeleton variant="card" [count]="5" />
+  <app-skeleton class="kpis-skeleton" variant="card" [count]="5" />
 } @else {
   <section class="grid grid--4 kpis" aria-label="المؤشرات">
     <app-kpi-card label="المشاريع النشطة" icon="folder" [value]="statsValue()?.activeProjects ?? 0" [loading]="stats.isLoading()"
@@ -101,10 +95,10 @@
       الاعتماديات
       <app-help-tip text="«محجوب»: عمل مفتوح يحجبه رابط من عمل آخر لم يكتمل. «حاجب»: عمل مفتوح يحجب غيره. النسبة = الأعمال ذات اعتمادية مفتوحة ÷ أعمال النطاق." label="تعريف الاعتماديات" />
     </h2>
-    <dl class="dep-grid">
-      <div><dt>أعمال محجوبة</dt><dd>{{ statsValue()?.dependencies?.blockedItems ?? 0 }}</dd></div>
-      <div><dt>أعمال حاجبة</dt><dd>{{ statsValue()?.dependencies?.blockingItems ?? 0 }}</dd></div>
-      <div><dt>أعمال باعتمادية مفتوحة</dt><dd>{{ statsValue()?.dependencies?.itemsWithOpenDependencyPct ?? 0 }}%</dd></div>
+    <dl class="stat-tiles">
+      <div class="stat-tile stat-tile--danger"><dt><span class="stat-tile__icon"><app-icon name="lock" size="lg" /></span>أعمال محجوبة</dt><dd>{{ statsValue()?.dependencies?.blockedItems ?? 0 }}</dd></div>
+      <div class="stat-tile stat-tile--gold"><dt><span class="stat-tile__icon"><app-icon name="alert" size="lg" /></span>أعمال حاجبة</dt><dd>{{ statsValue()?.dependencies?.blockingItems ?? 0 }}</dd></div>
+      <div class="stat-tile stat-tile--info"><dt><span class="stat-tile__icon"><app-icon name="link" size="lg" /></span>أعمال باعتمادية مفتوحة</dt><dd>{{ statsValue()?.dependencies?.itemsWithOpenDependencyPct ?? 0 }}%</dd></div>
     </dl>
     </mat-card-content>
   </mat-card>
@@ -127,8 +121,7 @@
         <svg viewBox="0 0 42 42" class="donut" role="img" [attr.aria-label]="'مخطط دائري لتوزيع كل الأعمال حسب الفئة، الإجمالي ' + totalItems()">
           <circle cx="21" cy="21" r="15.915" fill="none" stroke="var(--c-emerald-50)" stroke-width="6" />
           @for (s of donut(); track s.key) {
-            <circle cx="21" cy="21" r="15.915" fill="none" [attr.stroke]="s.color" stroke-width="6"
-              [attr.stroke-dasharray]="s.dash" [attr.stroke-dashoffset]="s.offset" transform="rotate(-90 21 21)" />
+            <path [attr.d]="s.path" fill-rule="evenodd" [attr.fill]="s.color" [attr.stroke]="s.color" />
           }
           <text x="21" y="20" text-anchor="middle" class="donut-num">{{ totalItems() }}</text>
           <text x="21" y="26" text-anchor="middle" class="donut-lbl">كل الأعمال</text>
@@ -137,7 +130,7 @@
           @for (b of categoryBars(); track b.key) {
             <li>
               <span class="lbl"><i [style.background]="b.color"></i>{{ b.label }}</span>
-              <span class="bar" aria-hidden="true"><span [style.width.%]="b.percent" [style.background]="b.color"></span></span>
+              <span class="meter" [style.--meter]="b.color" aria-hidden="true"><span [style.inline-size.%]="b.percent"></span></span>
               <span class="num">{{ b.count }} <small class="muted">({{ b.percent }}%)</small></span>
             </li>
           }
@@ -161,7 +154,7 @@
           @for (t of typeRows(); track t.typeId) {
             <li>
               <app-type-chip [typeId]="t.typeId" />
-              <span class="stack" role="img" [attr.aria-label]="t.name + ': ' + t.done + ' من ' + t.total + ' منجز'">
+              <span class="seg" role="img" [attr.aria-label]="t.name + ': ' + t.done + ' من ' + t.total + ' منجز'">
                 @for (s of t.segments; track s.key) {
                   <span [style.width.%]="s.width" [style.background]="s.color" [title]="s.label + ': ' + s.count"></span>
                 }
@@ -198,9 +191,9 @@
             </div>
             <div class="row prog">
               @if (p.progress.percent !== null) {
-                <mat-progress-bar class="pbar" mode="determinate" [value]="p.progress.percent" [attr.aria-label]="'تقدّم ' + p.name" />
+                <span class="meter" role="progressbar" [attr.aria-valuenow]="p.progress.percent" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'تقدّم ' + p.name"><span [style.inline-size.%]="p.progress.percent"></span></span>
               } @else {
-                <mat-progress-bar class="pbar" mode="determinate" [value]="0" aria-hidden="true" />
+                <span class="meter" aria-hidden="true"></span>
               }
               <strong class="pct">{{ p.progress.percent === null ? 'لا توجد بيانات' : p.progress.percent + '%' }}</strong>
             </div>
@@ -295,7 +288,7 @@
           <li>
             <div>
               <p>
-                <strong>{{ e.actorId | userName }}</strong> {{ actionLabel(e) }}
+                <strong>{{ e.actorId ? (e.actorId | userName) : 'النظام' }}</strong> {{ actionLabel(e) }}
                 @if (activityLink(e); as link) {
                   <a [routerLink]="link">{{ e.subjectLabel }}</a>
                 } @else {
@@ -303,7 +296,7 @@
                 }
               </p>
               @for (c of e.changes; track c.field) {
-                <small class="muted d-block">{{ format.field(c.field) }}: {{ format.value(c, 'from') }} ← {{ format.value(c, 'to') }}</small>
+                <small class="muted d-block">{{ format.field(c.field) }}: <bdi>{{ format.value(c, 'from', e.subjectType) }}</bdi> ← <bdi>{{ format.value(c, 'to', e.subjectType) }}</bdi></small>
               }
               <small class="muted">{{ e.at | relativeTime }}</small>
             </div>

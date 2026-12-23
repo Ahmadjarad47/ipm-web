@@ -23,14 +23,14 @@ export interface ToastSnackData {
   },
   template: `
     @if (item(); as t) {
-      <app-icon class="kind" [name]="t.kind === 'success' ? 'checkCircle' : t.kind === 'error' ? 'alert' : 'info'" />
+      <app-icon class="kind" size="lg" [name]="t.kind === 'success' ? 'checkCircle' : t.kind === 'error' ? 'alert' : 'info'" />
       <span matSnackBarLabel class="msg">{{ t.message }}</span>
       <span matSnackBarActions>
         @if (t.action; as a) {
           <button type="button" mat-button matSnackBarAction (click)="toast.runAction(id)">{{ a.label }}</button>
         }
         <button type="button" mat-icon-button class="x" (click)="toast.dismiss(id)" aria-label="إغلاق" matTooltip="إغلاق">
-          <app-icon name="close" [size]="14" />
+          <app-icon name="close" />
         </button>
       </span>
     }

@@ -11,7 +11,6 @@
 }
 .desc { white-space: pre-wrap; margin: 0; }
 .late { color: var(--c-danger); font-weight: 700; }
-.late app-icon, .late strong { vertical-align: middle; }
 .gate {
   margin-inline-start: var(--s-2);
   padding: 1px var(--s-2);
@@ -29,7 +28,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  block-size: 36px;
+  block-size: var(--control-h);
   padding-inline: 14px;
   border-radius: var(--r-pill);
   border: 1px solid color-mix(in srgb, var(--st) 45%, transparent);
@@ -38,7 +37,7 @@
   font-size: var(--fs-sm);
   line-height: 1;
   white-space: nowrap;
-  transition: background-color .15s ease, border-color .15s ease;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 
   &__dot {
     inline-size: 8px;
@@ -50,7 +49,8 @@
   &__label { color: var(--c-muted); font-weight: 500; }
   &__name { font-weight: 700; }
   &__chev {
-    margin-inline-start: 2px;
+    // The separator sits outside the fixed icon size, so the glyph is not squeezed.
+    box-sizing: content-box;
     padding-inline-start: var(--s-2);
     border-inline-start: 1px solid color-mix(in srgb, var(--st) 35%, transparent);
     opacity: .8;
@@ -69,7 +69,7 @@
 .kv-wide .assignees { align-items: stretch; }
 .kv-wide .inline-actions { justify-content: flex-end; }
 .assignees mat-form-field { max-inline-size: 100%; }
-.inline-btn { display: inline-flex; align-items: center; gap: var(--s-2); padding: 2px var(--s-1); border: 1px dashed transparent; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; cursor: pointer; }
+.inline-btn { display: inline-flex; align-items: center; gap: var(--s-2); padding: 2px var(--s-1); border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; cursor: pointer; }
 .inline-btn:hover, .inline-btn:focus-visible { border-color: var(--c-border); background: var(--c-surface-2); }
 .assignees { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; }
 .inline-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -81,7 +81,7 @@
 
 .meta .spacer { flex: 1; }
 .watch { display: inline-flex; align-items: center; gap: var(--s-1); }
-.watch .on { border-color: var(--c-primary); color: var(--c-primary-fg); background: var(--c-emerald-50); }
+.watch .on { border-color: var(--c-primary); color: var(--menu-active-text); background: var(--menu-active); }
 .watch .count { min-inline-size: 0; }
 .card-head { display: flex; align-items: center; gap: var(--s-2); }
 .card-head .section-title { margin: 0; }

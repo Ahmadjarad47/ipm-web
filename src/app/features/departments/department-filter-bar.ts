@@ -33,7 +33,7 @@ function withChosen(
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form
-      class="card card-body fbar"
+      class="filter-strip"
       aria-label="مرشحات أعمال القسم"
       (submit)="$event.preventDefault()"
     >
@@ -87,7 +87,7 @@ function withChosen(
         </mat-select>
       </mat-form-field>
       @if (filters().period === 'custom') {
-        <mat-form-field>
+        <mat-form-field class="range">
           <mat-label>من — إلى</mat-label>
           <mat-date-range-input [rangePicker]="rangePicker" [attr.aria-describedby]="invalidRange() ? 'df-range-err' : null">
             <input
@@ -113,15 +113,9 @@ function withChosen(
           <mat-date-range-picker #rangePicker />
         </mat-form-field>
       }
-      <button
-        type="button"
-        mat-button
-        class="reset"
-        [disabled]="!filtersActive()"
-        (click)="reset.emit()"
-      >
-        إعادة ضبط
-      </button>
+      @if (filtersActive()) {
+        <button type="button" mat-button (click)="reset.emit()">إعادة ضبط</button>
+      }
       @if (invalidRange()) {
         <p id="df-range-err" class="error-text full" role="alert">
           تاريخ «من» يجب ألا يكون بعد تاريخ «إلى».
@@ -131,7 +125,7 @@ function withChosen(
         <p class="row full" role="alert">
           <span class="error-text">تعذّر تحميل قائمة الموظفين.</span>
           <button type="button" mat-button (click)="options.reloadEmployees()">
-            <app-icon name="refresh" [size]="15" /> إعادة المحاولة
+            <app-icon name="refresh" /> إعادة المحاولة
           </button>
         </p>
       }
@@ -139,34 +133,11 @@ function withChosen(
         <p class="row full" role="alert">
           <span class="error-text">تعذّر تحميل قائمة المشاريع.</span>
           <button type="button" mat-button (click)="options.reloadProjects()">
-            <app-icon name="refresh" [size]="15" /> إعادة المحاولة
+            <app-icon name="refresh" /> إعادة المحاولة
           </button>
         </p>
       }
     </form>
-  `,
-  styles: `
-    .fbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: var(--s-4);
-      margin-block-end: var(--s-4);
-    }
-    mat-form-field {
-      min-inline-size: 170px;
-    }
-    .full {
-      flex-basis: 100%;
-      margin: 0;
-    }
-    @media (max-width: 639px) {
-      mat-form-field,
-      .reset {
-        flex: 1 1 100%;
-        min-inline-size: 0;
-      }
-    }
   `,
 })
 export class DepartmentFilterBar {

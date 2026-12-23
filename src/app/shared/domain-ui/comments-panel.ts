@@ -110,10 +110,10 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
           <ul class="chosen" aria-label="الملفات المختارة">
             @for (f of files(); track $index) {
               <li class="chip">
-                <app-icon name="paperclip" [size]="14" />
+                <app-icon name="paperclip" size="sm" />
                 <span class="name" dir="auto">{{ f.name }}</span>
                 <small class="muted">{{ size(f) }}</small>
-                <button type="button" class="rm" (click)="removeFile($index)" [disabled]="posting()" [attr.aria-label]="'إزالة ' + f.name"><app-icon name="close" [size]="12" /></button>
+                <button type="button" class="rm" (click)="removeFile($index)" [disabled]="posting()" [attr.aria-label]="'إزالة ' + f.name"><app-icon name="close" size="sm" /></button>
               </li>
             }
           </ul>
@@ -130,7 +130,7 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
           @if (canUpload()) {
             <input #picker type="file" multiple class="sr-only" tabindex="-1" aria-hidden="true" [attr.accept]="accept()" (change)="onPick($event)" />
             <button type="button" mat-stroked-button [disabled]="posting() || files().length >= maxFiles" (click)="picker.click()">
-              <app-icon name="paperclip" [size]="16" /> إرفاق ملفات
+              <app-icon name="paperclip" /> إرفاق ملفات
             </button>
           }
           <button type="submit" mat-flat-button [disabled]="!canSend() || posting()">إضافة تعليق</button>
@@ -150,19 +150,19 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
     .composer { margin-top: var(--s-4); display: grid; gap: var(--s-2); }
     .end { justify-content: flex-end; }
     .actions { flex-wrap: wrap; align-items: center; }
-    .composer.over { outline: 2px dashed var(--c-primary-fg); outline-offset: 4px; border-radius: var(--r-md); background: var(--c-surface-2); }
+    .composer.over { outline: 2px solid var(--c-primary-fg); outline-offset: 4px; border-radius: var(--r-md); background: var(--c-surface-2); }
     .chosen, .file-errors { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
-    .chosen .chip { display: inline-flex; align-items: center; gap: var(--s-2); max-inline-size: 100%; padding: 4px var(--s-2); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-2); font-size: var(--fs-sm); color: var(--c-primary-fg); }
+    .chosen .chip { display: inline-flex; align-items: center; gap: var(--s-2); max-inline-size: 100%; padding: 4px var(--s-2); border: 1px solid var(--c-border); border-radius: var(--control-radius-sm); background: var(--c-surface-2); font-size: var(--fs-sm); color: var(--c-primary-fg); }
     .chosen .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 180px; color: var(--c-text); }
     .chosen small { font-size: var(--fs-xs); white-space: nowrap; flex-shrink: 0; }
-    .rm { display: grid; place-items: center; inline-size: 24px; block-size: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--c-text-2); cursor: pointer; }
+    .rm { display: grid; place-items: center; inline-size: 24px; block-size: 24px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--c-text-2); cursor: pointer; }
     .rm:hover { background: var(--c-border); }
     .rm:focus-visible { outline: none; box-shadow: var(--focus-ring); }
     .file-errors { flex-direction: column; gap: 2px; color: var(--c-danger); font-size: var(--fs-sm); }
     .edit-field { margin-bottom: var(--s-2); }
     .mention-wrap { position: relative; }
-    .mentions { position: absolute; inset-inline-start: 0; top: 100%; z-index: 5; margin: 4px 0 0; padding: 4px; list-style: none; min-width: 240px; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); box-shadow: var(--shadow-md); }
-    .mentions li { display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-2); border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-sm); }
+    .mentions { position: absolute; inset-inline-start: 0; top: 100%; z-index: 5; margin: 4px 0 0; padding: 6px; list-style: none; min-width: 240px; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--menu-radius); box-shadow: var(--shadow-md); }
+    .mentions li { display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-2); border-radius: var(--menu-item-radius); cursor: pointer; font-size: var(--fs-sm); }
     .mentions li.active { background: var(--c-emerald-50); }
   `,
 })

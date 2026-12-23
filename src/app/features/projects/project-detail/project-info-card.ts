@@ -10,7 +10,7 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
-import { isApiError } from '@core/models/api-error.model';
+import { isApiError, isNotAvailable } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProjectsApi } from '@domain/projects/project.api';
 import { ProjectFieldsStore } from '@domain/projects/project-fields.api';
@@ -49,9 +49,11 @@ let nextId = 0;
   template: `
     <mat-card appearance="outlined">
       <mat-card-content class="stack">
-        <h2 class="section-title"><app-icon name="info" [size]="16" /> معلومات المشروع</h2>
+        <h2 class="section-title"><app-icon name="info" /> معلومات المشروع</h2>
         @if (store.loading() && !store.catalog().fields.length) {
           <app-skeleton variant="lines" [count]="3" />
+        } @else if (fieldsMissing()) {
+          <p class="muted">لا توجد معلومات إضافية لهذا المشروع.</p>
         } @else if (store.error() && !store.catalog().fields.length) {
           <p class="muted">تعذّر تحميل تعريفات الحقول. <button type="button" mat-button (click)="store.reload()">إعادة المحاولة</button></p>
         } @else if (!groups().length) {
@@ -69,7 +71,7 @@ let nextId = 0;
                 <span class="spacer"></span>
                 @if (canEdit() && editing() !== g.id) {
                   <button type="button" mat-icon-button [disabled]="!!editing()" (click)="start(g)" [attr.aria-label]="'تعديل ' + g.name" matTooltip="تعديل">
-                    <app-icon name="edit" [size]="15" />
+                    <app-icon name="edit" />
                   </button>
                 }
               </header>
@@ -185,6 +187,8 @@ let nextId = 0;
 })
 export class ProjectInfoCard {
   protected readonly store = inject(ProjectFieldsStore);
+  /** The server has no project fields at all, so there is nothing to retry. */
+  protected readonly fieldsMissing = computed(() => isNotAvailable(this.store.error()));
   private readonly api = inject(ProjectsApi);
   private readonly auth = inject(AuthService);
   private readonly users = inject(UserLookup);

@@ -44,7 +44,7 @@ const PENDING_MESSAGE = 'انتظر حتى يكتمل تحميل الأقسام.
         <span class="row" role="status">
           <span class="muted">لا توجد أقسام نشطة. أنشئ قسمًا أو فعّل قسمًا أولًا.</span>
           <button type="button" mat-button (click)="departments.reload()">
-            <app-icon name="refresh" [size]="15" /> إعادة المحاولة
+            <app-icon name="refresh" /> إعادة المحاولة
           </button>
         </span>
       } @else {

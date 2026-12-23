@@ -1,7 +1,7 @@
 <div class="tb">
   @if (tableId()) {
     <button type="button" mat-button class="chooser-btn" [matMenuTriggerFor]="chooser" aria-label="اختيار الأعمدة">
-      <app-icon name="filter" [size]="14" /> الأعمدة
+      <app-icon name="table" /> الأعمدة
     </button>
     <mat-menu #chooser="matMenu" class="chooser-panel" xPosition="after">
       @for (c of chooserColumns(); track c.key) {
@@ -36,7 +36,7 @@
     </mat-form-field>
     <button type="button" mat-icon-button [disabled]="!sort()" (click)="flipDirection()"
       [attr.aria-label]="sort()?.direction === 'desc' ? 'الاتجاه: تنازلي. اضغط للتبديل إلى تصاعدي' : 'الاتجاه: تصاعدي. اضغط للتبديل إلى تنازلي'">
-      <span aria-hidden="true">{{ sort()?.direction === 'desc' ? '▼' : '▲' }}</span>
+      <app-icon [name]="sort()?.direction === 'desc' ? 'arrow-down' : 'arrow-up'" />
     </button>
   </div>
 }
@@ -46,7 +46,7 @@
     <app-error-state [text]="errorMessage()" (retry)="retry.emit()" />
   </div>
 } @else {
-<div class="table-wrap" [class.is-loading]="loading() && rows().length" [class.compact]="prefs().density === 'compact'">
+<div class="table-wrap" [class.is-loading]="stale()" [class.compact]="prefs().density === 'compact'">
   <table mat-table matSort [matSortActive]="sort()?.field ?? ''" [matSortDirection]="sort()?.direction ?? ''" (matSortChange)="onSortChange($event)"
     [dataSource]="tableRows()" [trackBy]="trackRow" [attr.aria-rowcount]="rowCount()" [attr.aria-busy]="loading()">
     @if (caption()) {
@@ -76,7 +76,7 @@
     <tr mat-header-row *matHeaderRowDef="displayedColumns(); sticky: true"></tr>
     <tr mat-row *matRowDef="let row; let i = index; columns: displayedColumns()"
       [attr.aria-rowindex]="rowOffset() + i + 2"
-      [style.--row-i]="i"
+      [attr.inert]="stale() ? '' : null"
       [class.clickable]="clickable() && !skeleton()"
       [class.skeleton-row]="skeleton()"
       [attr.tabindex]="clickable() && !skeleton() ? 0 : null"

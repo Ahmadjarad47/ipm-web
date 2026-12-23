@@ -6,7 +6,7 @@
   overflow: auto;
   // A bounded height lets the sticky header work inside the scroll container.
   max-height: var(--table-max-h, 75vh);
-  transition: opacity 0.15s;
+  transition: opacity var(--dur);
 
   &.is-loading {
     opacity: 0.55;
@@ -28,8 +28,6 @@ tr.mat-mdc-row {
 
 th.mat-mdc-header-cell {
   padding: var(--s-3) var(--s-4);
-  background: var(--c-surface-2);
-  border-bottom: 1px solid var(--c-border);
   color: var(--c-text-2);
   font-size: var(--fs-sm);
   font-weight: 600;
@@ -114,7 +112,7 @@ tr.mat-mdc-row:last-child td {
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  padding: var(--s-2) var(--s-4);
+  padding: var(--s-2) var(--s-5);
   flex-wrap: wrap;
 
   &:empty {
@@ -133,11 +131,6 @@ tr.mat-mdc-row:last-child td {
     flex: 1;
     min-width: 0;
   }
-}
-
-.density {
-  --mat-button-toggle-selected-state-background-color: var(--c-emerald-50);
-  --mat-button-toggle-selected-state-text-color: var(--c-emerald-800);
 }
 
 // ---------- Density ----------

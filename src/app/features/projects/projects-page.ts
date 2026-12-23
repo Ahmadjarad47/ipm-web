@@ -29,6 +29,7 @@ import { CellContext, ColumnDef } from '@shared/ui/data-table/data-table.models'
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
+import { FiltersPanel } from '@shared/ui/filters-panel/filters-panel';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Paginator } from '@shared/ui/paginator/paginator';
@@ -65,7 +66,7 @@ function loadView(): ViewMode {
   selector: 'app-projects-page',
   imports: [
     MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltip,
-    CanDirective, DataTable, PageHeader, Icon, StatusBadge, Badge, AppDatePipe, UserNamePipe,
+    CanDirective, DataTable, FiltersPanel, PageHeader, Icon, StatusBadge, Badge, AppDatePipe, UserNamePipe,
     ProjectProgress, ProjectHealthPill, FavoriteStar, EmptyState, ErrorState, Skeleton, Paginator, RouterLink,
   ],
   providers: [ProjectListStore],
@@ -106,8 +107,6 @@ export class ProjectsPage {
   }
 
   protected readonly view = signal<ViewMode>(loadView());
-  /** Below 768px the filter controls sit behind a «تصفية» disclosure button. */
-  protected readonly filtersOpen = signal(false);
   protected readonly sortOptions = SORT_OPTIONS;
   protected readonly sortValue = computed(() => {
     const s = this.store.query().sort;
@@ -146,6 +145,15 @@ export class ProjectsPage {
     if (startTo) list.push({ key: 'startTo', label: `المشاريع التي تبدأ في أو قبل ${this.appDate.transform(startTo)}` });
     return list;
   });
+
+  /** Active filters that live in the «فلاتر» panel (search and status have their own fields in the toolbar). */
+  private readonly panelFilters = computed(() => this.activeFilters().filter((f) => f.key !== 'search' && f.key !== 'statusId'));
+  protected readonly panelCount = computed(() => this.panelFilters().length);
+
+  /** Clears only what the panel shows; the toolbar's search and status stay. */
+  protected clearPanel(): void {
+    for (const f of this.panelFilters()) this.removeFilter(f);
+  }
 
   // ---------- tree: sub-projects drawn under their parent ----------
 

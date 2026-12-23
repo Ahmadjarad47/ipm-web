@@ -1,6 +1,13 @@
 // Shared by the admin list tables (referenced from component `styleUrl`s).
 .scroll {
   overflow-x: auto;
+  // Follow the rounded card: always at the bottom, at the top only when nothing sits above.
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+
+  &:first-child {
+    border-radius: inherit;
+  }
 }
 
 .atable {
@@ -41,14 +48,25 @@
   .num {
     text-align: center;
   }
+
+  // Technical keys never break mid-word.
+  td :is(.ltr, code) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  // Phones: scroll sideways instead of crushing the columns.
+  @media (max-width: 768px) {
+    min-width: 640px;
+  }
 }
 
 .swatch {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-tile);
   color: var(--sw);
   background: color-mix(in srgb, var(--sw) 14%, var(--c-surface));
 }

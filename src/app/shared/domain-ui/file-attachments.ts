@@ -66,7 +66,7 @@ let nextBatch = 0;
       <div class="upload">
         <label class="drop" [class.over]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
           <input type="file" multiple class="sr-only" [attr.accept]="accept()" (change)="onPick($event)" />
-          <app-icon name="upload" [size]="22" />
+          <app-icon name="upload" size="xl" />
           <span><strong>اسحب الملفات هنا</strong> أو انقر للاختيار</span>
           <small class="muted">{{ policyHint() }}</small>
         </label>
@@ -91,7 +91,7 @@ let nextBatch = 0;
         @for (r of rejected(); track $index) {
           <li class="failed">
             <span class="err">{{ r }}</span>
-            <button type="button" mat-icon-button (click)="dismiss($index)" aria-label="إخفاء" matTooltip="إخفاء"><app-icon name="close" [size]="14" /></button>
+            <button type="button" mat-icon-button (click)="dismiss($index)" aria-label="إخفاء" matTooltip="إخفاء"><app-icon name="close" /></button>
           </li>
         }
       </ul>
@@ -107,7 +107,7 @@ let nextBatch = 0;
           <li>
             @if (canDownload() && isImage(f)) {
               <button type="button" class="thumb" (click)="openImage(f)" [attr.aria-label]="'فتح الصورة ' + f.fileName" [title]="f.fileName">
-                @if (urls()[f.id]; as src) { <img [src]="src" [alt]="f.fileName" loading="lazy" /> } @else { <app-icon name="image" [size]="20" /> }
+                @if (urls()[f.id]; as src) { <img [src]="src" [alt]="f.fileName" loading="lazy" /> } @else { <app-icon name="image" size="lg" /> }
               </button>
             } @else {
               <span class="ext" [attr.data-ext]="ext(f)">{{ ext(f) || '?' }}</span>
@@ -123,17 +123,17 @@ let nextBatch = 0;
             <div class="acts">
               @if (canDownload() && isVideo(f) && !videoUrls()[f.id]) {
                 <button type="button" mat-icon-button (click)="play(f)" [disabled]="busyId() === f.id" [attr.aria-busy]="busyId() === f.id" [attr.aria-label]="'تشغيل ' + f.fileName" matTooltip="تشغيل">
-                  <app-icon name="play" [size]="16" />
+                  <app-icon name="play" />
                 </button>
               }
               @if (canDownload()) {
                 <button type="button" mat-icon-button (click)="download(f)" [disabled]="busyId() === f.id" [attr.aria-label]="'تنزيل ' + f.fileName" matTooltip="تنزيل">
-                  <app-icon name="download" [size]="16" />
+                  <app-icon name="download" />
                 </button>
               }
               @if (canDelete(f)) {
                 <button type="button" mat-icon-button (click)="remove(f)" [attr.aria-label]="'حذف ' + f.fileName" matTooltip="حذف">
-                  <app-icon name="trash" [size]="16" />
+                  <app-icon name="trash" />
                 </button>
               }
             </div>
@@ -149,29 +149,29 @@ let nextBatch = 0;
   styles: `
     :host { display: grid; gap: var(--s-3); }
     .upload { display: grid; gap: var(--s-2); }
-    .drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: var(--s-5); border: 2px dashed var(--c-border-strong); border-radius: var(--r-md); background: var(--c-surface-2); color: var(--c-text-2); text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+    .drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: var(--s-5); border: 2px solid var(--c-border-strong); border-radius: var(--r-md); background: var(--c-surface-2); color: var(--c-text-2); text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
     .drop:hover, .drop.over { border-color: var(--c-emerald-600); background: var(--c-emerald-50); }
     .drop:focus-within { box-shadow: var(--focus-ring); }
     .drop small, small { font-size: var(--fs-xs); }
     .desc-field { inline-size: 100%; }
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-    .uploads li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--c-emerald-50); font-size: var(--fs-sm); }
+    .uploads li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--c-emerald-50); font-size: var(--fs-sm); }
     .uploads li.failed { background: var(--c-danger-bg); }
     .uploads .name { flex: 0 1 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .uploads .err { flex: 1; color: var(--c-danger); }
     .bar { flex: 1; min-inline-size: 0; }
     .files li { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
-    .thumb { display: grid; place-items: center; inline-size: 56px; block-size: 56px; flex-shrink: 0; padding: 0; overflow: hidden; cursor: zoom-in; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface-2); color: var(--c-primary-fg); }
+    .thumb { display: grid; place-items: center; inline-size: 56px; block-size: 56px; flex-shrink: 0; padding: 0; overflow: hidden; cursor: zoom-in; border: 1px solid var(--c-border); border-radius: var(--r-tile); background: var(--c-surface-2); color: var(--c-primary-fg); }
     .thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
     .thumb:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-    .ext { display: grid; place-items: center; inline-size: 56px; block-size: 56px; flex-shrink: 0; border-radius: var(--r-sm); background: var(--c-gold-100); color: var(--c-gold-600); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; direction: ltr; }
+    .ext { display: grid; place-items: center; inline-size: 56px; block-size: 56px; flex-shrink: 0; border-radius: var(--r-tile); background: var(--c-gold-100); color: var(--c-gold-600); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; direction: ltr; }
     .ext[data-ext='pdf'] { background: var(--c-danger-bg); color: var(--c-danger); }
     .ext[data-ext='mp4'], .ext[data-ext='webm'] { background: var(--c-info-bg); color: var(--c-info); }
     .ext[data-ext='xlsx'], .ext[data-ext='csv'] { background: var(--c-success-bg); color: var(--c-success); }
     .meta { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
-    .fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .fname { align-self: flex-start; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     .fdesc { font-size: var(--fs-sm); color: var(--c-text-2); overflow-wrap: anywhere; }
-    .player { margin-block-start: var(--s-2); inline-size: 100%; max-block-size: 360px; border-radius: var(--r-sm); background: #000; }
+    .player { margin-block-start: var(--s-2); inline-size: 100%; max-block-size: 360px; border-radius: var(--r-md); background: #000; }
     .acts { display: flex; flex-shrink: 0; }
   `,
 })

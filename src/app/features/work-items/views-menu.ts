@@ -8,7 +8,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
 import { Observable, switchMap } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
-import { isApiError } from '@core/models/api-error.model';
+import { isApiError, isNotAvailable } from '@core/models/api-error.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { rxResource } from '@core/state/safe-resource';
 import { SavedViewsApi } from '@domain/views/saved-view.api';
@@ -44,12 +44,12 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" mat-stroked-button [matMenuTriggerFor]="menu" #trigger="matMenuTrigger">
-      <app-icon name="layers" [size]="16" /> العروض المحفوظة
+      <app-icon name="layers" /> العروض المحفوظة
       @if (dirty()) {
         <span class="dirty" aria-hidden="true">●</span>
         <span class="sr-only">(معدّل)</span>
       }
-      <app-icon name="chevronDown" [size]="14" />
+      <app-icon name="chevronDown" />
     </button>
     <mat-menu #menu="matMenu" class="views-menu" aria-label="العروض المحفوظة">
       <div class="panel" (click)="$event.stopPropagation()" (keydown)="keep($event)">
@@ -60,7 +60,7 @@ let nextId = 0;
               @for (v of group.views; track v.id) {
                 <li class="item">
                   <button type="button" mat-button class="apply" [class.active]="v.id === activeId()" [attr.aria-current]="v.id === activeId() ? 'true' : null" (click)="choose(v); trigger.closeMenu()">
-                    @if (v.saved?.isPublic) { <app-icon name="users" [size]="13" /> }
+                    @if (v.saved?.isPublic) { <app-icon name="users" /> }
                     {{ v.name }}
                     @if (v.saved && !v.saved.isMine) { <span class="tag">{{ v.saved.ownerName }}</span> }
                     @if (v.id === defaultId()) { <span class="tag">افتراضي</span> }
@@ -72,10 +72,10 @@ let nextId = 0;
                   }
                   @if (v.saved?.canEdit) {
                     <button type="button" mat-icon-button [attr.aria-label]="'حذف ' + v.name" [matTooltip]="'حذف ' + v.name" [disabled]="busy()" (click)="remove(v); trigger.closeMenu()">
-                      <app-icon name="trash" [size]="14" />
+                      <app-icon name="trash" />
                     </button>
                   } @else if (v.saved) {
-                    <span class="ro" matTooltip="عرض عام للقراءة فقط" aria-label="للقراءة فقط"><app-icon name="lock" [size]="13" /></span>
+                    <span class="ro" matTooltip="عرض عام للقراءة فقط" aria-label="للقراءة فقط"><app-icon name="lock" /></span>
                   }
                 </li>
               }
@@ -84,9 +84,12 @@ let nextId = 0;
         }
         @if (views.isLoading() && !views.hasValue()) {
           <p class="muted state">جارٍ تحميل العروض…</p>
+        } @else if (missing()) {
+          <p class="muted state">حفظ العروض غير متوفّر على الخادم حالياً.</p>
         } @else if (views.error()) {
           <p class="error-text state" role="alert">تعذّر تحميل العروض المحفوظة. <button type="button" mat-button (click)="views.reload()">إعادة المحاولة</button></p>
         }
+        @if (!missing()) {
         <div class="save">
           <mat-form-field class="name">
             <mat-label>اسم العرض</mat-label>
@@ -97,6 +100,7 @@ let nextId = 0;
           <button type="button" mat-flat-button [disabled]="!name.trim() || busy()" [attr.aria-busy]="busy()" (click)="save()">حفظ العرض الحالي</button>
           @if (error(); as e) { <span class="error-text" role="alert">{{ e }}</span> }
         </div>
+        }
       </div>
     </mat-menu>
   `,
@@ -140,6 +144,8 @@ export class ViewsMenu {
   private readonly applied = signal<{ readonly id: string; readonly state: ViewState } | null>(null);
 
   /** The server views; the browser's old views are moved there first, once. */
+  protected readonly missing = computed(() => isNotAvailable(this.views.error()));
+
   protected readonly views = rxResource({
     params: () => ({ userId: this.userId(), projectId: this.projectId() }),
     stream: ({ params }) => migrateLocalViews(this.api, params.userId).pipe(switchMap(() => this.api.list(params.projectId))),

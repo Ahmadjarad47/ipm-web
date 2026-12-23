@@ -150,12 +150,12 @@ export class VersionDialog {
       <p class="muted">الإصدارات تجمع أعمال المشروع حسب موعد التسليم. يُحتسب التقدّم من الأعمال المنجزة.</p>
       <span class="spacer"></span>
       @if (canManage()) {
-        <button type="button" mat-flat-button (click)="open(null)"><app-icon name="plus" [size]="16" /> إصدار جديد</button>
+        <button type="button" mat-flat-button (click)="open(null)"><app-icon name="plus" /> إصدار جديد</button>
       }
     </div>
 
     @if (versions.error()) {
-      <app-error-state title="تعذّر تحميل الإصدارات" (retry)="versions.reload()" />
+      <app-error-state title="تعذّر تحميل الإصدارات" [error]="versions.error()" (retry)="versions.reload()" />
     } @else if (versions.isLoading() && !versions.hasValue()) {
       <app-skeleton variant="lines" [count]="3" />
     } @else if (!list().length) {
@@ -169,20 +169,20 @@ export class VersionDialog {
               <app-badge [tone]="tones[v.status]" [dot]="true">{{ labels[v.status] }}</app-badge>
               <span class="spacer"></span>
               <a mat-button [routerLink]="['/work-items']" [queryParams]="{ projectId: projectId(), versionId: v.id }">
-                <app-icon name="list" [size]="14" /> {{ v.workItemCount }} عمل
+                <app-icon name="list" /> {{ v.workItemCount }} عمل
               </a>
               @if (canManage()) {
-                <button type="button" mat-icon-button (click)="open(v)" [attr.aria-label]="'تعديل ' + v.name" matTooltip="تعديل"><app-icon name="edit" [size]="15" /></button>
+                <button type="button" mat-icon-button (click)="open(v)" [attr.aria-label]="'تعديل ' + v.name" matTooltip="تعديل"><app-icon name="edit" /></button>
                 <button type="button" mat-icon-button (click)="remove(v)" [attr.aria-label]="'حذف ' + v.name"
                   [matTooltip]="v.workItemCount ? 'لا يمكن حذف إصدار عليه أعمال' : 'حذف'" [disabled]="v.workItemCount > 0">
-                  <app-icon name="trash" [size]="15" />
+                  <app-icon name="trash" />
                 </button>
               }
             </div>
             @if (v.description) { <p class="desc" dir="auto">{{ v.description }}</p> }
             <div class="meta">
               <span class="muted dates">
-                <app-icon name="calendar" [size]="13" />
+                <app-icon name="calendar" size="sm" />
                 {{ v.startDate ? (v.startDate | appDate) : '—' }} ← {{ v.dueDate ? (v.dueDate | appDate) : '—' }}
               </span>
               <span class="muted">{{ v.doneCount }} من {{ v.workItemCount }} منجز</span>

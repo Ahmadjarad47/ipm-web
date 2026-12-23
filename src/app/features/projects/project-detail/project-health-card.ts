@@ -94,10 +94,10 @@ export class HealthDialog {
     <mat-card appearance="outlined">
       <mat-card-content class="stack">
         <div class="head">
-          <h2 class="section-title"><app-icon name="target" [size]="16" /> حالة السير</h2>
+          <h2 class="section-title"><app-icon name="target" /> حالة السير</h2>
           <span class="spacer"></span>
           @if (canEdit()) {
-            <button type="button" mat-icon-button (click)="edit()" aria-label="تعديل حالة السير" matTooltip="تعديل حالة السير"><app-icon name="edit" [size]="15" /></button>
+            <button type="button" mat-icon-button (click)="edit()" aria-label="تعديل حالة السير" matTooltip="تعديل حالة السير"><app-icon name="edit" /></button>
           }
         </div>
         <app-project-health [health]="project().health" [showEmpty]="true" />
@@ -116,7 +116,7 @@ export class HealthDialog {
     @if (project().children.length) {
       <mat-card appearance="outlined">
         <mat-card-content class="stack">
-          <h2 class="section-title"><app-icon name="tree" [size]="16" /> المشاريع الفرعية ({{ project().children.length }})</h2>
+          <h2 class="section-title"><app-icon name="tree" /> المشاريع الفرعية ({{ project().children.length }})</h2>
           <ul class="children">
             @for (c of project().children; track c.id) {
               <li><a [routerLink]="['/projects', c.id]"><span class="ltr code">{{ c.code }}</span> {{ c.name }}</a></li>

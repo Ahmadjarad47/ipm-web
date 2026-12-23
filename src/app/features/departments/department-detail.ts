@@ -89,7 +89,7 @@ function sameValue<T>(a: T, b: T): boolean {
         }}</app-badge>
         @if (canManage()) {
           <button type="button" mat-stroked-button (click)="edit(d)">
-            <app-icon name="edit" [size]="16" /> تعديل
+            <app-icon name="edit" /> تعديل
           </button>
           @if (!d.isDefault || !d.active) {
             <button
@@ -108,7 +108,7 @@ function sameValue<T>(a: T, b: T): boolean {
 
       @if (resource.error()) {
         <div class="alert alert--danger block" role="alert">
-          <app-icon class="alert__icon" name="alert" [size]="18" />
+          <app-icon class="alert__icon" name="alert" size="lg" />
           <div class="alert__text">
             تعذّر تحديث بيانات القسم؛ ما تراه قد لا يكون الأحدث.
             <button type="button" mat-button (click)="resource.reload()">
@@ -138,14 +138,14 @@ function sameValue<T>(a: T, b: T): boolean {
           </section>
         }
         @default {
-          <section class="card block">
+          <div class="block">
             <app-tabs
               [tabs]="tabs()"
               [active]="active()"
               panelPrefix="dep-panel-"
               (activeChange)="setTab($event)"
             />
-          </section>
+          </div>
           <div
             role="tabpanel"
             [id]="'dep-panel-' + active()"

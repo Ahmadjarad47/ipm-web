@@ -1,6 +1,7 @@
-import { computed, Directive, signal } from '@angular/core';
+import { computed, Directive, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { Observable } from 'rxjs';
+import { ListCache } from './list-cache';
 import { BaseApiService } from '@core/api/base-api.service';
 import { isApiError } from '@core/models/api-error.model';
 import {
@@ -37,16 +38,42 @@ export abstract class EntityListStore<T extends Entity> {
   /** The active query; lazily initialised so subclasses can override `initialQuery`. */
   readonly query = computed(() => this._query() ?? this.initialQuery());
 
-  private readonly resource = rxResource<PagedResult<T>, ListQuery<T>>({
-    params: () => this.query(),
-    stream: ({ params }) => this.fetch(params),
+  private readonly cache = inject(ListCache);
+
+  private readonly resource = rxResource<PagedResult<T>, { readonly query: ListQuery<T>; readonly scope: string }>({
+    params: () => ({ query: this.query(), scope: this.cacheScope() }),
+    stream: ({ params }) =>
+      this.cache.through(this.cacheKey(params.scope, params.query), this.fetch(params.query), (page) => page.items.length > 0),
     defaultValue: emptyPage<T>(),
   });
 
-  readonly page = computed(() => this.resource.value());
+  /**
+   * What the screen shows, and which query it answers. While a new query loads: its cached page, else the rows already on
+   * screen (never those of another scope), else nothing.
+   */
+  private readonly shown = linkedSignal<
+    { status: string; data: PagedResult<T>; key: string; scope: string },
+    { data: PagedResult<T>; key: string | null; scope: string }
+  >({
+    source: () => {
+      const scope = this.cacheScope();
+      return { status: this.resource.status(), data: this.resource.value(), key: this.cacheKey(scope, this.query()), scope };
+    },
+    computation: ({ status, data, key, scope }, previous) => {
+      if (status !== 'loading') return { data, key, scope };
+      const cached = untracked(() => this.cache.peek<PagedResult<T>>(key));
+      if (cached) return { data: cached, key, scope };
+      return previous?.value.scope === scope ? previous.value : { data: emptyPage<T>(), key: null, scope };
+    },
+  });
+
+  readonly page = computed(() => this.shown().data);
   readonly items = computed(() => this.page().items);
   readonly total = computed(() => this.page().total);
-  readonly loading = this.resource.isLoading;
+  /** True only while there is nothing to show for the current query: a reload of rows already on screen is quiet. */
+  readonly loading = computed(
+    () => this.resource.isLoading() && (!this.items().length || this.shown().key !== this.cacheKey(this.cacheScope(), this.query())),
+  );
   readonly isEmpty = computed(() => !this.loading() && this.items().length === 0);
   readonly error = computed(() => {
     const err = this.resource.error();
@@ -54,6 +81,11 @@ export abstract class EntityListStore<T extends Entity> {
     const cause = (err as { cause?: unknown }).cause ?? err;
     return isApiError(cause) ? cause.message : 'تعذّر تحميل البيانات';
   });
+
+  /** Stores whose `fetch` depends on more than the query return it here, so rows never show under another scope. */
+  protected cacheScope(): string {
+    return '';
+  }
 
   /** Hook for stores that need a custom endpoint for the list. */
   protected fetch(query: ListQuery<T>): Observable<PagedResult<T>> {
@@ -92,6 +124,10 @@ export abstract class EntityListStore<T extends Entity> {
 
   reload(): void {
     this.resource.reload();
+  }
+
+  private cacheKey(scope: string, query: ListQuery<T>): string {
+    return `${this.api.resourceName}|${scope}|${JSON.stringify(query)}`;
   }
 
   private patch(changes: Partial<ListQuery<T>>): void {

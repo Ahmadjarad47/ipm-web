@@ -17,7 +17,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   `,
   styles: `
     :host { display: inline; font-size: var(--fs-sm); }
-    .more { margin-inline-start: 4px; padding: 0 6px; border-radius: 999px; background: var(--c-neutral-bg); font-size: var(--fs-xs); font-weight: 700; }
+    .more { margin-inline-start: 4px; padding: 0 6px; border-radius: var(--r-pill); background: var(--c-neutral-bg); font-size: var(--fs-xs); font-weight: 700; }
   `,
 })
 export class AssigneeNames {

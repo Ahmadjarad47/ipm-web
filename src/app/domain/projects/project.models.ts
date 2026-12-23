@@ -144,6 +144,15 @@ export interface ProgressInfo {
   readonly rule: string;
 }
 
+const PROGRESS_RULE_TEXTS: Readonly<Record<string, string>> = {
+  'leaf-items-done-over-counted': 'التقدّم = الأعمال الطرفية المنجزة ÷ الأعمال الطرفية المحتسبة.',
+};
+
+/** `ProgressInfo.rule` may arrive as a server code; text that is not a known code is shown as is. */
+export function progressRuleText(rule: string): string {
+  return PROGRESS_RULE_TEXTS[rule] ?? rule;
+}
+
 /** Open work still assigned to a member who was just removed (data is left intact). */
 export interface MemberWarning {
   readonly userId: string;

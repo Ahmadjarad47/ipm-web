@@ -6,7 +6,7 @@
   <app-error-state title="تعذّر تحميل المشروع" text="حدث خطأ أثناء التحميل، حاول مجددًا." (retry)="resource.reload()" />
 } @else if (project(); as p) {
   <app-page-header [title]="p.name" [crumbs]="crumbs()">
-    <app-favorite-star [projectId]="p.id" [favorite]="p.isFavorite" [name]="p.name" [size]="18" />
+    <app-favorite-star [projectId]="p.id" [favorite]="p.isFavorite" [name]="p.name" size="lg" />
     <span class="ltr code">{{ p.code }}</span>
     <app-status-badge [statusId]="p.statusId" />
     <app-project-health [health]="p.health" [note]="p.healthNote" />
@@ -15,10 +15,10 @@
     }
     @if (decidableRequest()) {
       <button type="button" mat-flat-button [disabled]="busy()" [attr.aria-busy]="busy()" (click)="approvePending()">
-        <app-icon name="check" [size]="16" /> موافقة
+        <app-icon name="check" /> موافقة
       </button>
       <button type="button" mat-flat-button class="mat-danger" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="rejectPending()">
-        <app-icon name="close" [size]="16" /> رفض
+        <app-icon name="close" /> رفض
       </button>
     }
     @if (menuActions().length) {
@@ -28,7 +28,7 @@
 
   @if (resource.error()) {
     <div class="alert alert--danger refresh-error" role="alert">
-      <app-icon class="alert__icon" name="alert" [size]="18" />
+      <app-icon class="alert__icon" name="alert" size="lg" />
       <div class="alert__text">
         تعذّر تحديث بيانات المشروع؛ ما تراه قد لا يكون الأحدث.
         <button type="button" mat-button (click)="resource.reload()">إعادة المحاولة</button>
@@ -37,7 +37,7 @@
   }
 
   @if (p.description) {
-    <p class="desc">{{ p.description }}</p>
+    <p class="desc" dir="auto">{{ p.description }}</p>
   }
 
   <div class="grid grid--4 summary">
@@ -66,7 +66,7 @@
       <a *appCan="'settings.manage'" class="rule-link" routerLink="/admin/settings">إعدادات الاحتساب</a>
     </div>
     <app-project-progress [progress]="p.progress" />
-    <p class="rule-text">{{ p.progress.rule }}</p>
+    <p class="rule-text">{{ ruleText(p.progress.rule) }}</p>
    </mat-card-content>
   </mat-card>
 

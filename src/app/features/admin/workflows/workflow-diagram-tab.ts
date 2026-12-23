@@ -75,9 +75,9 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
     .sw.initial-sw { background: transparent; border: 3px solid var(--c-gold-500); }
     .sw.edge-sw { background: var(--c-text-2); }
     .legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--c-muted); }
-    .sw { display: inline-block; inline-size: 12px; block-size: 12px; margin-inline-end: 6px; border-radius: 3px; vertical-align: middle; }
+    .sw { display: inline-block; inline-size: 12px; block-size: 12px; margin-inline-end: 6px; border-radius: var(--r-tile); vertical-align: middle; }
     .tl { display: flex; flex-direction: column; gap: var(--s-1); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
-    .tl li { padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--c-surface-2); }
+    .tl li { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--c-surface-2); }
     .rb { display: inline-block; margin-inline-start: var(--s-1); padding: 0 8px; border-radius: var(--r-pill); background: var(--c-gold-100); color: var(--c-gold-600); font-size: var(--fs-xs); font-weight: 700; }
   `,
   template: `
@@ -130,8 +130,8 @@ export function ruleBadges(t: Transition): readonly RuleBadge[] {
                 <g class="node" [class.initial]="n.initial" tabindex="0" role="img" [attr.aria-label]="n.aria"
                   [attr.transform]="'translate(' + n.x + ',' + n.y + ')'"
                   (focus)="active.set(n.id)" (blur)="active.set(null)" (mouseenter)="active.set(n.id)" (mouseleave)="active.set(null)">
-                  <rect class="box" [attr.width]="nodeW" [attr.height]="nodeH" rx="10" [attr.fill]="n.fill" />
-                  <rect class="ring" x="-3" y="-3" [attr.width]="nodeW + 6" [attr.height]="nodeH + 6" rx="13" />
+                  <rect class="box" [attr.width]="nodeW" [attr.height]="nodeH" rx="12" [attr.fill]="n.fill" />
+                  <rect class="ring" x="-3" y="-3" [attr.width]="nodeW + 6" [attr.height]="nodeH + 6" rx="15" />
                   <text class="nm" [attr.x]="nodeW / 2" [attr.y]="nodeH / 2 + 5" text-anchor="middle" [attr.fill]="n.ink">{{ n.label }}</text>
                   @if (n.initial) {
                     <text class="tag" [attr.x]="nodeW" y="-8" text-anchor="end">ابتدائية</text>

@@ -122,6 +122,27 @@ export class ApprovalsPage {
         this.selected.set(new Map());
       });
     });
+    // Keep the selection in step with a revalidated list (cached rows come first): fresh row objects replace the old ones,
+    // and a request that left the same query's answer, or can no longer be decided, is deselected. Tracks only the rows.
+    let shownQuery: unknown;
+    let shownIds: readonly string[] = [];
+    effect(() => {
+      const items = this.store.items();
+      untracked(() => {
+        const query = this.store.query();
+        const current = this.selected();
+        const next = new Map(current);
+        if (query === shownQuery) for (const id of shownIds) next.delete(id);
+        for (const r of items) {
+          if (!current.has(r.id)) continue;
+          if (this.isSelectable(r)) next.set(r.id, r);
+          else next.delete(r.id);
+        }
+        shownQuery = query;
+        shownIds = items.map((r) => r.id);
+        if (next.size !== current.size || [...next].some(([id, r]) => current.get(id) !== r)) this.selected.set(next);
+      });
+    });
   }
 
   protected setBox(box: ApprovalBox): void {

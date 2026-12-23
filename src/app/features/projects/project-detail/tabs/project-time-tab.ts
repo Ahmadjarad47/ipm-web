@@ -31,7 +31,7 @@ const EMPTY_PAGE: TimeEntryPage = { items: [], page: 1, pageSize: 20, total: 0, 
   imports: [MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, EmptyState, ErrorState, Icon, Paginator, Skeleton, AppDatePipe, UserNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="filters" role="search" aria-label="تصفية الوقت المسجّل">
+    <div class="filters filters--plain" role="search" aria-label="تصفية الوقت المسجّل">
       @if (canViewAll()) {
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>الموظف</mat-label>
@@ -41,31 +41,28 @@ const EMPTY_PAGE: TimeEntryPage = { items: [], page: 1, pageSize: 20, total: 0, 
           </mat-select>
         </mat-form-field>
       }
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label>من</mat-label>
-        <input matInput class="ltr" dir="ltr" id="pt-from" [matDatepicker]="fp" [value]="fromDate()" (dateChange)="patch({ from: iso($event.value) })" />
-        <mat-datepicker-toggle matIconSuffix [for]="fp" />
-        <mat-datepicker #fp />
-      </mat-form-field>
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label>إلى</mat-label>
-        <input matInput class="ltr" dir="ltr" id="pt-to" [matDatepicker]="tp" [value]="toDate()" (dateChange)="patch({ to: iso($event.value) })" />
-        <mat-datepicker-toggle matIconSuffix [for]="tp" />
-        <mat-datepicker #tp />
+      <mat-form-field class="range">
+        <mat-label>الفترة</mat-label>
+        <mat-date-range-input [rangePicker]="rangePicker">
+          <input matStartDate id="pt-from" placeholder="من" aria-label="من" [value]="fromDate()" (dateChange)="patch({ from: iso($event.value) })" />
+          <input matEndDate id="pt-to" placeholder="إلى" aria-label="إلى" [value]="toDate()" (dateChange)="patch({ to: iso($event.value) })" />
+        </mat-date-range-input>
+        <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
+        <mat-date-range-picker #rangePicker />
       </mat-form-field>
       @if (hasFilters()) {
-        <button type="button" mat-button (click)="clear()"><app-icon name="close" [size]="14" /> مسح الفلاتر</button>
+        <button type="button" mat-button (click)="clear()"><app-icon name="close" /> مسح الفلاتر</button>
       }
       <span class="spacer"></span>
       <div class="total" role="status">
-        <app-icon name="clock" [size]="16" /> المجموع: <strong class="ltr">{{ totalText() }}</strong>
+        <app-icon name="clock" /> المجموع: <strong class="num">{{ totalText() }}</strong>
         @if (!canViewAll()) { <small class="muted">(سجلاتك فقط)</small> }
       </div>
     </div>
     @if (rangeProblem(); as p) { <p class="error-text" role="alert">{{ p }}</p> }
 
     @if (entries.error()) {
-      <app-error-state title="تعذّر تحميل الوقت المسجّل" (retry)="entries.reload()" />
+      <app-error-state title="تعذّر تحميل الوقت المسجّل" [error]="entries.error()" (retry)="entries.reload()" />
     } @else if (entries.isLoading() && !page().items.length) {
       <app-skeleton variant="table" [count]="4" />
     } @else if (!page().items.length) {
@@ -97,7 +94,7 @@ const EMPTY_PAGE: TimeEntryPage = { items: [], page: 1, pageSize: 20, total: 0, 
                   }
                 </td>
                 <td>{{ e.activityName || '—' }}</td>
-                <td class="num ltr">{{ e.hours }}</td>
+                <td class="num"><bdi>{{ e.hours }}</bdi></td>
                 <td class="comment" dir="auto">{{ e.comment || '—' }}</td>
               </tr>
             }
@@ -109,9 +106,7 @@ const EMPTY_PAGE: TimeEntryPage = { items: [], page: 1, pageSize: 20, total: 0, 
   `,
   styles: `
     :host { display: grid; gap: var(--s-3); }
-    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
-    .filters mat-form-field { inline-size: min(100%, 200px); }
-    .total { display: inline-flex; align-items: center; gap: var(--s-2); }
+    .total { display: inline-flex; align-items: center; gap: var(--s-2); min-block-size: var(--control-h); }
     .scroll { overflow-x: auto; }
     .ttable { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
     .ttable th, .ttable td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--c-border); text-align: start; vertical-align: top; }
@@ -153,7 +148,9 @@ export class ProjectTimeTab {
     defaultValue: EMPTY_PAGE,
   });
   protected readonly page = computed(() => (this.rangeProblem() ? EMPTY_PAGE : this.entries.value()));
-  protected readonly totalText = computed(() => `${this.page().totalHours} س`);
+  protected readonly totalText = computed(() =>
+    this.entries.isLoading() || this.entries.error() ? '—' : `${this.page().totalHours} س`,
+  );
 
   /** Reference and title of the project's work items, to name the entries (one call for the whole project). */
   private readonly board = rxResource({

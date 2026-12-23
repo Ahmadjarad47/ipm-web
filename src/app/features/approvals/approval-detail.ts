@@ -26,7 +26,6 @@ import {
 import { ProjectLookup } from '@domain/projects/project.api';
 import { RoleLookup, UserLookup } from '@domain/users/user.api';
 import { WorkItemTypeLookup } from '@domain/work-items/work-item.api';
-import { PRIORITY_LABELS, Priority } from '@domain/work-items/work-item.models';
 import { ApprovalStatusBadge } from '@shared/domain-ui/domain-ui';
 import { AppDatePipe, UserNamePipe } from '@shared/pipes/pipes';
 import { Badge } from '@shared/ui/badge/badge';
@@ -37,7 +36,7 @@ import { ErrorState } from '@shared/ui/error-state/error-state';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
-import { ageText, diffRows, slaText } from './approval-logic';
+import { ageText, approvalValueText, diffRows, slaText, ValueLookups } from './approval-logic';
 import { DecisionDialog, DecisionDialogData } from './decision-dialog';
 import { ReassignData, ReassignDialog } from './reassign-dialog';
 
@@ -57,14 +56,16 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   name: 'الاسم',
   title: 'العنوان',
   description: 'الوصف',
-  startDate: 'تاريخ البدء',
-  endDate: 'تاريخ الانتهاء',
+  startDate: 'تاريخ البداية',
+  endDate: 'تاريخ النهاية',
   dueDate: 'تاريخ الاستحقاق',
   ownerId: 'المالك',
   parentId: 'العمل الأب',
   priority: 'الأولوية',
   typeId: 'النوع',
   assigneeIds: 'المكلّفون',
+  members: 'الأعضاء',
+  relations: 'الروابط',
 };
 
 const POSITION_NAMES: Record<ApproverPosition, string> = {
@@ -97,6 +98,12 @@ export class ApprovalDetail {
   private readonly confirm = inject(ConfirmService);
   private readonly pageTitle = inject(PageTitle);
   private readonly recent = inject(RecentItems);
+  private readonly appDate = new AppDatePipe();
+  private readonly lookups: ValueLookups = {
+    userName: (id) => this.users.get(id)?.name,
+    typeName: (id) => this.types.get(id)?.name,
+    date: (iso) => this.appDate.transform(iso),
+  };
 
   protected readonly resource = rxResource<ApprovalRequest, string>({
     params: () => this.id(),
@@ -189,9 +196,7 @@ export class ApprovalDetail {
     if (!r) return [];
     return Object.entries(r.snapshot).map(([key, value]) => ({
       label: FIELD_LABELS[key] ?? key,
-      // Snapshot values are frozen display values (names/refs at submit time), never re-resolved.
-      value: value === null || value === '' ? '—' : String(value),
-      known: key in FIELD_LABELS,
+      value: approvalValueText(key, value, 'before', this.lookups),
     }));
   });
 
@@ -199,7 +204,7 @@ export class ApprovalDetail {
   protected readonly proposed = computed(() => {
     const r = this.request();
     if (!r?.proposedChanges || !Object.keys(r.proposedChanges).length) return [];
-    return diffRows(r.snapshot, r.proposedChanges, (f) => FIELD_LABELS[f] ?? f, (f, v, side) => this.displayValue(f, v, side));
+    return diffRows(r.snapshot, r.proposedChanges, (f) => FIELD_LABELS[f] ?? f, (f, v, side) => approvalValueText(f, v, side, this.lookups));
   });
 
   protected selfDecided(d: ApprovalDecision): boolean {
@@ -324,24 +329,6 @@ export class ApprovalDetail {
         this.toast.success('تمت إعادة تعيين المعتمد');
         this.resource.reload();
       });
-  }
-
-  private displayValue(field: string, value: string | number | null | undefined, side: 'before' | 'after'): string {
-    if (value === null || value === undefined || value === '') return '—';
-    const text = String(value);
-    switch (field) {
-      // The frozen snapshot already holds the owner's name; a proposal holds the user id.
-      case 'ownerId':
-        return side === 'before' ? text : this.users.nameOf(text);
-      case 'typeId':
-        return this.types.get(text)?.name ?? text;
-      case 'assigneeIds':
-        return text.split(',').filter(Boolean).map((id) => this.users.nameOf(id)).join('، ') || '—';
-      case 'priority':
-        return PRIORITY_LABELS[text as Priority] ?? text;
-      default:
-        return text;
-    }
   }
 
   private approverView(r: ApprovalRequest, stage: ApprovalStage): { kindLabel: string; approver: string } {

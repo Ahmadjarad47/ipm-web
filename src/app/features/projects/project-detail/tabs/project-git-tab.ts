@@ -42,7 +42,7 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
       <h2 class="section-title">المستودعات</h2>
       @if (!project().archived && canManage()) {
         <button type="button" mat-flat-button (click)="connect()">
-          <app-icon name="link" [size]="14" /> ربط مستودع
+          <app-icon name="link" /> ربط مستودع
         </button>
       }
     </div>
@@ -50,7 +50,7 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
       <ul class="repos">
         @for (r of project().repositories; track r.id) {
           <li>
-            <app-icon name="git" [size]="18" />
+            <app-icon name="git" size="lg" />
             <app-badge tone="neutral">{{ providerLabel(r.provider) }}</app-badge>
             <app-badge [tone]="r.connected ? 'success' : 'neutral'">{{ r.connected ? 'متصل' : 'مفصول' }}</app-badge>
             <strong class="ltr">{{ r.name }}</strong>
@@ -61,11 +61,11 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
             }
             @if (r.connected) {
               <button *appCan="'git.sync'; project: project().id" type="button" mat-stroked-button [disabled]="syncing() === r.id" [attr.aria-busy]="syncing() === r.id" (click)="sync(r)">
-                <app-icon name="refresh" [size]="14" /> {{ syncing() === r.id ? 'جارٍ المزامنة…' : 'مزامنة' }}
+                <app-icon name="refresh" /> {{ syncing() === r.id ? 'جارٍ المزامنة…' : 'مزامنة' }}
               </button>
             } @else {
               <button type="button" mat-stroked-button disabled [attr.aria-describedby]="'sync-off-' + r.id">
-                <app-icon name="refresh" [size]="14" /> مزامنة
+                <app-icon name="refresh" /> مزامنة
               </button>
               <span class="muted why" [id]="'sync-off-' + r.id">المستودع مفصول؛ أعد ربطه قبل المزامنة.</span>
             }
@@ -86,7 +86,7 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
             </p>
             @if (syncError(r); as err) {
               <div class="line banner" role="alert">
-                <app-icon name="alert" [size]="16" />
+                <app-icon name="alert" size="lg" />
                 <span><strong>تعذّرت المزامنة:</strong> {{ err }}</span>
               </div>
             }
@@ -102,7 +102,7 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
                       @if (s.code) {
                         <span #codeEl class="ltr code">{{ s.code }}</span>
                         @if ($first && r.webhookUrl) {
-                          <button type="button" mat-button (click)="copy(s.code, codeEl)"><app-icon name="copy" [size]="14" /> نسخ</button>
+                          <button type="button" mat-button (click)="copy(s.code, codeEl)"><app-icon name="copy" /> نسخ</button>
                         }
                       }
                     </li>
@@ -152,7 +152,7 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
             <span class="spacer"></span>
             <span class="muted">{{ (e.occurredAt ?? e.createdAt) | relativeTime }}</span>
             <a mat-icon-button [href]="e.url" target="_blank" rel="noopener noreferrer" aria-label="فتح في المستودع" matTooltip="فتح في المستودع">
-              <app-icon name="link" [size]="16" />
+              <app-icon name="link" />
             </a>
           </li>
         }
@@ -167,16 +167,16 @@ const KIND_TONES: Record<GitEvent['kind'], BadgeTone> = { push: 'info', pull_req
     .head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
     .line { flex-basis: 100%; margin: 0; }
     .sync-line { font-size: var(--fs-sm); }
-    .why { font-size: var(--fs-sm); }
+    .why { flex-basis: 100%; font-size: var(--fs-sm); }
     .banner { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--c-danger-bg); color: var(--c-danger); }
     .setup { box-shadow: none; border: 1px solid var(--c-border); }
     .steps { margin: var(--s-2) 0 0; padding-inline-start: var(--s-5); display: grid; gap: var(--s-2); }
-    .code { background: var(--c-surface-2); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+    .code { background: var(--c-surface-2); padding: 2px 6px; border-radius: var(--r-xs); word-break: break-all; }
     app-git-deliveries { display: block; margin-block-start: var(--s-6); }
     .events-title { margin-top: var(--s-6); }
     .body { display: flex; flex-direction: column; gap: 2px; }
     .meta { display: flex; gap: var(--s-3); font-size: var(--fs-sm); flex-wrap: wrap; }
-    .ref { color: var(--c-primary); font-weight: 600; }
+    .ref { color: var(--link); font-weight: 600; }
     .head { flex-wrap: wrap; }
     .body { flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere; }
     .repos strong, .meta .ltr { overflow-wrap: anywhere; }

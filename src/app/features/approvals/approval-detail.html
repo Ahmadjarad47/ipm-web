@@ -27,12 +27,12 @@
   </div>
 
   @if (remindMessage(); as m) {
-    <div class="banner banner--warn" role="alert"><app-icon name="alert" /><span>{{ m }}</span></div>
+    <div class="banner banner--warn" role="alert"><app-icon name="alert" size="lg" /><span>{{ m }}</span></div>
   }
 
   @if (r.status === 'superseded') {
     <div class="banner banner--warn" role="alert">
-      <app-icon name="alert" />
+      <app-icon name="alert" size="lg" />
       <span>
         تغيّر حقل محمي أثناء المراجعة؛ هذا الإصدار لم يعد صالحًا للقرار.
         @if (isRequester()) {
@@ -58,7 +58,7 @@
               @if (s.state === 'pending') {
                 {{ s.stage.order }}
               } @else {
-                <app-icon [name]="stageIcon(s.state)" [size]="14" />
+                <app-icon [name]="stageIcon(s.state)" size="sm" />
               }
             </span>
             <div class="body">
@@ -120,7 +120,7 @@
           <dl class="kv">
             @for (f of snapshot(); track f.label) {
               <dt>{{ f.label }}</dt>
-              <dd [class.ltr]="!f.known">{{ f.value }}</dd>
+              <dd><bdi dir="auto">{{ f.value }}</bdi></dd>
             }
           </dl>
         } @else {
@@ -150,7 +150,7 @@
               <tr mat-row *matRowDef="let row; columns: diffColumns" [class.same]="!row.changed"></tr>
             </table>
           </div>
-          <p class="muted note"><app-icon name="info" [size]="14" /> تُطبَّق تلقائيًا عند اكتمال الموافقة.</p>
+          <p class="muted note"><app-icon name="info" size="sm" /> تُطبَّق تلقائيًا عند اكتمال الموافقة.</p>
         </section>
       }
 
@@ -173,7 +173,7 @@
       @if (showOverride()) {
         <section class="card card-body decide" aria-labelledby="override-title">
           <h2 class="section-title" id="override-title">قرار مدير النظام</h2>
-          <p class="muted note"><app-icon name="info" [size]="14" /> قرار نهائي يتخطى بقية المراحل (حتى لو كنت مقدّم الطلب) ويُسجَّل في التدقيق.</p>
+          <p class="muted note"><app-icon name="info" size="sm" /> قرار نهائي يتخطى بقية المراحل (حتى لو كنت مقدّم الطلب) ويُسجَّل في التدقيق.</p>
           <div class="row">
             <button type="button" mat-flat-button [disabled]="busy()" (click)="overrideDecision('approve')">اعتماد نهائي…</button>
             <button type="button" mat-flat-button class="mat-danger" [disabled]="busy()" (click)="overrideDecision('reject')">رفض نهائي…</button>

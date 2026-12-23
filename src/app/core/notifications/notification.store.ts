@@ -2,6 +2,7 @@ import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angul
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { fromEvent, interval, merge, switchMap, filter } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
+import { ListCache } from '@core/state/list-cache';
 import { NotificationsApi, toNotification } from '@domain/activity/activity.api';
 import { Notification, NotificationPage } from '@domain/activity/activity.models';
 import { NotificationHubService } from './notification-hub.service';
@@ -29,6 +30,7 @@ export class NotificationStore {
   private readonly hub = inject(NotificationHubService);
   private readonly sound = inject(NotificationSoundService);
   private readonly batcher = inject(NotificationReadBatcherService);
+  private readonly lists = inject(ListCache);
 
   private readonly _items = signal<readonly Notification[]>([]);
   readonly items = this._items.asReadonly();
@@ -54,7 +56,11 @@ export class NotificationStore {
       else this.reset();
     });
 
-    this.hub.received$.pipe(takeUntilDestroyed(destroyRef)).subscribe((n) => this.applyPush(toNotification(n)));
+    this.hub.received$.pipe(takeUntilDestroyed(destroyRef)).subscribe((n) => {
+      // Something changed on the server: cached lists may be out of date.
+      this.lists.clear();
+      this.applyPush(toNotification(n));
+    });
     this.hub.reconnected$.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.refresh());
     this.batcher.flushed.pipe(takeUntilDestroyed(destroyRef)).subscribe((ids) => this.applyLocalRead(ids));
 

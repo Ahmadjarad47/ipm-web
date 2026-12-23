@@ -30,7 +30,7 @@ import { hasEnded, MeetingPeriod, periodRange } from '../../../meetings/meeting-
   imports: [MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatSelectModule, RouterLink, Badge, EmptyState, ErrorState, Icon, Paginator, Skeleton, AppDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="filters" role="search" aria-label="تصفية الاجتماعات">
+    <div class="filters filters--plain" role="search" aria-label="تصفية الاجتماعات">
       <mat-button-toggle-group aria-label="الفترة" hideSingleSelectionIndicator [value]="period()" (change)="period.set($event.value)">
         <mat-button-toggle value="upcoming">القادمة</mat-button-toggle>
         <mat-button-toggle value="past">السابقة</mat-button-toggle>
@@ -45,12 +45,12 @@ import { hasEnded, MeetingPeriod, periodRange } from '../../../meetings/meeting-
       </mat-form-field>
       <span class="spacer"></span>
       @if (canManage()) {
-        <button type="button" mat-flat-button (click)="create()"><app-icon name="plus" [size]="14" /> اجتماع جديد</button>
+        <button type="button" mat-flat-button (click)="create()"><app-icon name="plus" /> اجتماع جديد</button>
       }
     </div>
 
     @if (meetings.error()) {
-      <app-error-state title="تعذّر تحميل الاجتماعات" (retry)="meetings.reload()" />
+      <app-error-state title="تعذّر تحميل الاجتماعات" [error]="meetings.error()" (retry)="meetings.reload()" />
     } @else if (meetings.isLoading() && !page().items.length) {
       <app-skeleton variant="table" [count]="3" />
     } @else if (!page().items.length) {
@@ -97,8 +97,6 @@ import { hasEnded, MeetingPeriod, periodRange } from '../../../meetings/meeting-
   `,
   styles: `
     :host { display: grid; gap: var(--s-3); }
-    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
-    .filters mat-form-field { inline-size: min(100%, 180px); }
     .scroll { overflow-x: auto; }
     .mtable { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
     .mtable th, .mtable td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--c-border); text-align: start; vertical-align: middle; }

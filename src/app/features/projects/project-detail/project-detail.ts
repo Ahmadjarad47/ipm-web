@@ -16,7 +16,7 @@ import { ApprovalRequest } from '@domain/approvals/approval.models';
 import { AttachmentsApi } from '@domain/attachments/attachment.api';
 import { Attachment } from '@domain/attachments/attachment.models';
 import { ProjectLookup, ProjectsApi } from '@domain/projects/project.api';
-import { ProjectSummary } from '@domain/projects/project.models';
+import { progressRuleText, ProjectSummary } from '@domain/projects/project.models';
 import { StatusLookup, WorkflowLookup } from '@domain/workflow/workflow.api';
 import { StatusBadge } from '@shared/domain-ui/domain-ui';
 import { ActivityLog } from '@shared/domain-ui/activity-log';
@@ -96,6 +96,7 @@ export class ProjectDetail {
   private readonly approvalsApi = inject(ApprovalRequestsApi);
 
   protected readonly progressHelp = PROGRESS_HELP;
+  protected readonly ruleText = progressRuleText;
 
   constructor() {
     effect(() => {

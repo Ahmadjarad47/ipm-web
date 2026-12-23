@@ -19,13 +19,13 @@ export interface GitSecretData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog-shell title="السر الجديد لـ Webhook" [subtitle]="data.repoName">
-      <p class="warn" role="alert"><app-icon name="alert" [size]="16" /> لن يُعرض مرة أخرى. انسخه الآن وحدّثه في إعدادات Webhook لدى مزوّد Git؛ إلى أن تفعل ذلك ستُرفض التسليمات الواردة.</p>
+      <p class="warn" role="alert"><app-icon name="alert" size="lg" /> لن يُعرض مرة أخرى. انسخه الآن وحدّثه في إعدادات Webhook لدى مزوّد Git؛ إلى أن تفعل ذلك ستُرفض التسليمات الواردة.</p>
       <div class="row">
         <mat-form-field class="secret">
           <mat-label>السر الجديد</mat-label>
           <input matInput #secretInput class="ltr" dir="ltr" readonly [value]="data.secret" (focus)="$any($event.target).select()" />
         </mat-form-field>
-        <button type="button" mat-flat-button (click)="copy()"><app-icon [name]="copied() ? 'check' : 'copy'" [size]="14" /> {{ copied() ? 'نُسخ' : 'نسخ' }}</button>
+        <button type="button" mat-flat-button (click)="copy()"><app-icon [name]="copied() ? 'check' : 'copy'" /> {{ copied() ? 'نُسخ' : 'نسخ' }}</button>
       </div>
       <ng-container dialog-actions>
         <button type="button" mat-stroked-button (click)="ref.close()">تم، نسخت السر</button>

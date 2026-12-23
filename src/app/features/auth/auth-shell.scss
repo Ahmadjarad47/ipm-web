@@ -18,6 +18,10 @@
     linear-gradient(160deg, var(--c-ink-1), var(--c-ink-2));
   color: var(--c-on-primary);
 
+  .hero-logo {
+    margin-block-end: var(--s-2);
+  }
+
   h2 {
     font-size: 32px;
     color: var(--c-on-primary);

@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, Subject } from 'rxjs';
+import { ListCache } from '@core/state/list-cache';
 import { rxResource } from '@core/state/safe-resource';
 import { MyTasksApi } from '@domain/work-items/my-tasks.api';
 import { MyTasksState, MyTasksSummary, PRIORITY_LABELS, Priority, TaskBucket } from '@domain/work-items/work-item.models';
@@ -40,6 +41,7 @@ const EMPTY_SUMMARY: MyTasksSummary = { open: 0, overdue: 0, dueToday: 0, dueThi
 })
 export class MyTasksPage {
   private readonly api = inject(MyTasksApi);
+  private readonly cache = inject(ListCache);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -60,7 +62,10 @@ export class MyTasksPage {
   protected readonly tasks = rxResource({
     params: () => ({ state: this.tab(), projectId: this.projectId(), priorities: this.priorities(), q: this.search(), page: this.page(), pageSize: this.pageSize() }),
     stream: ({ params }) =>
-      this.api.list({ ...params, projectId: params.projectId || undefined, priorities: params.priorities.length ? params.priorities : undefined, q: params.q || undefined }),
+      this.cache.through(
+        `my-tasks:${JSON.stringify(params)}`,
+        this.api.list({ ...params, projectId: params.projectId || undefined, priorities: params.priorities.length ? params.priorities : undefined, q: params.q || undefined }),
+      ),
   });
 
   /** Kept across reloads so the KPIs and tab counts do not blink while another tab or filter loads. */
@@ -68,13 +73,16 @@ export class MyTasksPage {
   protected readonly summary = this.lastSummary.asReadonly();
   protected readonly summaryKnown = signal(false);
 
+  /** The first load failed: there are no numbers to show, and nothing is loading. */
+  protected readonly summaryFailed = computed(() => !this.summaryKnown() && !!this.tasks.error());
+
   protected readonly items = computed(() => (this.tasks.hasValue() ? this.tasks.value()!.page.items : []));
   protected readonly total = computed(() => (this.tasks.hasValue() ? this.tasks.value()!.page.total : 0));
   protected readonly groups = computed(() => groupByBucket(this.items()).map((g) => ({ ...g, count: pluralAr(g.items.length, TASKS), collapsed: this.collapsed().has(g.bucket) })));
 
   protected readonly tabs = computed<readonly TabItem<MyTasksState>[]>(() => [
-    { key: 'open', label: `مفتوحة (${formatNumber(this.summary().open)})` },
-    { key: 'done', label: `منجزة (${formatNumber(this.summary().done)})` },
+    { key: 'open', label: this.summaryKnown() ? `مفتوحة (${formatNumber(this.summary().open)})` : 'مفتوحة' },
+    { key: 'done', label: this.summaryKnown() ? `منجزة (${formatNumber(this.summary().done)})` : 'منجزة' },
   ]);
 
   protected readonly filtersActive = computed(() => !!this.projectId() || this.priorities().length > 0 || !!this.search());

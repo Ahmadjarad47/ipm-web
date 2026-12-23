@@ -37,7 +37,7 @@ type CreateKey = 'username' | 'name' | 'email' | 'password' | 'departmentId';
         <app-admin-notice>تحدّد أنت كلمة المرور الأولى، ويُطلب من المستخدم تغييرها عند أول دخول.</app-admin-notice>
         @if (formError(); as msg) {
           <div class="alert alert--danger" role="alert">
-            <app-icon class="alert__icon" name="alert" [size]="18" />
+            <app-icon class="alert__icon" name="alert" size="lg" />
             <div class="alert__text">{{ msg }}</div>
           </div>
         }

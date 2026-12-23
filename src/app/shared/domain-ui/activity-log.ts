@@ -29,11 +29,11 @@ import { Skeleton } from '@shared/ui/skeleton/skeleton';
         @for (e of events.value(); track e.id) {
           <li>
             <div>
-              <p><strong>{{ e.actorId | userName }}</strong> {{ label(e) }} <span class="subject">{{ e.subjectLabel }}</span></p>
+              <p><strong>{{ e.actorId ? (e.actorId | userName) : 'النظام' }}</strong> {{ label(e) }} <span class="subject">{{ e.subjectLabel }}</span></p>
               @if (e.changes.length) {
                 <ul class="changes">
                   @for (c of e.changes; track c.field) {
-                    <li><span class="muted">{{ format.field(c.field) }}:</span> <del>{{ format.value(c, 'from') }}</del> ← <ins>{{ format.value(c, 'to') }}</ins></li>
+                    <li><span class="muted">{{ format.field(c.field) }}:</span> <del><bdi>{{ format.value(c, 'from', e.subjectType) }}</bdi></del> ← <ins><bdi>{{ format.value(c, 'to', e.subjectType) }}</bdi></ins></li>
                   }
                 </ul>
               }

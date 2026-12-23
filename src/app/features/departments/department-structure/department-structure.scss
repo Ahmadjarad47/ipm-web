@@ -22,13 +22,9 @@ small {
   font-size: var(--fs-xs);
 }
 
-// Folder icons: gold outline with a soft fill, so they read as folders and not as outlines.
+// Folder icons are gold.
 .fold {
   color: var(--c-gold-600);
-
-  ::ng-deep path {
-    fill: color-mix(in srgb, var(--c-gold-500) 35%, transparent);
-  }
 }
 
 // --- the explorer: tree on the inline-start side, content filling the rest ---
@@ -94,7 +90,8 @@ small {
 }
 
 .compact {
-  --mat-button-outlined-container-height: 34px;
+  --mat-button-outlined-container-height: var(--control-h-sm);
+  --mat-button-outlined-container-shape: var(--control-radius-sm);
 }
 
 .tree-toggle {
@@ -133,7 +130,7 @@ small {
   gap: var(--s-2);
   flex-shrink: 0;
   min-inline-size: 0;
-  min-block-size: 38px;
+  min-block-size: var(--control-h);
   margin-inline: var(--s-1);
   padding-inline: var(--s-3);
   border: 1px solid var(--c-border-strong);
@@ -260,10 +257,8 @@ small {
 // The chevron (a left-pointing icon) points toward the reading direction when collapsed and down
 // when expanded. Each rule names its own direction so neither outranks the `.open` state.
 .chev {
-  // app-icon is inline by default, and transforms do not apply to inline boxes.
-  display: inline-flex;
   color: var(--c-muted);
-  transition: transform 0.15s;
+  transition: transform var(--dur);
 }
 
 :dir(ltr) .chev {
@@ -312,11 +307,7 @@ small {
 
 .node__menu {
   flex-shrink: 0;
-  inline-size: 32px;
-  block-size: 32px;
-  padding: 4px;
   opacity: 0;
-  --mat-icon-button-state-layer-size: 32px;
   --mat-icon-button-touch-target-display: none;
 }
 
@@ -423,7 +414,7 @@ small {
   gap: var(--s-2);
   margin: var(--s-3) var(--s-4) 0;
   padding: var(--s-3);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   background: var(--c-emerald-50);
   font-size: var(--fs-sm);
 }
@@ -473,8 +464,8 @@ small {
   text-align: start;
   cursor: pointer;
   transition:
-    border-color 0.15s,
-    background 0.15s;
+    border-color var(--dur-fast),
+    background var(--dur-fast);
 
   &:hover {
     border-color: var(--c-gold-500);
@@ -485,10 +476,6 @@ small {
     outline: none;
     box-shadow: var(--focus-ring);
   }
-}
-
-.tile__icon {
-  margin-block-end: var(--s-1);
 }
 
 .tile__name {
@@ -633,7 +620,7 @@ small {
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
-  border: 2px dashed var(--c-primary-fg);
+  border: 2px solid var(--c-primary-fg);
   border-radius: var(--r-md);
   background: color-mix(in srgb, var(--c-surface) 88%, var(--c-primary-fg));
   color: var(--c-primary-fg);

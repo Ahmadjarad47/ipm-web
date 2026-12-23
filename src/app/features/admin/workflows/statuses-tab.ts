@@ -41,7 +41,7 @@ interface StatusGroup {
             <mat-card-content class="row">
               <h2 class="section-title" [id]="'grp-' + g.scope">{{ g.title }}</h2>
               <span class="spacer"></span>
-              <button type="button" mat-stroked-button (click)="open(null, g.scope)"><app-icon name="plus" [size]="14" /> حالة جديدة</button>
+              <button type="button" mat-stroked-button (click)="open(null, g.scope)"><app-icon name="plus" /> حالة جديدة</button>
             </mat-card-content>
             <div class="scroll">
               <table class="atable">
@@ -67,11 +67,11 @@ interface StatusGroup {
                       @if (g.scope === 'work-item') { <td class="num">{{ s.progressPercent === null || s.progressPercent === undefined ? '—' : s.progressPercent + '%' }}</td> }
                       <td class="num"><app-active-toggle [checked]="s.active" [label]="'تفعيل ' + s.name" (toggled)="setActive(s, $event)" /></td>
                       <td class="actions">
-                        <button type="button" mat-button (click)="open(s, s.scope)" [attr.aria-label]="'تعديل ' + s.name"><app-icon name="edit" [size]="15" /> تعديل</button>
+                        <button type="button" mat-button (click)="open(s, s.scope)" [attr.aria-label]="'تعديل ' + s.name"><app-icon name="edit" /> تعديل</button>
                       </td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="6" class="muted">لا توجد حالات في هذه المجموعة. <button type="button" mat-stroked-button (click)="open(null, g.scope)"><app-icon name="plus" [size]="14" /> حالة جديدة</button></td></tr>
+                    <tr><td colspan="6" class="muted">لا توجد حالات في هذه المجموعة. <button type="button" mat-stroked-button (click)="open(null, g.scope)"><app-icon name="plus" /> حالة جديدة</button></td></tr>
                   }
                 </tbody>
               </table>

@@ -43,7 +43,7 @@
   // Semantic
   --c-info: #33658a;
   --c-info-bg: #e3edf5;
-  --c-success: #2f7a5c;
+  --c-success: #2d7558;
   --c-success-bg: #e2f1ea;
   --c-warning: #8a5d10;
   --c-warning-bg: #f8eed8;
@@ -53,11 +53,14 @@
   --c-neutral-bg: #eef0ef;
 
   // Shape & depth (Itqan / Poseidon material: 21px cards, ring-edged soft shadows)
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 21px;
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-panel: 16px;
+  --r-lg: 24px;
   --r-xl: 24px;
   --r-pill: 999px;
+  --r-tile: 31%; // square boxes only: the corner of the icon bodies
   --m-ring: color-mix(in srgb, var(--c-text) 7%, transparent);
   --shadow-xs:
     0 10px 10px -8px color-mix(in srgb, var(--c-text) 6%, transparent),
@@ -99,9 +102,9 @@
   // Colour for SVG `drop-shadow()` filters (which cannot take a box-shadow token)
   --c-shadow-soft: rgb(0 38 35 / 10%);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 0.15s;
-  --dur: 0.18s;
-  --dur-slow: 0.3s;
+  --dur-fast: 0.1s;
+  --dur: 0.15s;
+  --dur-slow: 0.2s;
   // Geometric lattice (wheat strokes) used at low opacity on the sidebar and hero
   --pattern: url('/pattern.svg');
   --focus-ring: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--focus-color);
@@ -150,14 +153,25 @@
 
   // Poseidon material: frosted surfaces
   --m-frost: color-mix(in srgb, var(--surface) 64%, transparent);
+  --card-solid: color-mix(in srgb, var(--surface) 64%, var(--page-bg)); // what --m-frost looks like on the page, opaque
+  // How far the page background is tinted with the primary, and the strength of the lattice.
+  --page-wash: 9%;
+  // One flat colour: a fixed gradient is repainted on every scroll, and the menu tab must match the page exactly.
+  --page-bg: color-mix(in srgb, var(--primary) var(--page-wash), var(--bg));
+  --topbar-wash: 10%;
+  // Cards are plain filled shapes, like the icons: round, no outline.
+  --kpi-bar: 0.55;
+  --shadow-card: 0 10px 10px -8px color-mix(in srgb, var(--c-text) 6%, transparent), 0 2px 2px -1.5px color-mix(in srgb, var(--c-text) 6%, transparent);
+  --pattern-hero: 0.09;
+  --pattern-sidebar: 0.06;
 
   // Fields and menus: one shape for inputs, selects, the select list and every dropdown.
-  --field-radius: 10px;
-  --field-radius-sm: 8px;
+  --field-radius: var(--r-md);
+  --field-radius-sm: 10px;
   --control-radius: var(--field-radius);
   --control-radius-sm: var(--field-radius-sm);
-  --menu-radius: 12px;
-  --menu-item-radius: 8px;
+  --menu-radius: var(--r-panel);
+  --menu-item-radius: 10px;
   --menu-pad: 6px;
   --menu-shadow:
     0 12px 32px -12px color-mix(in srgb, var(--text) 28%, transparent),
@@ -165,13 +179,41 @@
   --menu-hover: color-mix(in srgb, var(--text) 7%, transparent);
   --menu-active-text: color-mix(in srgb, var(--primary) 75%, var(--text));
   --menu-active: var(--primary-soft);
+  --menu-active-hover: color-mix(in srgb, var(--primary) 20%, var(--surface));
+  --menu-active-check: var(--surface);
+  --menu-active-muted: var(--c-muted); // secondary text on a chosen row
+  // Links and coloured labels, and everything that marks "chosen": boxes, dates, chips, segments, the current page.
+  --link: var(--primary);
+  --select-bg: var(--primary);
+  --select-fg: var(--primary-contrast);
+  --segment-bg: var(--surface);
+  --segment-fg: var(--primary);
+  // The current page's tab runs into the page, so in light it is painted with the page background itself.
+  // Units are needed: these go into calc().
+  --nav-tab-curve: 18px;
+  --nav-tab-end: 0px;
+  --nav-tab-end-radius: 0px;
+  --nav-active-bg: var(--page-bg);
+  --nav-active-fg: var(--text);
+  --nav-active-icon: var(--icon-tile-fg);
   --menu-icon-slot: 20px;
+
+  // Icon scale (app-icon `size`; ICON_PX in shared/ui/icon/icon.ts mirrors it) and the icon-to-label gaps.
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+  --icon-xl: 24px;
+  --icon-2xl: 32px;
+  --icon-tile-fg: var(--primary); // solid icon on a soft green tile
+  --icon-tile: 30px; // page header, empty and error states
+  --icon-gap: 8px;
+  --icon-gap-sm: 6px;
   --menu-gap: 10px;
   --menu-item-h: 36px;
   --menu-item-px: 12px;
-  --chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --calendar-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
-  --check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  --chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --calendar-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath opacity='.36' d='M2.5 10h19v7.75a3.5 3.5 0 0 1-3.5 3.5H6a3.5 3.5 0 0 1-3.5-3.5Z'/%3E%3Cpath d='M7 2a1 1 0 0 1 1 1v.75h8V3a1 1 0 1 1 2 0v.75a3.5 3.5 0 0 1 3.5 3.5V8.5h-19V7.25A3.5 3.5 0 0 1 6 3.75V3a1 1 0 0 1 1-1Z'/%3E%3Ccircle cx='8' cy='14.5' r='1.4'/%3E%3Ccircle cx='12' cy='14.5' r='1.4'/%3E%3Ccircle cx='16' cy='14.5' r='1.4'/%3E%3C/svg%3E");
+  --check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.57' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 
   color-scheme: light;
 }
@@ -187,70 +229,103 @@
 // Applied by ThemeService via :root[data-theme='dark'], or automatically when the OS prefers dark and
 // the user did not force light (data-theme='light').
 @mixin dark-tokens {
-  --c-emerald-950: #061412;
-  --c-emerald-900: #c4ecdb;
-  --c-emerald-800: #a9dfc6;
-  --c-emerald-700: #86d3b4;
-  --c-emerald-600: #52bb92;
-  --c-emerald-500: #44a883;
-  --c-emerald-100: #1c332e;
-  --c-emerald-50: #172a26;
+  --c-emerald-950: #0d100f;
+  --c-emerald-900: #ffffff;
+  --c-emerald-800: #f2f4f3;
+  --c-emerald-700: #e6e9e8;
+  --c-emerald-600: #4dbb9a;
+  --c-emerald-500: #3aa485;
+  --c-emerald-100: #1f3a33;
+  --c-emerald-50: #1c2d29;
 
-  --c-gold-600: #e2c36f;
-  --c-gold-500: #c9b98c;
+  --c-gold-600: #ecc978;
+  --c-gold-500: #d6bd7c;
   --c-gold-300: #d8ccab;
-  --c-gold-100: #2f2b1f;
+  --c-gold-100: #352e1c;
 
-  --c-primary: #1f6b5c;
-  --c-primary-hover: #1a5c4f;
-  --c-danger-solid: #a8323f;
-  // --c-primary is too dark to read on dark surfaces; foreground uses of primary get the light green.
-  --c-primary-fg: #5a9b8f;
-  --c-on-primary-fg: #04211e;
+  --c-primary: #1c7561;
+  --c-primary-hover: #186654;
+  --c-danger-solid: #b23443;
+  // --c-primary is too dark to read on dark surfaces; foreground uses of primary are white: they are text, or a chosen control.
+  --c-primary-fg: #ffffff;
+  --c-on-primary-fg: #000000;
 
-  --c-bg: #0b1514;
-  --c-surface: #111e1c;
-  --c-surface-2: #142321;
-  --c-border: #22332f;
-  --c-border-strong: #2f4540;
-  --c-text: #e8ece9;
-  --c-text-2: #c0ccc7;
-  --c-muted: #a3b0ab;
+  --c-bg: #0c0f0f;
+  --c-surface: #1a1f1f;
+  --c-surface-2: #232929;
+  --c-border: #343c3b;
+  --c-border-strong: #51605c;
+  --c-text: #ffffff;
+  --c-text-2: #e6e9e8;
+  --c-muted: #c4c9c7;
 
-  --c-info: #79a9cf;
-  --c-info-bg: #17283a;
-  --c-success: #5cb38e;
-  --c-success-bg: #143026;
-  --c-warning: #d9a24a;
-  --c-warning-bg: #2f2512;
-  --c-danger: #ee8e99;
-  --c-danger-bg: #3a1c21;
-  --c-neutral: #a3aeaa;
-  --c-neutral-bg: #262f2b;
+  --c-info: #7dbdf2;
+  --c-info-bg: #17304a;
+  --c-success: #5fd3a0;
+  --c-success-bg: #143a2b;
+  --c-warning: #f2b84f;
+  --c-warning-bg: #40300f;
+  --c-danger: #ff919d;
+  --c-danger-bg: #4a1c24;
+  --c-neutral: #c3cbc8;
+  --c-neutral-bg: #303836;
 
+  --shadow-xs: 0 10px 10px -8px rgb(0 0 0 / 40%), 0 2px 2px -1.5px rgb(0 0 0 / 40%), 0 0 0 1px var(--m-ring);
   --shadow-md: 0 16px 28px -12px rgb(0 0 0 / 50%), 0 0 0 1px var(--m-ring);
   --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 60%);
   --c-shadow-soft: rgb(0 0 0 / 45%);
 
   // Itqan semantic tokens (dark)
-  --surface-sunken: #0e1a18;
-  --text-subtle: #8a9893;
-  --primary: #5a9b8f;
-  --primary-hover: #6fb0a4;
-  --primary-soft: rgb(90 155 143 / 16%);
-  --primary-contrast: #04211e;
-  --accent: #c9b98c;
-  --accent-strong: #d8ccab;
-  --accent-soft: rgb(185 167 121 / 14%);
-  --accent-text: #d8ccab;
-  --success-soft: rgb(92 179 142 / 14%);
-  --warning-soft: rgb(217 162 74 / 14%);
-  --danger: #e07a86;
-  --danger-soft: rgb(224 122 134 / 14%);
+  --surface-sunken: #131717;
+  --text-subtle: #a9afad;
+  --primary: #62c9ab;
+  --icon-tile-fg: #86e2c7;
+  --primary-hover: #7fdabf;
+  --primary-soft: rgb(98 201 171 / 20%);
+  --primary-contrast: #06201a;
+  --accent: #d6bd7c;
+  --accent-strong: #e6cf94;
+  --accent-soft: rgb(214 189 124 / 20%);
+  --accent-text: #ecd9a4;
+  --success-soft: rgb(95 211 160 / 20%);
+  --warning-soft: rgb(242 184 79 / 20%);
+  --danger: #ff8593;
+  --danger-soft: rgb(255 133 147 / 20%);
   --danger-contrast: #260f14;
-  --info-soft: rgb(121 169 207 / 14%);
+  --info-soft: rgb(125 189 242 / 20%);
   --focus-color: var(--accent);
-  --sidebar-bg: #061412;
+  --sidebar-bg: #151a1a;
+  --scrim: rgb(0 0 0 / 60%);
+  // Text is white and its shades; what is chosen is white with black text. Green stays for actions, icons and state.
+  --link: #ffffff;
+  --select-bg: #ffffff;
+  --select-fg: #000000;
+  --segment-bg: var(--select-bg);
+  --segment-fg: var(--select-fg);
+  --menu-active: var(--select-bg);
+  --menu-active-hover: #e4e7e6;
+  --menu-active-text: var(--select-fg);
+  --menu-active-check: var(--select-bg);
+  --menu-active-muted: #4c5250;
+  --nav-tab-curve: 0px;
+  --nav-tab-end: 14px;
+  --nav-tab-end-radius: 21px;
+  --nav-active-bg: var(--select-bg);
+  --nav-active-fg: var(--select-fg);
+  --nav-active-icon: var(--select-fg);
+  --sidebar-text: #e6e9e8;
+  --brand-surface: #0d4a3d;
+  // Formal and flat: neutral charcoal layers separated by lightness, solid cards, no page wash, a barely visible lattice.
+  // Green and gold only mark actions, state and the brand.
+  --m-frost: var(--surface);
+  --card-solid: var(--surface);
+  --m-ring: var(--border);
+  --page-wash: 0%;
+  --topbar-wash: 0%;
+  --kpi-bar: 0.9;
+  --shadow-card: none;
+  --pattern-hero: 0.04;
+  --pattern-sidebar: 0;
   --menu-shadow: 0 12px 32px -12px rgb(0 0 0 / 60%), 0 2px 6px -2px rgb(0 0 0 / 40%);
   --menu-hover: color-mix(in srgb, var(--text) 9%, transparent);
 

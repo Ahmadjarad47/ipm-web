@@ -1,6 +1,6 @@
 <app-page-header title="المشاريع" subtitle="إدارة المشاريع ومتابعة تقدّمها">
   <button *appCan="'projects.create'" type="button" mat-flat-button (click)="create()">
-    <app-icon name="plus" [size]="16" /> مشروع جديد
+    <app-icon name="plus" /> مشروع جديد
   </button>
 </app-page-header>
 
@@ -10,23 +10,17 @@
       <mat-label>بحث</mat-label>
       <input matInput type="search" placeholder="بحث بالاسم أو الرمز" [value]="search()" (input)="onSearch($event)" />
     </mat-form-field>
-    <button type="button" mat-stroked-button class="filters-toggle" aria-controls="pf-filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
-      <app-icon name="filter" [size]="16" /> تصفية
-      @if (activeFilters().length) {
-        <span class="count" [attr.aria-label]="activeFilters().length + ' فلاتر مفعّلة'">{{ activeFilters().length }}</span>
-      }
-    </button>
-    <div id="pf-filters" class="filters" [class.open]="filtersOpen()">
-      <mat-form-field class="pick">
-        <mat-label>الحالة</mat-label>
-        <mat-select aria-label="تصفية بالحالة" [value]="filters()['statusId'] ?? ''" (selectionChange)="onFilter('statusId', $event.value)">
-          <mat-option value="">كل الحالات</mat-option>
-          @for (s of projectStatuses(); track s.id) {
-            <mat-option [value]="s.id">{{ s.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field class="pick">
+    <mat-form-field class="pick">
+      <mat-label>الحالة</mat-label>
+      <mat-select aria-label="تصفية بالحالة" [value]="filters()['statusId'] ?? ''" (selectionChange)="onFilter('statusId', $event.value)">
+        <mat-option value="">كل الحالات</mat-option>
+        @for (s of projectStatuses(); track s.id) {
+          <mat-option [value]="s.id">{{ s.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <app-filters-panel label="فلاتر المشاريع" [count]="panelCount()" (cleared)="clearPanel()">
+      <mat-form-field>
         <mat-label>المالك</mat-label>
         <mat-select aria-label="تصفية بالمالك" [value]="filters()['ownerId'] ?? ''" (selectionChange)="onFilter('ownerId', $event.value)">
           <mat-option value="">كل المالكين</mat-option>
@@ -35,7 +29,7 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field class="pick">
+      <mat-form-field>
         <mat-label>العضو</mat-label>
         <mat-select aria-label="تصفية بالعضو" [value]="filters()['memberId'] ?? ''" (selectionChange)="onFilter('memberId', $event.value)">
           <mat-option value="">كل الأعضاء</mat-option>
@@ -44,29 +38,23 @@
           }
         </mat-select>
       </mat-form-field>
-      <div class="period" role="group" aria-labelledby="pf-period-lbl">
-        <span id="pf-period-lbl" class="period-lbl">الفترة</span>
-        <mat-form-field class="date-pick">
-          <mat-label>من</mat-label>
-          <input matInput class="ltr" dir="ltr" [matDatepicker]="fromPicker" aria-label="الفترة من" aria-describedby="pf-period-hint" [value]="endFromDate()" (dateChange)="onDateFilter('endFrom', $event.value)" />
-          <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
-          <mat-datepicker #fromPicker />
-        </mat-form-field>
-        <mat-form-field class="date-pick">
-          <mat-label>إلى</mat-label>
-          <input matInput class="ltr" dir="ltr" [matDatepicker]="toPicker" aria-label="الفترة إلى" aria-describedby="pf-period-hint" [value]="startToDate()" (dateChange)="onDateFilter('startTo', $event.value)" />
-          <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
-          <mat-datepicker #toPicker />
-        </mat-form-field>
-        <small id="pf-period-hint" class="muted period-hint">تظهر المشاريع التي تتقاطع مدّتها مع هذه الفترة.</small>
-      </div>
+      <mat-form-field class="wide">
+        <mat-label>الفترة</mat-label>
+        <mat-date-range-input [rangePicker]="periodPicker">
+          <input matStartDate placeholder="من" aria-label="الفترة من" [value]="endFromDate()" (dateChange)="onDateFilter('endFrom', $event.value)" />
+          <input matEndDate placeholder="إلى" aria-label="الفترة إلى" [value]="startToDate()" (dateChange)="onDateFilter('startTo', $event.value)" />
+        </mat-date-range-input>
+        <mat-datepicker-toggle matIconSuffix [for]="periodPicker" />
+        <mat-date-range-picker #periodPicker />
+        <mat-hint>تظهر المشاريع التي تتقاطع مدّتها مع هذه الفترة.</mat-hint>
+      </mat-form-field>
       <mat-checkbox [checked]="favoritesOnly()" (change)="onFavorites($event.checked)">المفضّلة فقط</mat-checkbox>
       <mat-checkbox [checked]="showArchived()" (change)="onArchived($event.checked)">عرض المؤرشف</mat-checkbox>
-    </div>
+    </app-filters-panel>
     <span class="spacer"></span>
     <mat-button-toggle-group class="view-toggle" aria-label="طريقة العرض" hideSingleSelectionIndicator [value]="view()" (change)="setView($event.value)">
-      <mat-button-toggle value="table" aria-label="عرض جدول" matTooltip="عرض جدول"><app-icon name="list" [size]="16" /></mat-button-toggle>
-      <mat-button-toggle value="cards" aria-label="عرض بطاقات" matTooltip="عرض بطاقات"><app-icon name="dashboard" [size]="16" /></mat-button-toggle>
+      <mat-button-toggle value="table" aria-label="عرض جدول" matTooltip="عرض جدول"><app-icon name="list" /></mat-button-toggle>
+      <mat-button-toggle value="cards" aria-label="عرض بطاقات" matTooltip="عرض بطاقات"><app-icon name="grid" /></mat-button-toggle>
     </mat-button-toggle-group>
   </div>
 
@@ -76,7 +64,7 @@
         @for (f of activeFilters(); track f.key) {
           <mat-chip (removed)="removeFilter(f)">
             {{ f.label }}
-            <button type="button" matChipRemove [attr.aria-label]="'إزالة فلتر ' + f.label"><app-icon name="close" [size]="12" /></button>
+            <button type="button" matChipRemove [attr.aria-label]="'إزالة فلتر ' + f.label"><app-icon name="close" size="sm" /></button>
           </mat-chip>
         }
       </mat-chip-set>
@@ -96,7 +84,7 @@
     } @else {
       <app-empty-state icon="folder" title="لا توجد مشاريع بعد" text="ابدأ بإنشاء مشروعك الأول لتتبّع العمل والتقدّم.">
         <button *appCan="'projects.create'" type="button" mat-flat-button (click)="create()">
-          <app-icon name="plus" [size]="16" /> أنشئ أول مشروع
+          <app-icon name="plus" /> أنشئ أول مشروع
         </button>
       </app-empty-state>
     }
@@ -144,7 +132,7 @@
           </div>
           <h2><a class="pcard-link" [routerLink]="['/projects', p.id]">{{ p.name }}</a></h2>
           @if (p.parentName) {
-            <span class="muted parent-hint"><app-icon name="tree" [size]="13" /> ضمن «{{ p.parentName }}»</span>
+            <span class="muted parent-hint"><app-icon name="tree" size="sm" /> ضمن «{{ p.parentName }}»</span>
           }
           @if (p.health) {
             <app-project-health [health]="p.health" [note]="p.healthNote" />
@@ -172,12 +160,12 @@
         [attr.aria-label]="(meta!.expanded ? 'طي المشاريع الفرعية لـ ' : 'عرض المشاريع الفرعية لـ ') + p.name"
         [matTooltip]="meta!.expanded ? 'طي المشاريع الفرعية' : 'عرض ' + p.childCount + ' مشروعًا فرعيًا'"
         [attr.aria-busy]="loadingChildren().has(p.id)" (click)="$event.stopPropagation(); toggleChildren(meta!)">
-        <app-icon [name]="meta!.expanded ? 'chevronDown' : 'chevronLeft'" [size]="14" />
+        <app-icon [name]="meta!.expanded ? 'chevronDown' : 'chevronLeft'" />
       </button>
     } @else if ((meta?.depth ?? 0) > 0) {
       <span class="tree-leaf" aria-hidden="true"></span>
     }
-    <app-favorite-star [projectId]="p.id" [favorite]="p.isFavorite" [name]="p.name" [size]="15" (changed)="onStarred()" />
+    <app-favorite-star [projectId]="p.id" [favorite]="p.isFavorite" [name]="p.name" (changed)="onStarred()" />
     <span class="tree-name">
       <a class="name-link" [routerLink]="['/projects', p.id]" (click)="$event.stopPropagation()"><strong>{{ p.name }}</strong></a>
       @if (p.archived) {

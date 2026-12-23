@@ -108,12 +108,13 @@
   block-size: 16px;
   margin-inline-end: var(--s-1);
   border: 2px solid var(--c-emerald-700);
-  border-radius: 3px;
+  border-radius: var(--r-tile);
   background: var(--c-surface);
   vertical-align: middle;
 
   &.on {
-    background: var(--c-emerald-700);
-    color: var(--c-on-primary);
+    border-color: var(--select-bg);
+    background: var(--select-bg);
+    color: var(--select-fg);
   }
 }

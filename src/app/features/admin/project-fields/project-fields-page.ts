@@ -28,7 +28,7 @@ import { FieldDialog, FieldDialogData, SectionDialog, SectionDialogData } from '
       <app-admin-notice>مفتاح الحقل ونوعه ثابتان بعد الإنشاء. لا يمكن إزالة خيار تستخدمه المشاريع؛ عطّل الحقل أو غيّر نص الخيار فقط.</app-admin-notice>
 
       @if (store.error() && !catalog().fields.length && !catalog().sections.length) {
-        <mat-card appearance="outlined"><app-error-state title="تعذّر تحميل حقول المشاريع" (retry)="store.reload()" /></mat-card>
+        <mat-card appearance="outlined"><app-error-state title="تعذّر تحميل حقول المشاريع" [error]="store.error()" (retry)="store.reload()" /></mat-card>
       } @else if (store.loading() && !catalog().fields.length && !catalog().sections.length) {
         <app-skeleton variant="table" [count]="4" />
       } @else {
@@ -36,7 +36,7 @@ import { FieldDialog, FieldDialogData, SectionDialog, SectionDialogData } from '
           <mat-card-content class="row">
             <h2 class="section-title" id="pf-sections">الأقسام</h2>
             <span class="spacer"></span>
-            <button type="button" mat-stroked-button (click)="openSection(null)"><app-icon name="plus" [size]="14" /> قسم جديد</button>
+            <button type="button" mat-stroked-button (click)="openSection(null)"><app-icon name="plus" /> قسم جديد</button>
           </mat-card-content>
           <div class="scroll">
             <table class="atable">
@@ -57,7 +57,7 @@ import { FieldDialog, FieldDialogData, SectionDialog, SectionDialogData } from '
                     <td class="num">{{ fieldCount(s.id) }}</td>
                     <td class="num">{{ s.sortOrder }}</td>
                     <td class="num"><app-active-toggle [checked]="s.active" [label]="'تفعيل ' + s.name" (toggled)="setSectionActive(s, $event)" /></td>
-                    <td class="actions"><button type="button" mat-button (click)="openSection(s)" [attr.aria-label]="'تعديل ' + s.name"><app-icon name="edit" [size]="15" /> تعديل</button></td>
+                    <td class="actions"><button type="button" mat-button (click)="openSection(s)" [attr.aria-label]="'تعديل ' + s.name"><app-icon name="edit" /> تعديل</button></td>
                   </tr>
                 } @empty {
                   <tr><td colspan="5" class="muted">لا توجد أقسام. الحقول بدون قسم تظهر تحت «عام».</td></tr>
@@ -71,7 +71,7 @@ import { FieldDialog, FieldDialogData, SectionDialog, SectionDialogData } from '
           <mat-card-content class="row">
             <h2 class="section-title" id="pf-fields">الحقول</h2>
             <span class="spacer"></span>
-            <button type="button" mat-flat-button (click)="openField(null)"><app-icon name="plus" [size]="14" /> حقل جديد</button>
+            <button type="button" mat-flat-button (click)="openField(null)"><app-icon name="plus" /> حقل جديد</button>
           </mat-card-content>
           <div class="scroll">
             <table class="atable">
@@ -104,7 +104,7 @@ import { FieldDialog, FieldDialogData, SectionDialog, SectionDialogData } from '
                     <td>{{ sectionName(f.sectionId) }}</td>
                     <td class="num">{{ f.sortOrder }}</td>
                     <td class="num"><app-active-toggle [checked]="f.active" [label]="'تفعيل ' + f.label" (toggled)="setFieldActive(f, $event)" /></td>
-                    <td class="actions"><button type="button" mat-button (click)="openField(f)" [attr.aria-label]="'تعديل ' + f.label"><app-icon name="edit" [size]="15" /> تعديل</button></td>
+                    <td class="actions"><button type="button" mat-button (click)="openField(f)" [attr.aria-label]="'تعديل ' + f.label"><app-icon name="edit" /> تعديل</button></td>
                   </tr>
                 } @empty {
                   <tr><td colspan="7" class="muted">لا توجد حقول بعد.</td></tr>

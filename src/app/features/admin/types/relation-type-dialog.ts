@@ -63,7 +63,7 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
       <form id="rel-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
         @if (locked()) {
           <app-admin-notice tone="warning">
-            <span class="lock"><app-icon name="lock" [size]="13" /> مقفل بعد الاستخدام</span>
+            <span class="lock"><app-icon name="lock" size="sm" /> مقفل بعد الاستخدام</span>
             {{ lockHelp }}
           </app-admin-notice>
         }
@@ -91,7 +91,7 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
             <app-help-tip [text]="directedHelp" />
             <mat-checkbox formControlName="acyclic">يمنع الحلقات</mat-checkbox>
             <app-help-tip [text]="acyclicHelp" />
-            @if (locked()) { <span class="lock"><app-icon name="lock" [size]="13" /> مقفل</span> }
+            @if (locked()) { <span class="lock"><app-icon name="lock" size="sm" /> مقفل</span> }
             @if (symmetric()) { <span class="hint">{{ symmetricHelp }}</span> }
             @if (srv()['directed']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
             @if (srv()['acyclic']; as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
@@ -134,7 +134,7 @@ const KNOWN = ['key', 'name', 'inverseName', 'directed', 'acyclic', 'allowedPair
 
         @if (serverMessage() || rest().length) {
           <div class="alert alert--danger" role="alert">
-            <app-icon class="alert__icon" name="alert" [size]="18" />
+            <app-icon class="alert__icon" name="alert" size="lg" />
             <div class="alert__text">
               @if (serverMessage(); as m) { <strong>{{ m }}</strong> }
               @if (rest().length) {

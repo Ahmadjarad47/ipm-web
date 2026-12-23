@@ -40,7 +40,7 @@ interface ShortcutGroup {
     dt { color: var(--c-text-2); }
     dd { margin: 0; display: flex; align-items: center; gap: 6px; }
     .then { color: var(--c-muted); font-size: var(--fs-xs); }
-    kbd { min-width: 24px; padding: 1px 6px; border: 1px solid var(--c-border-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--c-surface-2); font-family: inherit; font-size: var(--fs-xs); text-align: center; direction: ltr; }
+    kbd { min-width: 24px; padding: 1px 6px; border: 1px solid var(--c-border-strong); border-bottom-width: 2px; border-radius: var(--r-xs); background: var(--c-surface-2); font-family: inherit; font-size: var(--fs-xs); text-align: center; direction: ltr; }
   `,
 })
 export class ShortcutsDialog {

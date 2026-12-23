@@ -47,6 +47,9 @@ describe('UsersTab department filter', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     const dept = 'mat-select[aria-label="تصفية بالقسم"]';
+    // The department filter is in the «فلاتر» panel.
+    el.querySelector<HTMLButtonElement>('app-filters-panel button')!.click();
+    await settle();
     chooseOption(fixture, 'it', dept);
     await settle();
     expect(users().at(-1)?.request.params.get('departmentId')).toBe('it');
@@ -65,6 +68,6 @@ describe('UsersTab department filter', () => {
     await settle();
     expect(matSelectOf(fixture, dept)!.value).toBe('it');
     expect(matSelectOf(fixture, dept)!.selected).toBeTruthy();
-    expect(el.querySelector(dept)?.textContent).toContain('IT');
+    expect(document.querySelector(dept)?.textContent).toContain('IT');
   });
 });

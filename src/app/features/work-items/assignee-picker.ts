@@ -112,7 +112,7 @@ let nextId = 0;
       flex-direction: column;
       gap: var(--s-2);
       padding-block-start: var(--s-2);
-      border-block-start: 1px dashed var(--c-border);
+      border-block-start: 1px solid var(--c-border);
     }
     .others-title {
       font-size: var(--fs-sm);

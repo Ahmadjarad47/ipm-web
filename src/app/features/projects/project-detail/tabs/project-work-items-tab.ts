@@ -32,12 +32,12 @@ const PAGE_SIZE = 10;
   template: `
     <div class="row bar">
       <button type="button" mat-stroked-button [attr.aria-pressed]="tree()" (click)="toggleTree()">
-        <app-icon name="tree" [size]="16" /> عرض شجري
+        <app-icon name="tree" /> عرض شجري
       </button>
       <span class="spacer"></span>
       @if (!project().archived) {
         <button *appCan="'tasks.create'; project: project().id" type="button" mat-flat-button (click)="create()">
-          <app-icon name="plus" [size]="16" /> إنشاء عمل
+          <app-icon name="plus" /> إنشاء عمل
         </button>
       }
     </div>

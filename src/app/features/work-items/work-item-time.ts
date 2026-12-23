@@ -28,19 +28,19 @@ import { TimeEntryDialog, TimeEntryDialogData } from './time-entry-dialog';
   template: `
     <div class="bar">
       <div class="total" role="status">
-        <app-icon name="clock" [size]="16" />
+        <app-icon name="clock" />
         <span>مجموع الوقت المسجّل هنا:</span>
-        <strong class="ltr">{{ hours(total()) }}</strong>
+        <strong class="num">{{ hours(entries.isLoading() || entries.error() ? null : total()) }}</strong>
         @if (!canViewAll()) { <small class="muted">(سجلاتك فقط)</small> }
       </div>
       <span class="spacer"></span>
       @if (canLog()) {
-        <button type="button" mat-flat-button (click)="open(null)"><app-icon name="plus" [size]="16" /> تسجيل وقت</button>
+        <button type="button" mat-flat-button (click)="open(null)"><app-icon name="plus" /> تسجيل وقت</button>
       }
     </div>
 
     @if (entries.error()) {
-      <app-error-state title="تعذّر تحميل الوقت المسجّل" (retry)="entries.reload()" />
+      <app-error-state title="تعذّر تحميل الوقت المسجّل" [error]="entries.error()" (retry)="entries.reload()" />
     } @else if (entries.isLoading() && !entries.hasValue()) {
       <app-skeleton variant="lines" [count]="3" />
     } @else if (!list().length) {
@@ -51,7 +51,7 @@ import { TimeEntryDialog, TimeEntryDialogData } from './time-entry-dialog';
           <li>
             <div class="main">
               <div class="line">
-                <strong class="ltr hours">{{ hours(e.hours) }}</strong>
+                <strong class="num hours">{{ hours(e.hours) }}</strong>
                 <span>{{ e.userName || (e.userId | userName) }}</span>
                 <span class="muted">· {{ e.spentOn | appDate }}</span>
                 @if (e.activityName) { <span class="chip">{{ e.activityName }}</span> }
@@ -61,8 +61,8 @@ import { TimeEntryDialog, TimeEntryDialogData } from './time-entry-dialog';
             </div>
             @if (canChange(e)) {
               <span class="actions">
-                <button type="button" mat-icon-button (click)="open(e)" aria-label="تعديل الوقت المسجّل" matTooltip="تعديل"><app-icon name="edit" [size]="15" /></button>
-                <button type="button" mat-icon-button (click)="remove(e)" aria-label="حذف الوقت المسجّل" matTooltip="حذف"><app-icon name="trash" [size]="15" /></button>
+                <button type="button" mat-icon-button (click)="open(e)" aria-label="تعديل الوقت المسجّل" matTooltip="تعديل"><app-icon name="edit" /></button>
+                <button type="button" mat-icon-button (click)="remove(e)" aria-label="حذف الوقت المسجّل" matTooltip="حذف"><app-icon name="trash" /></button>
               </span>
             }
           </li>
@@ -99,6 +99,7 @@ export class WorkItemTime {
   readonly changed = output<void>();
 
   protected readonly hours = formatHours;
+  private readonly appDate = new AppDatePipe();
   private readonly projectId = computed(() => this.item().projectId);
   private readonly me = computed(() => this.auth.user()?.id ?? null);
   private readonly canManage = computed(() => this.auth.can('time.manage', this.projectId()));
@@ -139,7 +140,7 @@ export class WorkItemTime {
     this.confirm
       .confirm({
         title: 'حذف الوقت المسجّل',
-        message: `سيُحذف تسجيل ${this.hours(e.hours)} بتاريخ ${e.spentOn} نهائيًا (يبقى أثره في سجل التدقيق). هل تريد المتابعة؟`,
+        message: `سيُحذف تسجيل ${this.hours(e.hours)} بتاريخ ${this.appDate.transform(e.spentOn)} نهائيًا (يبقى أثره في سجل التدقيق). هل تريد المتابعة؟`,
         confirmText: 'حذف',
         danger: true,
       })

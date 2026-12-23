@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { ListCache } from '@core/state/list-cache';
 import { rxResource } from '@core/state/safe-resource';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -44,13 +44,14 @@ const HELP_DEPENDENCY = 'محجوب: عمل مفتوح يحجبه رابط من 
 /** KPI report: metrics, distribution by stable category, per-project progress, overdue items, export. */
 @Component({
   selector: 'app-kpi-report',
-  imports: [RouterLink, MatButtonModule, MatProgressBarModule, MatTableModule, KpiCard, EmptyState, ErrorState, HelpTip, Skeleton, Icon, StatusBadge, TypeChip, AssigneeNames, AppDatePipe, UserNamesPipe],
+  imports: [RouterLink, MatButtonModule, MatTableModule, KpiCard, EmptyState, ErrorState, HelpTip, Skeleton, Icon, StatusBadge, TypeChip, AssigneeNames, AppDatePipe, UserNamesPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kpi-report.html',
   styleUrl: './kpi-report.scss',
 })
 export class KpiReport {
   private readonly dashboard = inject(DashboardApi);
+  private readonly cache = inject(ListCache);
   private readonly workItems = inject(WorkItemsApi);
   private readonly statuses = inject(StatusLookup);
   private readonly users = inject(UserLookup);
@@ -80,13 +81,13 @@ export class KpiReport {
       const f = this.filters();
       return { projectId: f.projectId || undefined, ...resolvePeriod(f, this.today()) };
     },
-    stream: ({ params }) => this.dashboard.stats(params),
+    stream: ({ params }) => this.cache.through(`report:stats:${JSON.stringify(params)}`, this.dashboard.stats(params)),
   });
   protected readonly statsValue = computed(() => (this.stats.hasValue() ? this.stats.value() : undefined));
 
   protected readonly items = rxResource({
     params: () => ({ projectId: this.filters().projectId, assigneeId: this.filters().assigneeId }),
-    stream: ({ params }) => this.workItems.list(this.itemsQuery(params, 1)),
+    stream: ({ params }) => this.cache.through(`report:items:${JSON.stringify(params)}`, this.workItems.list(this.itemsQuery(params, 1))),
   });
   protected readonly itemsPage = computed(() => (this.items.hasValue() ? this.items.value() : undefined));
 

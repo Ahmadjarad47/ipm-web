@@ -22,18 +22,18 @@ import { Icon } from '@shared/ui/icon/icon';
         @for (a of attachments(); track a.id) {
           <li>
             @if (!canDownload()) {
-              <span class="chip plain"><app-icon name="paperclip" [size]="14" /><span class="name" dir="auto">{{ a.fileName }}</span><small class="muted">{{ size(a) }}</small></span>
+              <span class="chip plain"><app-icon name="paperclip" size="sm" /><span class="name" dir="auto">{{ a.fileName }}</span><small class="muted">{{ size(a) }}</small></span>
             } @else if (isImage(a)) {
               <button type="button" class="thumb" (click)="open(a)" [attr.aria-label]="'فتح الصورة ' + a.fileName" [title]="a.fileName">
                 @if (urls()[a.id]; as src) {
                   <img [src]="src" [alt]="a.fileName" loading="lazy" />
                 } @else {
-                  <app-icon name="paperclip" [size]="20" />
+                  <app-icon name="paperclip" size="lg" />
                 }
               </button>
             } @else {
               <button type="button" class="chip" (click)="download(a)" [disabled]="busyId() === a.id" [attr.aria-label]="'تنزيل ' + a.fileName">
-                <app-icon name="download" [size]="14" /><span class="name" dir="auto">{{ a.fileName }}</span><small class="muted">{{ size(a) }}</small>
+                <app-icon name="download" size="sm" /><span class="name" dir="auto">{{ a.fileName }}</span><small class="muted">{{ size(a) }}</small>
               </button>
             }
           </li>
@@ -46,7 +46,7 @@ import { Icon } from '@shared/ui/icon/icon';
     .thumb { display: grid; place-items: center; inline-size: 96px; block-size: 96px; padding: 0; overflow: hidden; cursor: zoom-in; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-primary-fg); }
     .thumb:focus-visible, .chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
     .thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
-    .chip { display: inline-flex; align-items: center; gap: var(--s-2); max-inline-size: 100%; padding: 6px var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-primary-fg); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+    .chip { display: inline-flex; align-items: center; gap: var(--s-2); max-inline-size: 100%; padding: 6px var(--s-3); border: 1px solid var(--c-border); border-radius: var(--control-radius-sm); background: var(--c-surface); color: var(--c-primary-fg); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
     .chip.plain { cursor: default; color: var(--c-text-2); }
     .chip:disabled { opacity: .6; cursor: progress; }
     .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 200px; color: var(--c-text); }

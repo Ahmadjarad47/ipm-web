@@ -17,7 +17,7 @@ import { Icon } from '@shared/ui/icon/icon';
 import { RelativeTimePipe } from '@shared/pipes/pipes';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { APP_LOCALE } from '@shared/util/format';
-import { IS_MAC, prefersReducedMotion } from '@shared/util/platform';
+import { IS_MAC } from '@shared/util/platform';
 import { TabItem, Tabs } from '@shared/ui/tabs/tabs';
 import { CommandPalette, CommandPaletteData } from './command-palette';
 import { ContextMenu } from './context-menu';
@@ -25,12 +25,14 @@ import { NAVIGATION } from './navigation';
 import { OfflineBanner } from './offline-banner';
 import { RouteCrumbs } from './route-crumbs';
 import { Shortcuts } from './shortcuts';
+import { BrandLogo } from '@shared/ui/brand-logo/brand-logo';
 
 type NotifTab = 'all' | 'unread';
 
 @Component({
   selector: 'app-shell',
   imports: [
+    BrandLogo,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -69,10 +71,18 @@ export class Shell {
   protected readonly visual = notificationVisual;
   protected readonly kindLabel = notificationKindLabel;
   protected readonly notifTab = signal<NotifTab>('all');
-  private static readonly dateFmt = new Intl.DateTimeFormat(APP_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  private static readonly dateFmt = {
+    full: new Intl.DateTimeFormat(APP_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    weekday: new Intl.DateTimeFormat(APP_LOCALE, { weekday: 'long' }),
+    month: new Intl.DateTimeFormat(APP_LOCALE, { month: 'long', year: 'numeric' }),
+  };
   private readonly now = signal(new Date());
   /** Topbar date; refreshed at midnight and whenever the tab becomes visible again. */
-  protected readonly today = computed(() => Shell.dateFmt.format(this.now()));
+  protected readonly today = computed(() => {
+    const now = this.now();
+    const { full, weekday, month } = Shell.dateFmt;
+    return { full: full.format(now), day: now.getDate(), weekday: weekday.format(now), month: month.format(now) };
+  });
   private readonly systemDark = signal(false);
   /** Viewport at or below the drawer breakpoint (matches the SCSS `max-width: 960px` rule). */
   protected readonly narrow = signal(false);
@@ -107,7 +117,32 @@ export class Shell {
     })).filter((s) => s.items.length);
   });
 
+  private readonly activeLink = signal<HTMLElement | null>(null);
+  /** Top of the current page's menu item: the one tab shape slides there. Null on pages outside the menu. */
+  protected readonly tabTop = signal<number | null>(null);
+  /** Set after the first placement, so the tab does not slide in from the top when the app opens. */
+  protected readonly tabReady = signal(false);
+  private readonly fontsLoaded = signal(false);
+
+  protected onActiveLink(link: HTMLElement, active: boolean): void {
+    if (active) this.activeLink.set(link);
+    else if (this.activeLink() === link) this.activeLink.set(null);
+  }
+
   constructor() {
+    // Titles above an item can appear (permissions) or change height (fonts), so both re-measure.
+    afterRenderEffect({
+      read: () => {
+        this.sections();
+        this.fontsLoaded();
+        const top = this.activeLink()?.offsetTop ?? null;
+        const placed = this.tabTop() !== null;
+        this.tabTop.set(top);
+        this.tabReady.set(placed && top !== null);
+      },
+    });
+    void document.fonts?.ready.then(() => this.fontsLoaded.set(true));
+
     this.watchMedia('(prefers-color-scheme: dark)', this.systemDark);
     this.watchMedia('(max-width: 960px)', this.narrow);
     this.scheduleMidnightRefresh();
@@ -183,28 +218,11 @@ export class Shell {
     this.sidebarOpen.set(false);
   }
 
-  /** Switches light/dark; the new theme spreads in a circle from the button (or the screen centre). */
-  protected toggleTheme(event?: MouseEvent): void {
+  /** Switches light/dark at once. No view transition: taking its snapshots costs more time than the switch itself. */
+  protected toggleTheme(): void {
     const theme = this.isDark() ? 'light' : 'dark';
-    const doc = document;
-    if (typeof doc.startViewTransition !== 'function' || prefersReducedMotion()) {
-      this.prefs.update({ theme });
-      return;
-    }
-    const rect = (event?.currentTarget as HTMLElement | null)?.getBoundingClientRect();
-    const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
-    const y = rect ? rect.top + rect.height / 2 : innerHeight / 2;
-    const root = doc.documentElement;
-    root.style.setProperty('--vt-x', `${x}px`);
-    root.style.setProperty('--vt-y', `${y}px`);
-    root.style.setProperty('--vt-r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
-    root.classList.add('theme-vt');
-    // The theme must be on <html> inside the callback, so it is applied directly, not through the store's effect.
-    const transition = doc.startViewTransition(() => {
-      this.prefs.update({ theme });
-      this.theme.apply(theme);
-    });
-    transition.finished.finally(() => root.classList.remove('theme-vt'));
+    this.prefs.update({ theme });
+    this.theme.apply(theme);
   }
 
   protected openShortcuts(): void {

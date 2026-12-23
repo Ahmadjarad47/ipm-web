@@ -7,7 +7,10 @@ const scss = readFileSync(new URL('../src/styles/_tokens.scss', import.meta.url)
 
 function parse(block) {
   const out = {};
-  for (const m of block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1].replace(/^c-/, "")] = m[2];
+  // The `--c-*` colours own the short names: a semantic alias such as `--primary` must not replace `--c-primary`.
+  const found = [...block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)];
+  found.sort((a, b) => a[1].startsWith("c-") - b[1].startsWith("c-"));
+  for (const m of found) out[m[1].replace(/^c-/, "")] = m[2];
   return out;
 }
 const rootBlock = scss.slice(scss.indexOf(':root {'), scss.indexOf('@mixin dark-tokens'));

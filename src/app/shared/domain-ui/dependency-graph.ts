@@ -138,8 +138,8 @@ const OPEN = (category: string | undefined) => category !== 'done' && category !
     svg { display: block; }
     .edge { fill: none; stroke-width: 1.8; transition: opacity .15s; }
     .edge--blocks { stroke: var(--c-danger); }
-    .edge--duplicates { stroke: var(--c-gold-600); stroke-dasharray: 2 4; }
-    .edge--relates { stroke: var(--c-muted); stroke-dasharray: 6 4; }
+    .edge--duplicates { stroke: var(--c-gold-600); stroke-width: 2.6; }
+    .edge--relates { stroke: var(--c-muted); stroke-width: 1.2; }
     .edge--parent { stroke: var(--c-emerald-600); }
     .edge--other { stroke: var(--c-muted); }
     .dim { opacity: .18; }
@@ -148,7 +148,7 @@ const OPEN = (category: string | undefined) => category !== 'done' && category !
     .node:hover .box, .node:focus-visible .box { stroke: var(--c-emerald-600); stroke-width: 2; }
     .node:focus-visible .box { stroke-width: 3; }
     .node.focus .box { stroke: var(--c-gold-500); stroke-width: 2.5; fill: var(--c-gold-100); }
-    .node.blocked .box { stroke: var(--c-warning); stroke-dasharray: 5 3; }
+    .node.blocked .box { stroke: var(--c-warning); stroke-width: 2; }
     text { font-family: var(--font); }
     .ref { font-family: var(--font-mono); font-size: var(--fs-xs); fill: var(--c-muted); }
     .type { font-size: var(--fs-xs); font-weight: 700; }
@@ -159,11 +159,11 @@ const OPEN = (category: string | undefined) => category !== 'done' && category !
     .legend li { display: inline-flex; align-items: center; gap: 6px; }
     .ln { width: 26px; border-top: 2px solid; }
     .ln--blocks { border-color: var(--c-danger); }
-    .ln--duplicates { border-color: var(--c-gold-600); border-top-style: dotted; }
-    .ln--relates { border-color: var(--c-muted); border-top-style: dashed; }
+    .ln--duplicates { border-color: var(--c-gold-600); border-top-width: 2.6px; }
+    .ln--relates { border-color: var(--c-muted); border-top-width: 1.2px; }
     .ln--parent { border-color: var(--c-emerald-600); }
-    .sw { width: 14px; height: 10px; border-radius: 3px; }
-    .sw--blocked { border: 1.5px dashed var(--c-warning); }
+    .sw { width: 14px; height: 10px; border-radius: var(--r-xs); }
+    .sw--blocked { border: 1.5px solid var(--c-warning); }
   `,
 })
 export class DependencyGraph {

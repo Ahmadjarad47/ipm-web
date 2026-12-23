@@ -2,7 +2,7 @@
 
 .demo {
   padding-top: var(--s-4);
-  border-top: 1px dashed var(--c-border-strong);
+  border-top: 1px solid var(--c-border-strong);
 
   p {
     font-size: var(--fs-sm);
@@ -34,7 +34,7 @@
 
 .notice {
   padding: var(--s-3) var(--s-4);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   background: var(--c-warning-bg);
   color: var(--c-text);
   border-inline-start: 4px solid var(--c-warning);

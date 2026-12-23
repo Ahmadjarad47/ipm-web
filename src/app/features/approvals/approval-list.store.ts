@@ -10,8 +10,12 @@ import { ApprovalBox, ApprovalRequest } from '@domain/approvals/approval.models'
 export class ApprovalListStore extends EntityListStore<ApprovalRequest> {
   protected readonly api = inject(ApprovalRequestsApi);
 
-  /** Read inside `fetch` only; `setBox` replaces the query so the resource re-fetches. */
+  /** Read by `fetch` and `cacheScope`; `setBox` also replaces the query, so paging and filters start over. */
   readonly box = signal<ApprovalBox>('inbox');
+
+  protected override cacheScope(): string {
+    return this.box();
+  }
 
   protected override fetch(query: ListQuery<ApprovalRequest>): Observable<PagedResult<ApprovalRequest>> {
     return this.api.listBox(this.box(), query);

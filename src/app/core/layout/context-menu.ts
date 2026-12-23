@@ -87,7 +87,7 @@ function isEditable(el: Element | null): boolean {
           @for (b of m.nav; track b.id) {
             <button type="button" class="nav-btn" role="menuitem" [attr.data-ctx-item]="true" [disabled]="b.disabled"
               [attr.aria-label]="b.label" [title]="b.label" (click)="run(b.run)">
-              <app-icon [name]="b.icon" [size]="18" />
+              <app-icon [name]="b.icon" />
             </button>
           }
         </div>
@@ -99,7 +99,7 @@ function isEditable(el: Element | null): boolean {
             }
             @for (item of g.items; track item.id) {
               <button type="button" class="item" role="menuitem" [attr.data-ctx-item]="true" (click)="run(item.run)">
-                <span class="ico"><app-icon [name]="item.icon" [size]="16" /></span>
+                <span class="ico"><app-icon [name]="item.icon" /></span>
                 <span class="label">{{ item.label }}</span>
                 @if (item.hint) {
                   <kbd class="ltr">{{ item.hint }}</kbd>
@@ -125,7 +125,7 @@ function isEditable(el: Element | null): boolean {
       background: var(--c-surface);
       color: var(--c-text);
       border: 1px solid var(--c-border);
-      border-radius: var(--r-md);
+      border-radius: var(--menu-radius);
       box-shadow: var(--shadow-lg), 0 0 0 1px rgb(0 0 0 / 2%);
       font-family: var(--font);
       font-size: var(--fs-md);
@@ -159,7 +159,7 @@ function isEditable(el: Element | null): boolean {
       place-items: center;
       block-size: 34px;
       border: 0;
-      border-radius: var(--r-sm);
+      border-radius: var(--menu-item-radius);
       background: var(--c-surface-2);
       color: var(--c-text-2);
       cursor: pointer;
@@ -195,7 +195,7 @@ function isEditable(el: Element | null): boolean {
       min-block-size: 36px;
       padding: 0 10px;
       border: 0;
-      border-radius: var(--r-sm);
+      border-radius: var(--menu-item-radius);
       background: none;
       color: inherit;
       font: inherit;
@@ -221,9 +221,9 @@ function isEditable(el: Element | null): boolean {
     .ico {
       display: grid;
       place-items: center;
-      inline-size: 26px;
-      block-size: 26px;
-      border-radius: 7px;
+      inline-size: 24px;
+      block-size: 24px;
+      border-radius: var(--r-tile);
       background: var(--c-surface-2);
       color: var(--c-muted);
       flex: none;
@@ -241,7 +241,7 @@ function isEditable(el: Element | null): boolean {
       color: var(--c-muted);
       background: var(--c-surface-2);
       border: 1px solid var(--c-border);
-      border-radius: 5px;
+      border-radius: var(--r-xs);
       padding: 1px 6px;
       white-space: nowrap;
     }

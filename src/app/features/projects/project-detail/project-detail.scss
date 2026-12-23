@@ -1,5 +1,5 @@
 .code { font-weight: 700; color: var(--c-gold-600); align-self: center; }
-.desc { margin-bottom: var(--s-4); color: var(--c-text-2); max-width: 80ch; }
+.desc { margin-bottom: var(--s-4); color: var(--c-text-2); max-inline-size: 80ch; line-height: 1.7; overflow-wrap: anywhere; text-align: start; }
 .summary { margin-bottom: var(--s-4); }
 .rule { margin-bottom: var(--s-5); }
 .rule mat-card-content { display: grid; gap: var(--s-2); }
@@ -15,7 +15,7 @@
 
 @media (max-width: 768px) {
   .panel { padding: var(--s-3); }
-  .desc { max-width: 100%; }
+  .desc { max-inline-size: 100%; }
   .toolbar { flex-wrap: wrap; }
 }
 

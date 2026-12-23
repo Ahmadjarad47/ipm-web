@@ -36,7 +36,7 @@ type TypesTab = 'types' | 'hierarchy' | 'relations';
     <app-page-header title="أنواع الأعمال" subtitle="عرّف أنواع الأعمال وحقولها الإضافية وسير عملها دون تعديل الكود.">
       @if (tab() === 'types') {
         <button type="button" mat-flat-button [disabled]="!canManage()" (click)="open(null)">
-          <app-icon name="plus" [size]="16" /> نوع جديد
+          <app-icon name="plus" /> نوع جديد
         </button>
       }
     </app-page-header>
@@ -75,7 +75,7 @@ type TypesTab = 'types' | 'hierarchy' | 'relations';
                       <tr>
                         <td>
                           <div class="cell-name" [style.--sw]="t.color">
-                            <span class="swatch"><app-icon [name]="t.icon" [size]="17" /></span>
+                            <span class="swatch"><app-icon [name]="t.icon" size="lg" /></span>
                             <span>{{ t.name }}</span>
                           </div>
                         </td>
@@ -96,7 +96,7 @@ type TypesTab = 'types' | 'hierarchy' | 'relations';
                         </td>
                         <td class="actions">
                           <button type="button" mat-button [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name">
-                            <app-icon name="edit" [size]="15" /> تعديل
+                            <app-icon name="edit" /> تعديل
                           </button>
                         </td>
                       </tr>

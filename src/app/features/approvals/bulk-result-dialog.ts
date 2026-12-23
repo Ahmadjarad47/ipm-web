@@ -47,7 +47,7 @@ export interface BulkResultData {
   styles: `
     .sec { margin: var(--s-3) 0 var(--s-2); font-size: var(--fs-md); }
     .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-    .list li { padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); display: flex; flex-direction: column; gap: 2px; }
+    .list li { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); display: flex; flex-direction: column; gap: 2px; }
     .ok { background: var(--c-success-bg); color: var(--c-success); }
     .bad { background: var(--c-danger-bg); color: var(--c-danger); }
     .why { font-size: var(--fs-sm); }

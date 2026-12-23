@@ -9,11 +9,11 @@
       <mat-label>بحث في الطلبات…</mat-label>
       <input #searchInput matInput type="search" aria-label="بحث في الطلبات" [value]="store.query().search ?? ''" (input)="onSearch($event)" />
       @if (store.query().search) {
-        <button matSuffix type="button" mat-icon-button aria-label="مسح البحث" matTooltip="مسح البحث" (click)="clearSearch(searchInput)"><app-icon name="x" [size]="14" /></button>
+        <button matSuffix type="button" mat-icon-button aria-label="مسح البحث" matTooltip="مسح البحث" (click)="clearSearch(searchInput)"><app-icon name="close" /></button>
       }
     </mat-form-field>
     @if (bulkEnabled() && selectableOnPage()) {
-      <button type="button" mat-button (click)="selectAllOnPage()">تحديد كل ما يمكنني الموافقة عليه ({{ selectableOnPage() }})</button>
+      <button type="button" mat-button [disabled]="store.loading()" (click)="selectAllOnPage()">تحديد كل ما يمكنني الموافقة عليه ({{ selectableOnPage() }})</button>
     }
   </div>
 

@@ -46,7 +46,7 @@ export interface TransitionToggle {
                         <button type="button" mat-stroked-button class="rule" [class.has]="hasRules(t)" (click)="editRule.emit(t)"
                           [attr.aria-label]="'قواعد الانتقال من ' + from.name + ' إلى ' + to.name + (hasRules(t) ? ' (توجد قواعد)' : '') + (roleRules(t) ? ' (مقيّد بـ ' + roleRules(t) + ' من الأدوار)' : '')">
                           قواعد
-                          @if (roleRules(t); as n) { <span class="roles-badge" aria-hidden="true"><app-icon name="shield" [size]="11" />{{ n }}</span> }
+                          @if (roleRules(t); as n) { <span class="roles-badge" aria-hidden="true"><app-icon name="shield" size="sm" />{{ n }}</span> }
                         </button>
                       }
                     </div>
@@ -59,15 +59,15 @@ export interface TransitionToggle {
       </table>
     </div>
     <ul class="legend" aria-label="دليل المصفوفة">
-      <li><span class="leg-box on" aria-hidden="true"><app-icon name="check" [size]="12" /></span> انتقال مسموح · زر «قواعد» لإضافة شروط للانتقال</li>
+      <li><span class="leg-box on" aria-hidden="true"><app-icon name="check" size="sm" /></span> انتقال مسموح · زر «قواعد» لإضافة شروط للانتقال</li>
       <li><span class="rule has">قواعد</span> توجد شروط (صلاحية، مكلَّف، موافقة، اعتماديات، أدوار)</li>
-      <li><span class="roles-badge"><app-icon name="shield" [size]="11" />2</span> عدد قواعد الأدوار التي تقيّد من يحق له الانتقال</li>
+      <li><span class="roles-badge"><app-icon name="shield" size="sm" />2</span> عدد قواعد الأدوار التي تقيّد من يحق له الانتقال</li>
       <li>— الحالة نفسها (غير مسموح)</li>
     </ul>
   `,
   styles: `
     .cell { display: inline-flex; align-items: center; gap: 6px; }
-    button.rule { --mat-button-outlined-container-height: var(--control-h-sm); padding-inline: 10px; font-size: var(--fs-xs); }
+    button.rule { --mat-button-outlined-container-height: var(--control-h-sm); --mat-button-outlined-container-shape: var(--control-radius-sm); padding-inline: 10px; font-size: var(--fs-xs); }
     button.rule.has { --mat-button-outlined-outline-color: var(--c-gold-500); --mat-button-outlined-label-text-color: var(--c-gold-600); background: var(--c-gold-100); font-weight: 700; }
     span.rule { padding: 1px 10px; border: 1px solid var(--c-border-strong); border-radius: var(--r-pill); font-size: var(--fs-xs); }
     .roles-badge { display: inline-flex; align-items: center; gap: 2px; margin-inline-start: 4px; padding: 0 6px; border-radius: var(--r-pill); background: var(--c-primary); color: var(--c-on-primary); font-size: 10px; font-weight: 700; line-height: 16px; }

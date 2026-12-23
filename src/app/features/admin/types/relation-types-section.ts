@@ -33,7 +33,7 @@ import { RelationTypeDialog, RelationTypeDialogData } from './relation-type-dial
         </div>
         <span class="spacer"></span>
         <button type="button" mat-flat-button [disabled]="!canManage()" (click)="open(null)">
-          <app-icon name="plus" [size]="16" /> نوع رابط جديد
+          <app-icon name="plus" /> نوع رابط جديد
         </button>
       </mat-card-content>
       @if (lookup.error()) {
@@ -63,7 +63,7 @@ import { RelationTypeDialog, RelationTypeDialogData } from './relation-type-dial
                   <td>
                     {{ r.name }} <span class="ltr muted">({{ r.key }})</span>
                     @if (lockedIds().has(r.id)) {
-                      <app-badge tone="warning"><app-icon name="lock" [size]="12" /> مقفل بعد الاستخدام</app-badge>
+                      <app-badge tone="warning"><app-icon name="lock" size="sm" /> مقفل بعد الاستخدام</app-badge>
                     }
                   </td>
                   <td>{{ r.inverseName }}</td>
@@ -75,7 +75,7 @@ import { RelationTypeDialog, RelationTypeDialogData } from './relation-type-dial
                   </td>
                   <td class="actions">
                     <button type="button" mat-button [disabled]="!canManage()" (click)="open(r)" [attr.aria-label]="'تعديل ' + r.name">
-                      <app-icon name="edit" [size]="15" /> تعديل
+                      <app-icon name="edit" /> تعديل
                     </button>
                   </td>
                 </tr>

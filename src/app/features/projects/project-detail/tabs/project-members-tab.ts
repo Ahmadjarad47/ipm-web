@@ -64,12 +64,12 @@ let nextId = 0;
               </mat-form-field>
               @if (m.userId !== project().ownerId) {
                 <button type="button" mat-icon-button [disabled]="saving()" [attr.aria-label]="'إزالة ' + nameOf(m.userId)" [matTooltip]="'إزالة ' + nameOf(m.userId)" (click)="remove(m)">
-                  <app-icon name="trash" [size]="16" />
+                  <app-icon name="trash" />
                 </button>
               } @else {
                 <span class="owner-lock">
                   <button type="button" mat-icon-button disabled [attr.aria-label]="'لا يمكن إزالة ' + nameOf(m.userId)" [attr.aria-describedby]="uid + '-owner-' + m.userId">
-                    <app-icon name="lock" [size]="16" />
+                    <app-icon name="lock" />
                   </button>
                   <span class="muted owner" [id]="uid + '-owner-' + m.userId">مالك المشروع؛ غيّر المالك من «تعديل المشروع» أولًا لإزالته.</span>
                 </span>
@@ -111,7 +111,7 @@ let nextId = 0;
           </mat-select>
         </mat-form-field>
         <button type="button" mat-flat-button [disabled]="!newUser() || !newRole() || saving()" (click)="add()">
-          <app-icon name="plus" [size]="16" /> إضافة
+          <app-icon name="plus" /> إضافة
         </button>
         @if (rowError(null); as msg) {
           <p class="error add-error" role="alert">{{ msg }}</p>
@@ -142,7 +142,7 @@ let nextId = 0;
                     </mat-select>
                   </mat-form-field>
                   <button type="button" mat-icon-button [disabled]="saving()" [attr.aria-label]="'إزالة قسم ' + departmentName(d.departmentId)" [matTooltip]="'إزالة القسم'" (click)="removeDepartment(d)">
-                    <app-icon name="trash" [size]="16" />
+                    <app-icon name="trash" />
                   </button>
                 } @else {
                   <span class="role-name">{{ roleName(d.roleId) }}</span>
@@ -177,7 +177,7 @@ let nextId = 0;
               </mat-select>
             </mat-form-field>
             <button type="button" mat-flat-button [disabled]="!newDept() || !newDeptRole() || saving()" (click)="addDepartment()">
-              <app-icon name="plus" [size]="16" /> إضافة القسم
+              <app-icon name="plus" /> إضافة القسم
             </button>
             @if (rowError('dept:'); as msg) {
               <p class="error add-error" role="alert">{{ msg }}</p>
@@ -201,7 +201,7 @@ let nextId = 0;
     .row-error { flex-basis: 100%; margin: 0; }
     .add-error { flex-basis: 100%; margin: 0; }
     .error { color: var(--c-danger); font-size: var(--fs-sm); }
-    .add { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-4); padding: var(--s-4); background: var(--c-surface-2); border-radius: var(--r-md); }
+    .add { display: flex; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-4); padding: var(--s-4); background: var(--c-surface-2); border-radius: var(--r-md); }
     .add mat-form-field { min-width: min(100%, 200px); }
     .who { min-inline-size: 0; overflow-wrap: anywhere; }
     .depts { margin-block-start: var(--s-6); display: grid; gap: var(--s-2); }

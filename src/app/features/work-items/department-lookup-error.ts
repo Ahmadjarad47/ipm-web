@@ -17,7 +17,7 @@ import { Icon } from '@shared/ui/icon/icon';
       }
     </span>
     <button type="button" mat-button (click)="departments.reload()">
-      <app-icon name="refresh" [size]="15" /> إعادة المحاولة
+      <app-icon name="refresh" /> إعادة المحاولة
     </button>
   `,
 })

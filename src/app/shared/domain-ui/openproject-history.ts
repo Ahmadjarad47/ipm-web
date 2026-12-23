@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { isNotAvailable } from '@core/models/api-error.model';
 import { rxResource } from '@core/state/safe-resource';
 import {
   isLongChange,
@@ -23,14 +24,14 @@ import { Icon } from '@shared/ui/icon/icon';
   imports: [AppDatePipe, ErrorState, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (history.error()) {
+    @if (history.error() && !missing()) {
       <section class="op" aria-labelledby="op-title">
-        <h3 class="section-title" id="op-title"><app-icon name="history" [size]="16" /> السجل من OpenProject</h3>
+        <h3 class="section-title" id="op-title"><app-icon name="history" /> السجل من OpenProject</h3>
         <app-error-state title="تعذّر تحميل سجل OpenProject" (retry)="history.reload()" />
       </section>
     } @else if (entries().length) {
       <section class="op" aria-labelledby="op-title">
-        <h3 class="section-title" id="op-title"><app-icon name="history" [size]="16" /> السجل من OpenProject</h3>
+        <h3 class="section-title" id="op-title"><app-icon name="history" /> السجل من OpenProject</h3>
         <p class="muted note">تغييرات نُقلت من OpenProject كما سُجّلت هناك؛ للقراءة فقط.</p>
         <ol class="log">
           @for (e of entries(); track e.id) {
@@ -84,6 +85,9 @@ export class OpenProjectHistory {
 
   readonly subject = input.required<OpenProjectHistorySubject>();
   readonly subjectId = input.required<string>();
+
+  /** The server has no OpenProject history at all: nothing to show, and nothing to report. */
+  protected readonly missing = computed(() => isNotAvailable(this.history.error()));
 
   protected readonly history = rxResource({
     params: () => ({ subject: this.subject(), id: this.subjectId() }),

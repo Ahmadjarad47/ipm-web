@@ -24,7 +24,7 @@ interface ChangeView {
     <app-dialog-shell title="تفاصيل الحدث" [subtitle]="actionLabel">
       <dl class="kv">
         <dt>الوقت</dt><dd>{{ event.at | appDate: true }}</dd>
-        <dt>المستخدم</dt><dd>{{ event.actorId | userName }}</dd>
+        <dt>المستخدم</dt><dd>{{ event.actorId ? (event.actorId | userName) : 'النظام' }}</dd>
         <dt>الموضوع</dt><dd>{{ event.subjectLabel }} ({{ subjectType }})</dd>
         <dt>المصدر</dt><dd>{{ source }}</dd>
         <dt>معرّف الارتباط</dt>
@@ -83,7 +83,7 @@ interface ChangeView {
     .copyable { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
     .code { font-size: var(--fs-xs); overflow-wrap: anywhere; }
     .change { margin-block-end: var(--s-2); }
-    .diff { border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden; }
+    .diff { border: 1px solid var(--c-border); border-radius: var(--r-md); overflow: hidden; }
     .diff-head, .diff-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .diff-head { background: var(--c-surface-2); font-size: var(--fs-xs); font-weight: 600; color: var(--c-muted); }
     .diff-head span { padding: var(--s-1) var(--s-2); }
@@ -94,7 +94,7 @@ interface ChangeView {
     .cell--empty { background: var(--c-surface-2); }
     .mark { font-weight: 700; }
     .pad { padding: var(--s-2); margin: 0; }
-    .raw { max-height: 200px; overflow: auto; margin: 0; padding: var(--s-3); border-radius: 8px; background: var(--c-surface-2); font-size: var(--fs-xs); white-space: pre-wrap; }
+    .raw { max-height: 200px; overflow: auto; margin: 0; padding: var(--s-3); border-radius: var(--r-md); background: var(--c-surface-2); font-size: var(--fs-xs); white-space: pre-wrap; }
   `,
 })
 export class AuditEventDialog {
@@ -115,8 +115,9 @@ export class AuditEventDialog {
   /** Ids become names; JSON stays raw so the diff can pretty-print it. */
   private side(c: FieldChange, side: 'from' | 'to'): string | null {
     const raw = c[side];
-    if (raw === null || prettyValue(raw) !== raw || !idKindOf(c.field)) return raw;
-    return this.format.value(c, side);
+    const approval = this.event.subjectType === 'approval';
+    if (raw === null || prettyValue(raw) !== raw || (!approval && !idKindOf(c.field))) return raw;
+    return this.format.value(c, side, this.event.subjectType);
   }
 
   protected short(hash: string): string {

@@ -66,7 +66,7 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
 
         @if (formError(); as msg) {
           <div class="alert alert--danger" role="alert">
-            <app-icon class="alert__icon" name="alert" [size]="18" />
+            <app-icon class="alert__icon" name="alert" size="lg" />
             <div class="alert__text">
               <strong>{{ msg }}</strong>
               @for (e of extraErrors(); track e.key) {
@@ -119,7 +119,7 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
             الحساب مقفل مؤقتًا بسبب محاولات دخول فاشلة متكررة.
             @if (canAssign()) {
               <button type="button" mat-stroked-button [disabled]="unlocking()" [attr.aria-busy]="unlocking() ? 'true' : null" (click)="unlock()">
-                <app-icon name="lock" [size]="16" /> {{ unlocking() ? 'جارٍ الفك…' : 'فك القفل الآن' }}
+                <app-icon name="lock" /> {{ unlocking() ? 'جارٍ الفك…' : 'فك القفل الآن' }}
               </button>
             }
           </app-admin-notice>
@@ -193,7 +193,7 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
                   </button>
                 </mat-form-field>
                 <button type="button" mat-stroked-button [disabled]="resetting()" [attr.aria-busy]="resetting() ? 'true' : null" (click)="reset()">
-                  <app-icon name="lock" [size]="16" /> {{ resetting() ? 'جارٍ التعيين…' : 'تعيين كلمة المرور' }}
+                  <app-icon name="lock" /> {{ resetting() ? 'جارٍ التعيين…' : 'تعيين كلمة المرور' }}
                 </button>
               </div>
               <span id="ud-temp-pw-hint" class="hint">{{ passwordHint }}.</span>
@@ -220,7 +220,7 @@ const FIELD_KEYS: readonly string[] = ['name', 'email', 'title', 'managerId', 'd
     .history li { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); align-items: baseline; }
     h3 { font-size: var(--fs-md); }
     .transfer app-admin-notice { margin-block-start: var(--s-2); }
-    .link-box { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+    .link-box { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: flex-end; }
     .pw { flex: 1; min-width: min(100%, 220px); }
     mat-form-field { width: 100%; }
   `,

@@ -10,7 +10,7 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mat-card appearance="outlined"><mat-card-content>
-      <app-empty-state icon="lock" title="لا تملك صلاحية الوصول" text="هذه الصفحة تتطلب صلاحية غير ممنوحة لحسابك. تواصل مع مدير النظام إن كنت تحتاجها.">
+      <app-empty-state [heading]="true" icon="lock" title="لا تملك صلاحية الوصول" text="هذه الصفحة تتطلب صلاحية غير ممنوحة لحسابك. تواصل مع مدير النظام إن كنت تحتاجها.">
         <a mat-flat-button routerLink="/dashboard">العودة للوحة القيادة</a>
       </app-empty-state>
     </mat-card-content></mat-card>
@@ -24,7 +24,7 @@ export class ForbiddenPage {}
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mat-card appearance="outlined"><mat-card-content>
-      <app-empty-state icon="search" title="الصفحة غير موجودة" text="الرابط غير صحيح أو أن العمل لم يعد متاحًا لك.">
+      <app-empty-state [heading]="true" icon="search" title="الصفحة غير موجودة" text="الرابط غير صحيح أو أن العمل لم يعد متاحًا لك.">
         <a mat-flat-button routerLink="/dashboard">العودة للوحة القيادة</a>
       </app-empty-state>
     </mat-card-content></mat-card>
@@ -38,7 +38,7 @@ export class NotFoundPage {}
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mat-card appearance="outlined"><mat-card-content>
-      <app-empty-state icon="alert" title="حدث خطأ في الخادم" text="تعذّر إكمال طلبك الآن. جرّب مرة أخرى بعد قليل، وإن استمرت المشكلة تواصل مع مدير النظام.">
+      <app-empty-state [heading]="true" icon="alert" title="حدث خطأ في الخادم" text="تعذّر إكمال طلبك الآن. جرّب مرة أخرى بعد قليل، وإن استمرت المشكلة تواصل مع مدير النظام.">
         <button type="button" mat-flat-button (click)="retry()">إعادة المحاولة</button>
         <a mat-stroked-button routerLink="/dashboard">العودة للوحة القيادة</a>
       </app-empty-state>
@@ -58,7 +58,7 @@ export class ServerErrorPage {
   host: { '(window:online)': 'retry()' },
   template: `
     <mat-card appearance="outlined"><mat-card-content>
-      <app-empty-state icon="alert" title="لا يوجد اتصال بالإنترنت" text="تعذّر تحميل الصفحة لأنك غير متصل. ستُعاد المحاولة تلقائيًا عند عودة الاتصال.">
+      <app-empty-state [heading]="true" icon="alert" title="لا يوجد اتصال بالإنترنت" text="تعذّر تحميل الصفحة لأنك غير متصل. ستُعاد المحاولة تلقائيًا عند عودة الاتصال.">
         <button type="button" mat-flat-button (click)="retry()">إعادة المحاولة</button>
       </app-empty-state>
     </mat-card-content></mat-card>

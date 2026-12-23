@@ -6,7 +6,7 @@
       <span class="muted" role="status">جارٍ التصدير {{ exportProgress() }}%…</span>
       <button type="button" mat-button (click)="cancelExport()">إلغاء</button>
     } @else {
-      <button type="button" mat-stroked-button (click)="exportCsv()"><app-icon name="download" [size]="16" /> تصدير CSV</button>
+      <button type="button" mat-stroked-button (click)="exportCsv()"><app-icon name="download" /> تصدير CSV</button>
     }
     <button type="button" mat-stroked-button (click)="print()">طباعة / PDF</button>
   }
@@ -58,7 +58,7 @@
         @for (b of categoryBars(); track b.key) {
           <li>
             <span class="lbl"><i [style.background]="b.color"></i>{{ b.label }}</span>
-            <mat-progress-bar class="bar" mode="determinate" [value]="b.percent" [style.--mat-progress-bar-active-indicator-color]="b.color" [attr.aria-label]="b.label + ': ' + b.percent + '%'" />
+            <span class="meter" [style.--meter]="b.color" role="progressbar" [attr.aria-valuenow]="b.percent" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="b.label + ': ' + b.percent + '%'"><span [style.inline-size.%]="b.percent"></span></span>
             <span class="num">{{ b.count }} <small class="muted">({{ b.percent }}%)</small></span>
           </li>
         }
@@ -78,7 +78,7 @@
         @for (t of typeRows(); track t.typeId) {
           <li>
             <app-type-chip [typeId]="t.typeId" />
-            <mat-progress-bar class="prog" mode="determinate" [value]="t.percent" [attr.aria-label]="t.name + ': ' + t.percent + '%'" />
+            <span class="meter" role="progressbar" [attr.aria-valuenow]="t.percent" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="t.name + ': ' + t.percent + '%'"><span [style.inline-size.%]="t.percent"></span></span>
             <span class="num">{{ t.done }}/{{ t.total }}</span>
           </li>
         }
@@ -133,10 +133,10 @@
   @if (stats.error()) {
     <app-error-state title="تعذّر تحميل الاعتماديات" (retry)="stats.reload()" />
   } @else {
-    <dl class="dep-grid">
-      <div><dt>أعمال محجوبة</dt><dd>{{ statsValue()?.dependencies?.blockedItems ?? '…' }}</dd></div>
-      <div><dt>أعمال حاجبة</dt><dd>{{ statsValue()?.dependencies?.blockingItems ?? '…' }}</dd></div>
-      <div><dt>أعمال باعتمادية مفتوحة</dt><dd>{{ statsValue() ? statsValue()!.dependencies.itemsWithOpenDependencyPct + '%' : '…' }}</dd></div>
+    <dl class="stat-tiles">
+      <div class="stat-tile stat-tile--danger"><dt><span class="stat-tile__icon"><app-icon name="lock" size="lg" /></span>أعمال محجوبة</dt><dd>{{ statsValue()?.dependencies?.blockedItems ?? '…' }}</dd></div>
+      <div class="stat-tile stat-tile--gold"><dt><span class="stat-tile__icon"><app-icon name="alert" size="lg" /></span>أعمال حاجبة</dt><dd>{{ statsValue()?.dependencies?.blockingItems ?? '…' }}</dd></div>
+      <div class="stat-tile stat-tile--info"><dt><span class="stat-tile__icon"><app-icon name="link" size="lg" /></span>أعمال باعتمادية مفتوحة</dt><dd>{{ statsValue() ? statsValue()!.dependencies.itemsWithOpenDependencyPct + '%' : '…' }}</dd></div>
     </dl>
   }
 </section>
@@ -168,7 +168,7 @@
           <th mat-header-cell *matHeaderCellDef scope="col">التقدّم</th>
           <td mat-cell *matCellDef="let p">
             @if (p.progress.percent !== null) {
-              <span class="pct"><mat-progress-bar class="prog" mode="determinate" [value]="p.progress.percent" [attr.aria-label]="'تقدّم ' + p.name" />{{ p.progress.percent }}%</span>
+              <span class="pct"><span class="meter" role="progressbar" [attr.aria-valuenow]="p.progress.percent" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'تقدّم ' + p.name"><span [style.inline-size.%]="p.progress.percent"></span></span>{{ p.progress.percent }}%</span>
             } @else {
               <span class="muted">لا توجد بيانات</span>
             }

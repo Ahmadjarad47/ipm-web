@@ -115,7 +115,7 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
             <div class="row">
               <strong id="rule-title">متى يُطبَّق هذا القالب؟</strong>
             </div>
-            <p class="summary" role="status"><app-icon name="info" [size]="16" /> {{ summary() }}</p>
+            <p class="summary" role="status"><app-icon name="info" size="lg" /> {{ summary() }}</p>
             <app-rule-editor [(rule)]="rule" [event]="eventValue()" />
             @if (serverErrors()['rule']; as e) {
               <p class="error-text" role="alert">{{ e }}</p>
@@ -149,7 +149,7 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
               <strong id="stg-title">مراحل الموافقة بالترتيب</strong>
               <app-help-tip [text]="help.approverKinds" />
               <span class="spacer"></span>
-              <button type="button" mat-stroked-button (click)="addStage()"><app-icon name="plus" [size]="14" /> مرحلة</button>
+              <button type="button" mat-stroked-button (click)="addStage()"><app-icon name="plus" /> مرحلة</button>
             </div>
             @if (form.controls.stages.errors?.['minStages'] && form.controls.stages.touched) {
               <p class="error-text" role="alert">يجب وجود مرحلة واحدة على الأقل.</p>
@@ -204,9 +204,9 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
                     <mat-error>المهلة بين 1 و720 ساعة.</mat-error>
                   </mat-form-field>
                   <div class="ops">
-                    <button type="button" mat-icon-button class="up" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'تحريك المرحلة ' + (i + 1) + ' للأعلى'" matTooltip="تحريك للأعلى"><app-icon name="chevronDown" [size]="16" /></button>
-                    <button type="button" mat-icon-button [disabled]="i === form.controls.stages.length - 1" (click)="move(i, 1)" [attr.aria-label]="'تحريك المرحلة ' + (i + 1) + ' للأسفل'" matTooltip="تحريك للأسفل"><app-icon name="chevronDown" [size]="16" /></button>
-                    <button type="button" mat-icon-button (click)="removeStage(i)" [attr.aria-label]="'حذف المرحلة ' + (i + 1)" matTooltip="حذف المرحلة"><app-icon name="trash" [size]="15" /></button>
+                    <button type="button" mat-icon-button [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'تحريك المرحلة ' + (i + 1) + ' للأعلى'" matTooltip="تحريك للأعلى"><app-icon name="arrowUp" /></button>
+                    <button type="button" mat-icon-button [disabled]="i === form.controls.stages.length - 1" (click)="move(i, 1)" [attr.aria-label]="'تحريك المرحلة ' + (i + 1) + ' للأسفل'" matTooltip="تحريك للأسفل"><app-icon name="arrowDown" /></button>
+                    <button type="button" mat-icon-button (click)="removeStage(i)" [attr.aria-label]="'حذف المرحلة ' + (i + 1)" matTooltip="حذف المرحلة"><app-icon name="trash" /></button>
                   </div>
                 </div>
               </div>
@@ -222,7 +222,7 @@ const POSITION_SHORT: Record<ApproverPosition, string> = { project_owner: 'ما�
           <div class="selfapp">
             <mat-checkbox formControlName="allowSelfApproval">السماح لمقدّم الطلب بالموافقة على طلبه (استثناء)</mat-checkbox>
             <p class="danger-note" role="note">
-              <app-icon name="alert" [size]="16" />
+              <app-icon name="alert" size="lg" />
               تحذير: يتجاوز هذا الخيار مبدأ فصل المهام. لا يسري إلا إذا كان الإعداد العام «السماح بالموافقة الذاتية» مفعّلًا أيضًا في إعدادات النظام، ويُسجَّل كل قرار ذاتي في التدقيق.
             </p>
             @if (serverErrors()['allowSelfApproval']; as e) {

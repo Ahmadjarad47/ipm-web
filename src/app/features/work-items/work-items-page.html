@@ -31,7 +31,7 @@
         @for (chip of chips(); track chip.key + ':' + chip.value) {
           <mat-chip (removed)="removeChip(chip)">
             {{ chip.text }}
-            <button type="button" matChipRemove [attr.aria-label]="'إزالة الفلتر ' + chip.text"><app-icon name="close" [size]="12" /></button>
+            <button type="button" matChipRemove [attr.aria-label]="'إزالة الفلتر ' + chip.text"><app-icon name="close" size="sm" /></button>
           </mat-chip>
         }
       </mat-chip-set>
@@ -44,7 +44,7 @@
       <app-error-state [text]="err" (retry)="store.reload()" />
     } @else {
       @if (store.items().length) {
-        <mat-checkbox class="page-pick" [checked]="pageAllSelected()" [indeterminate]="pageSomeSelected()" (change)="togglePage()">
+        <mat-checkbox class="page-pick" [checked]="pageAllSelected()" [indeterminate]="pageSomeSelected()" [disabled]="store.loading()" (change)="togglePage()">
           تحديد كل أعمال هذه الصفحة
         </mat-checkbox>
       }
@@ -108,7 +108,7 @@
 <ng-template #dueCell let-row>
   <span class="nowrap" [class.late]="overdue(row)">{{ row.dueDate | appDate }}</span>
   @if (overdue(row)) {
-    <span class="late-tag"><app-icon name="alert" [size]="12" /> متأخر</span>
+    <span class="late-tag"><app-icon name="alert" size="sm" /> متأخر</span>
   }
 </ng-template>
 <ng-template #createdCell let-row><span class="nowrap">{{ row.createdAt | appDate }}</span></ng-template>

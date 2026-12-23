@@ -1,4 +1,5 @@
 import { BulkDecideResult, Delegation, DelegationCreate } from '@domain/approvals/approval.models';
+import { PRIORITY_LABELS, Priority } from '@domain/work-items/work-item.models';
 import { PluralForms, pluralAr } from '@shared/util/plural-ar';
 
 /** Pure helpers for the approvals centre (kept free of Angular so they are unit-testable). */
@@ -77,6 +78,49 @@ export interface DiffRow {
 
 type Raw = string | number | null | undefined;
 
+const DATE_FIELDS: readonly string[] = ['startDate', 'endDate', 'dueDate'];
+
+const GUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+/** Composite lists of ids: only their size can be shown. */
+const COUNTED_FIELDS: Readonly<Record<string, PluralForms>> = {
+  members: { one: 'عضو واحد', two: 'عضوان', few: 'أعضاء', many: 'عضوًا' },
+  relations: { one: 'رابط واحد', two: 'رابطان', few: 'روابط', many: 'رابطًا' },
+};
+
+export interface ValueLookups {
+  readonly userName: (id: string) => string | undefined;
+  readonly typeName: (id: string) => string | undefined;
+  readonly date: (iso: string) => string;
+}
+
+/**
+ * Readable text for a snapshot (`before`) or proposed (`after`) value. A snapshot may already hold a name, so on that
+ * side text the lookup does not know is kept (it may already be a name). A raw id is never shown.
+ */
+export function approvalValueText(field: string, value: Raw, side: 'before' | 'after', lookups: ValueLookups): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const text = String(value);
+  if (DATE_FIELDS.includes(field)) return /^\d{4}-\d{2}-\d{2}(T|$)/.test(text) ? lookups.date(text) : text;
+  const counted = COUNTED_FIELDS[field];
+  if (counted) return GUID.test(text) ? pluralAr(text.split(',').filter(Boolean).length, counted) : text;
+  const unknown = (id: string): string => (GUID.test(id) ? '—' : id);
+  const user = (id: string): string => lookups.userName(id) ?? (side === 'before' ? unknown(id) : '—');
+  switch (field) {
+    case 'ownerId':
+      return user(text);
+    case 'typeId':
+      return lookups.typeName(text) ?? unknown(text);
+    case 'assigneeIds':
+      return text.split(',').filter(Boolean).map(user).join('، ') || '—';
+    case 'priority':
+      return PRIORITY_LABELS[text as Priority] ?? text;
+    case 'parentId':
+      return unknown(text);
+    default:
+      return text;
+  }
+}
+
 /** Before/after rows for a `sensitive.change` request; `display` turns ids into readable names. */
 export function diffRows(
   snapshot: Readonly<Record<string, Raw>>,
@@ -87,7 +131,10 @@ export function diffRows(
   return Object.keys(proposed).map((field) => {
     const before = display(field, snapshot[field], 'before');
     const after = display(field, proposed[field], 'after');
-    return { field, label: labelOf(field), before, after, changed: before !== after };
+    // A count or «—» hides which ids are behind it, so equal texts there are compared by their raw values.
+    const hidden = field in COUNTED_FIELDS || before.includes('—');
+    const changed = before !== after || (hidden && String(snapshot[field] ?? '') !== String(proposed[field] ?? ''));
+    return { field, label: labelOf(field), before, after, changed };
   });
 }
 

@@ -20,9 +20,9 @@ export interface Crumb {
   imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="head">
+    <div class="head" [class.head--icon]="!!shownIcon()">
       @if (shownIcon(); as name) {
-        <span class="head__icon"><app-icon [name]="name" [size]="24" /></span>
+        <span class="head__icon"><app-icon [name]="name" size="tile" /></span>
       }
       <div class="head__text">
         @if (crumbs().length) {
@@ -34,7 +34,7 @@ export interface Crumb {
                 <span aria-current="page">{{ c.label }}</span>
               }
               @if (!$last) {
-                <app-icon name="chevronLeft" [size]="14" />
+                <app-icon name="chevronLeft" size="sm" />
               }
             }
           </nav>
@@ -42,25 +42,26 @@ export interface Crumb {
           <span class="head__eyebrow">{{ eb }}</span>
         }
         <h1>{{ title() }}</h1>
-        @if (subtitle()) {
-          <p>{{ subtitle() }}</p>
-        }
       </div>
+      @if (subtitle()) {
+        <p>{{ subtitle() }}</p>
+      }
     </div>
     <div class="actions"><ng-content /></div>
   `,
   styles: `
     :host { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; margin-bottom: var(--s-6); }
-    .head { flex: 1 1 28rem; min-width: 0; display: flex; align-items: flex-start; gap: 14px; }
-    .head__icon {
-      flex-shrink: 0; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center;
-      color: var(--accent); background: var(--brand-surface);
-      box-shadow: inset 0 0 0 1px rgb(185 167 121 / 35%), var(--shadow-md);
-    }
+    /* The tile is centred on the eyebrow + title block; the subtitle runs under the title. */
+    .head { flex: 1 1 28rem; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 16px; align-items: center; }
+    .head--icon { grid-template-columns: auto minmax(0, 1fr); }
+    .head--icon > p { grid-column: 2; }
+    /* Calm tile: soft green, solid two-tone icon, no ornament. */
+    .head__icon { width: 56px; height: 56px; border-radius: var(--r-tile); display: grid; place-items: center; color: var(--icon-tile-fg); background: var(--primary-soft); }
+    @media (forced-colors: active) { .head__icon { border: 1px solid CanvasText; } }
     .head__text { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
     .head__eyebrow { font-size: var(--fs-xs); font-weight: 600; line-height: 1.5; color: var(--accent-text); }
     h1 { font-size: var(--fs-h1); color: var(--text); }
-    p { max-inline-size: 70ch; margin-top: var(--s-1); color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.6; text-wrap: pretty; }
+    p { max-inline-size: 70ch; justify-self: start; margin-top: var(--s-1); color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.6; text-wrap: pretty; }
     .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; font-size: var(--fs-sm); color: var(--text-muted); }
     .crumbs > :is(a, span) {
       display: inline-flex; align-items: center; min-height: 30px; padding: 4px 12px; max-width: 100%;
@@ -69,7 +70,7 @@ export interface Crumb {
       transition: background-color var(--dur-fast), color var(--dur-fast);
     }
     .crumbs > a { color: var(--text-muted); text-decoration: none; }
-    .crumbs > a:hover { background: var(--menu-hover); color: var(--primary); }
+    .crumbs > a:hover { background: var(--menu-hover); color: var(--link); }
     .crumbs > span { background: var(--surface); color: var(--text); font-weight: 600; }
     .crumbs > app-icon { color: var(--text-subtle); margin-inline: 2px; }
     .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-inline-start: auto; }
@@ -79,7 +80,7 @@ export interface Crumb {
       /* stacked: the 28rem basis would become a height */
       .head { flex: none; }
       .actions { margin-inline-start: 0; justify-content: flex-start; }
-      .head__icon { width: 40px; height: 40px; }
+      .head__icon { width: 48px; height: 48px; border-radius: var(--r-tile); }
     }
   `,
 })

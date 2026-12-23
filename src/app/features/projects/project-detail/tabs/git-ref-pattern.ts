@@ -68,8 +68,8 @@ let nextId = 0;
     mat-form-field { display: block; width: 100%; margin-block-end: var(--s-2); }
     .result { display: grid; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-md); background: var(--c-surface-2); margin-block: var(--s-3); }
     .preview { margin: 0; white-space: pre-wrap; word-break: break-all; }
-    mark { background: var(--c-gold-100); color: var(--c-text); padding: 0 2px; border-radius: 3px; font-weight: 700; }
-    .ref { color: var(--c-primary); font-weight: 700; }
+    mark { background: var(--c-gold-100); color: var(--c-text); padding: 0 2px; border-radius: var(--r-xs); font-weight: 700; }
+    .ref { color: var(--link); font-weight: 700; }
     .actions { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-block-start: var(--s-3); }
     .result { overflow-wrap: anywhere; min-inline-size: 0; }
     .ref { overflow-wrap: anywhere; }
