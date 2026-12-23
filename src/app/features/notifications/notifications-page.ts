@@ -94,9 +94,9 @@ type NotificationTab = 'all' | 'unread';
 
       @if (store.error() && store.items().length) {
         <div class="alert alert--danger fail" role="alert">
-          <app-icon class="alert__icon" name="alert" [size]="18" />
+          <app-icon class="alert__icon" name="alert" size="lg" />
           <div class="alert__text">تعذّر تحديث الإشعارات. القائمة المعروضة قد لا تكون الأحدث.</div>
-          <button type="button" mat-stroked-button (click)="store.reload()"><app-icon name="refresh" [size]="14" /> إعادة المحاولة</button>
+          <button type="button" mat-stroked-button (click)="store.reload()"><app-icon name="refresh" /> إعادة المحاولة</button>
         </div>
       }
 
@@ -104,7 +104,7 @@ type NotificationTab = 'all' | 'unread';
         <span class="muted" role="status">{{ footerText() }}</span>
         @if (store.hasMore()) {
           <button type="button" mat-stroked-button [disabled]="store.loadingMore()" [attr.aria-busy]="store.loadingMore() ? 'true' : null" (click)="store.loadMore()">
-            <app-icon name="chevronDown" [size]="14" /> {{ store.loadingMore() ? 'جارٍ التحميل…' : 'تحميل المزيد' }}
+            {{ store.loadingMore() ? 'جارٍ التحميل…' : 'تحميل المزيد' }} <app-icon name="chevronDown" />
           </button>
         }
       </footer>
@@ -112,9 +112,12 @@ type NotificationTab = 'all' | 'unread';
   `,
   styles: `
     .top { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; padding: var(--s-3) var(--s-4) 0; }
+    .top > app-tabs { flex: 1 1 320px; }
+    .top > .spacer { flex: 0; }
+    :host .top ::ng-deep .mat-mdc-tab-header { margin-bottom: 0; }
     .chips { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-4); }
     .kchip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding-inline: var(--s-3); border: 1px solid var(--c-border-strong); border-radius: var(--r-pill); background: var(--c-surface); color: var(--c-text-2); font-size: var(--fs-sm); cursor: pointer; }
-    .kchip[aria-pressed='true'] { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }
+    .kchip[aria-pressed='true'] { background: var(--select-bg); border-color: var(--select-bg); color: var(--select-fg); }
     .kchip:focus-visible { outline: 2px solid var(--c-emerald-600); outline-offset: 2px; }
     .n { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; opacity: 0.85; }
     .day { margin: 0; padding: var(--s-2) var(--s-4); background: var(--c-surface-2); font-size: var(--fs-sm); color: var(--c-muted); }

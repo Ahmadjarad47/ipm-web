@@ -17,13 +17,13 @@ export interface MenuAction {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" mat-stroked-button [matMenuTriggerFor]="menu" [disabled]="disabled()" [attr.aria-busy]="disabled()">
-      {{ label() }} <app-icon name="chevronDown" [size]="14" />
+      {{ label() }} <app-icon name="chevronDown" />
     </button>
     <mat-menu #menu="matMenu" xPosition="before">
       @for (item of items(); track item.key) {
         <button type="button" mat-menu-item [class.danger]="item.danger" (click)="select.emit(item.key)">
           @if (item.icon) {
-            <app-icon [name]="item.icon" [size]="16" />
+            <app-icon [name]="item.icon" />
           }
           <span>{{ item.label }}</span>
         </button>

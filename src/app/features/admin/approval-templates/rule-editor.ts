@@ -119,10 +119,10 @@ interface ConditionRow {
             <mat-label>القيمة</mat-label>
             <input matInput class="ltr" [value]="c.value" [attr.aria-label]="'قيمة الشرط ' + (i + 1)" [placeholder]="c.op === 'in' ? 'قيمة1, قيمة2' : ''" (input)="patchRow(i, { value: $any($event.target).value })" />
           </mat-form-field>
-          <button type="button" mat-icon-button [attr.aria-label]="'حذف الشرط ' + (i + 1)" [matTooltip]="'حذف الشرط ' + (i + 1)" (click)="removeRow(i)"><app-icon name="trash" [size]="15" /></button>
+          <button type="button" mat-icon-button [attr.aria-label]="'حذف الشرط ' + (i + 1)" [matTooltip]="'حذف الشرط ' + (i + 1)" (click)="removeRow(i)"><app-icon name="trash" /></button>
         </div>
       }
-      <button type="button" mat-stroked-button (click)="addRow()"><app-icon name="plus" [size]="14" /> شرط</button>
+      <button type="button" mat-stroked-button (click)="addRow()"><app-icon name="plus" /> شرط</button>
     </fieldset>
 
     <mat-form-field class="prio">

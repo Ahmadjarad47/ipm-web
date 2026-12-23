@@ -60,14 +60,14 @@
   top: 0;
   bottom: 0;
   width: 0;
-  border-inline-start: 1px dashed var(--c-border);
+  border-inline-start: 1px solid var(--c-border);
 }
 
 .bar {
   position: absolute;
   top: 10px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--r-pill);
   opacity: 0.9;
   box-sizing: border-box;
   &--project { top: 12px; height: 14px; opacity: 0.6; }
@@ -84,7 +84,7 @@
   height: 14px;
   margin-inline-start: 1px;
   transform: rotate(45deg);
-  border-radius: 2px;
+  border-radius: var(--r-tile);
   &::before { content: ''; position: absolute; inset: -5px; }
   &:hover { box-shadow: var(--shadow-md); }
   &:focus-visible { outline: 3px solid var(--c-gold-500); outline-offset: 2px; }
@@ -119,9 +119,9 @@
   display: inline-block;
   width: 14px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: var(--r-pill);
   &--overdue { background: var(--c-surface); outline: 2px solid var(--c-danger); outline-offset: -1px; }
-  &--diamond { width: 10px; background: var(--c-neutral); transform: rotate(45deg); }
+  &--diamond { width: 10px; background: var(--c-neutral); transform: rotate(45deg); border-radius: var(--r-tile); }
   &--today { width: 3px; height: 14px; background: var(--c-gold-500); }
 }
 
@@ -135,7 +135,7 @@
   width: var(--control-h-sm);
   height: var(--control-h-sm);
   padding: 0;
-  app-icon { transition: transform 0.15s var(--ease); }
+  app-icon { transition: transform var(--dur) var(--ease); }
   // Collapsed chevron points toward the inline-end side where the hidden rows would continue (left in RTL).
   &.collapsed app-icon { transform: rotate(90deg); }
 }
@@ -152,7 +152,6 @@
 }
 
 .more-hint { margin: 0; }
-.zoom { inline-size: 160px; }
 
 .tip {
   position: fixed;

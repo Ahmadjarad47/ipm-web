@@ -46,7 +46,7 @@ export interface WatchersDialogData {
       } @else {
         <ul class="list">
           @for (w of watchers.value(); track w.userId) {
-            <li><app-icon name="eye" [size]="14" /><span>{{ w.name }}</span><small class="muted">منذ {{ w.since | relativeTime }}</small></li>
+            <li><app-icon name="eye" /><span>{{ w.name }}</span><small class="muted">منذ {{ w.since | relativeTime }}</small></li>
           } @empty {
             <li class="muted">لا يتابع أحد هذا العمل.</li>
           }
@@ -58,7 +58,7 @@ export interface WatchersDialogData {
           <button type="button" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving()" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ' }}</button>
         } @else {
           @if (data.canEdit && watchers.hasValue()) {
-            <button type="button" mat-stroked-button (click)="startEdit()"><app-icon name="edit" [size]="14" /> تعديل المتابعين</button>
+            <button type="button" mat-stroked-button (click)="startEdit()"><app-icon name="edit" /> تعديل المتابعين</button>
           }
           <button type="button" mat-flat-button (click)="ref.close(changed)">إغلاق</button>
         }

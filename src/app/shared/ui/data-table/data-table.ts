@@ -92,6 +92,9 @@ export class DataTable<T extends { id: string }> {
   /** Loading with nothing to show yet: placeholder rows render as shimmering bars. */
   protected readonly skeleton = computed(() => this.loading() && !this.rows().length);
 
+  /** Rows of the previous query still on screen while the next one loads: shown, but not usable. */
+  protected readonly stale = computed(() => this.loading() && !!this.rows().length);
+
   protected readonly visibleColumns = computed(() => this.columns().filter((c) => this.isVisible(c)));
   protected readonly chooserColumns = computed(() => this.columns().filter((c) => !c.required));
   protected readonly displayedColumns = computed(() => this.visibleColumns().map((c) => c.key));

@@ -101,13 +101,13 @@ export function repoRows(projects: readonly ProjectSummary[]): RepoRow[] {
                         <span class="muted">لم تتم</span>
                       }
                       @if (row.repo.lastSyncError; as e) {
-                        <div class="err" role="alert"><app-icon name="alert" [size]="14" /> {{ e }}</div>
+                        <div class="err" role="alert"><app-icon name="alert" size="sm" /> {{ e }}</div>
                       }
                     </td>
                     <td class="actions">
                       @if (row.repo.connected && can('git.sync', row.project.id)) {
                         <button type="button" mat-stroked-button [disabled]="syncing() === row.repo.id" [attr.aria-busy]="syncing() === row.repo.id ? 'true' : null" [attr.aria-label]="'مزامنة ' + row.repo.name" (click)="sync(row)">
-                          <app-icon name="refresh" [size]="14" /> {{ syncing() === row.repo.id ? 'جارٍ المزامنة…' : 'مزامنة' }}
+                          <app-icon name="refresh" /> {{ syncing() === row.repo.id ? 'جارٍ المزامنة…' : 'مزامنة' }}
                         </button>
                       }
                       @if (can('git.view', row.project.id)) {

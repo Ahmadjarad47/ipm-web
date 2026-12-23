@@ -63,7 +63,7 @@ legend {
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: var(--r-tile);
   background: var(--c-primary);
   color: var(--c-on-primary);
   font-size: var(--fs-xs);
@@ -75,16 +75,12 @@ legend {
   gap: 2px;
 }
 
-.up app-icon {
-  transform: rotate(180deg);
-}
-
 .preview {
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
   padding: var(--s-3);
-  border: 1px dashed var(--c-gold-500);
+  border: 1px solid var(--c-gold-500);
   border-radius: var(--r-md);
   background: var(--c-gold-100);
 }

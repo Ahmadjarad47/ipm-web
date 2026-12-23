@@ -11,6 +11,7 @@ import { PreferencesStore } from '@core/preferences/preferences.store';
 import { Icon } from '@shared/ui/icon/icon';
 import { PASSWORD_HINT, passwordErrorMessage, strongPassword } from '@shared/util/password-rules';
 import { PasswordChange } from './password-change';
+import { BrandLogo } from '@shared/ui/brand-logo/brand-logo';
 
 /**
  * The first password was set by an administrator, so the server refuses everything else until the user chooses their own
@@ -18,12 +19,13 @@ import { PasswordChange } from './password-change';
  */
 @Component({
   selector: 'app-change-password',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, Icon],
+  imports: [BrandLogo, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-shell.scss',
   template: `
     <div class="login">
       <section class="hero on-dark" aria-hidden="true">
+        <app-brand-logo class="hero-logo" [height]="120" [onDark]="true" />
         <h2>رعد لإدارة المشاريع</h2>
         <p>خطوة أخيرة قبل البدء: اختر كلمة مرور خاصة بك لحماية حسابك.</p>
         <ul>
@@ -36,6 +38,7 @@ import { PasswordChange } from './password-change';
       <section class="panel">
         <form id="cp-form" class="card form" [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="submitting()">
           <div class="brand-compact">
+            <app-brand-logo [height]="48" />
             <span>رعد لإدارة المشاريع</span>
           </div>
           <h1>اختر كلمة مرور جديدة</h1>
@@ -43,7 +46,7 @@ import { PasswordChange } from './password-change';
 
           @if (error()) {
             <div id="cp-error" class="alert alert--danger" role="alert">
-              <app-icon class="alert__icon" name="alert" [size]="18" />
+              <app-icon class="alert__icon" name="alert" size="lg" />
               <div class="alert__text">{{ error() }}</div>
             </div>
           }

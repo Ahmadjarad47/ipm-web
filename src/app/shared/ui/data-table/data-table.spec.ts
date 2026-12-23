@@ -54,6 +54,21 @@ describe('DataTable column preferences', () => {
     expect((again.nativeElement as HTMLElement).querySelectorAll('th')).toHaveLength(2);
   });
 
+it('makes only the kept body rows inert while the next page loads', () => {
+    const fixture = TestBed.createComponent(DataTable<Row>);
+    fixture.componentRef.setInput('rows', [{ id: '1', name: 'A', note: 'N' }]);
+    fixture.componentRef.setInput('columns', [{ key: 'name', header: 'n', sortable: true }]);
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('tr[mat-row]')?.hasAttribute('inert')).toBe(true);
+    expect(el.querySelector('.table-wrap')?.hasAttribute('inert')).toBe(false);
+
+    fixture.componentRef.setInput('loading', false);
+    fixture.detectChanges();
+    expect(el.querySelector('tr[mat-row]')?.hasAttribute('inert')).toBe(false);
+  });
+
   it('survives corrupt storage', () => {
     localStorage.setItem('ipm.table.spec', '{nope');
     expect(loadTablePrefs('spec').density).toBe('comfortable');

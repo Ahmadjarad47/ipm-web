@@ -109,7 +109,7 @@
       protected-label-text-weight: 600,
       tonal-container-shape: var(--control-radius),
       tonal-container-color: var(--primary-soft),
-      tonal-label-text-color: var(--menu-active-text),
+      tonal-label-text-color: var(--link),
       tonal-label-text-weight: 600,
       filled-hover-state-layer-opacity: 0,
       outlined-hover-state-layer-opacity: 0,
@@ -135,6 +135,18 @@
     )
   );
 
+  // Progress is a state, so it keeps the green and not the text colour Material derives from primary.
+  @include mat.progress-bar-overrides(
+    (
+      active-indicator-color: var(--primary),
+      active-indicator-height: 6px,
+      track-height: 6px,
+      track-shape: var(--r-pill),
+    )
+  );
+
+  @include mat.expansion-overrides((container-shape: var(--r-md)));
+
   @include mat.card-overrides(
     (
       outlined-container-shape: var(--r-lg),
@@ -142,8 +154,8 @@
       outlined-container-color: var(--m-frost),
       elevated-container-shape: var(--r-lg),
       elevated-container-color: var(--m-frost),
-      elevated-container-elevation: var(--shadow-xs),
-      outlined-container-elevation: var(--shadow-xs),
+      elevated-container-elevation: var(--shadow-card),
+      outlined-container-elevation: var(--shadow-card),
       title-text-size: var(--fs-lg),
       title-text-weight: 700,
       subtitle-text-size: var(--fs-sm),
@@ -165,14 +177,14 @@
   // Section tabs: muted labels, the selected one in primary with a 3px underline in its own colour.
   @include mat.tabs-overrides(
     (
-      active-indicator-color: var(--primary),
-      active-focus-indicator-color: var(--primary),
-      active-hover-indicator-color: var(--primary),
+      active-indicator-color: var(--link),
+      active-focus-indicator-color: var(--link),
+      active-hover-indicator-color: var(--link),
       active-indicator-height: 3px,
       active-indicator-shape: 3px 3px 0 0,
-      active-label-text-color: var(--primary),
-      active-focus-label-text-color: var(--primary),
-      active-hover-label-text-color: var(--primary),
+      active-label-text-color: var(--link),
+      active-focus-label-text-color: var(--link),
+      active-hover-label-text-color: var(--link),
       inactive-label-text-color: var(--text-muted),
       inactive-hover-label-text-color: var(--text),
       inactive-focus-label-text-color: var(--text),
@@ -189,14 +201,14 @@
   // Segmented control (view / mode / period choices).
   @include mat.button-toggle-overrides(
     (
-      shape: 10px,
-      height: 28px,
+      shape: var(--control-radius),
+      height: 32px,
       label-text-size: var(--fs-sm),
       label-text-weight: 600,
       text-color: var(--text-muted),
       background-color: transparent,
-      selected-state-background-color: var(--surface),
-      selected-state-text-color: var(--primary),
+      selected-state-background-color: var(--segment-bg),
+      selected-state-text-color: var(--segment-fg),
       divider-color: transparent,
       state-layer-color: transparent,
       hover-state-layer-opacity: 0,
@@ -206,7 +218,7 @@
 
   @include mat.chips-overrides(
     (
-      container-shape-radius: 8px,
+      container-shape-radius: var(--r-pill),
       container-height: 32px,
       outline-color: var(--border-strong),
       outline-width: 1px,
@@ -214,10 +226,10 @@
       label-text-weight: 600,
       label-text-color: var(--text-muted),
       elevated-container-color: var(--m-frost),
-      elevated-selected-container-color: var(--primary),
-      selected-label-text-color: var(--primary-contrast),
-      selected-trailing-icon-color: var(--primary-contrast),
-      with-icon-selected-icon-color: var(--primary-contrast),
+      elevated-selected-container-color: var(--select-bg),
+      selected-label-text-color: var(--select-fg),
+      selected-trailing-icon-color: var(--select-fg),
+      with-icon-selected-icon-color: var(--select-fg),
       hover-state-layer-opacity: 0,
       focus-state-layer-opacity: 0,
     )
@@ -225,11 +237,11 @@
 
   @include mat.checkbox-overrides(
     (
-      selected-icon-color: var(--primary),
-      selected-hover-icon-color: var(--primary),
-      selected-focus-icon-color: var(--primary),
-      selected-pressed-icon-color: var(--primary),
-      selected-checkmark-color: var(--primary-contrast),
+      selected-icon-color: var(--select-bg),
+      selected-hover-icon-color: var(--select-bg),
+      selected-focus-icon-color: var(--select-bg),
+      selected-pressed-icon-color: var(--select-bg),
+      selected-checkmark-color: var(--select-fg),
       unselected-icon-color: var(--border-strong),
       unselected-hover-icon-color: var(--text-subtle),
       unselected-focus-icon-color: var(--primary),
@@ -240,10 +252,10 @@
 
   @include mat.radio-overrides(
     (
-      selected-icon-color: var(--primary),
-      selected-hover-icon-color: var(--primary),
-      selected-focus-icon-color: var(--primary),
-      selected-pressed-icon-color: var(--primary),
+      selected-icon-color: var(--select-bg),
+      selected-hover-icon-color: var(--select-bg),
+      selected-focus-icon-color: var(--select-bg),
+      selected-pressed-icon-color: var(--select-bg),
       unselected-icon-color: var(--border-strong),
       unselected-hover-icon-color: var(--text-subtle),
       label-text-size: var(--fs-md),
@@ -252,14 +264,14 @@
 
   @include mat.slide-toggle-overrides(
     (
-      selected-track-color: var(--primary),
-      selected-hover-track-color: var(--primary-hover),
-      selected-focus-track-color: var(--primary),
-      selected-pressed-track-color: var(--primary),
-      selected-handle-color: var(--primary-contrast),
-      selected-hover-handle-color: var(--primary-contrast),
-      selected-focus-handle-color: var(--primary-contrast),
-      selected-pressed-handle-color: var(--primary-contrast),
+      selected-track-color: var(--select-bg),
+      selected-hover-track-color: color-mix(in srgb, var(--select-bg) 88%, var(--text-subtle)),
+      selected-focus-track-color: var(--select-bg),
+      selected-pressed-track-color: var(--select-bg),
+      selected-handle-color: var(--select-fg),
+      selected-hover-handle-color: var(--select-fg),
+      selected-focus-handle-color: var(--select-fg),
+      selected-pressed-handle-color: var(--select-fg),
       unselected-track-color: var(--surface-sunken),
       unselected-hover-track-color: var(--surface-sunken),
       unselected-focus-track-color: var(--surface-sunken),
@@ -285,7 +297,7 @@
   @include mat.table-overrides(
     (
       background-color: transparent,
-      header-headline-color: var(--primary),
+      header-headline-color: var(--link),
       header-headline-size: var(--fs-xs),
       header-headline-weight: 600,
       header-container-height: 40px,
@@ -298,7 +310,7 @@
 
   @include mat.snack-bar-overrides(
     (
-      container-shape: var(--r-lg),
+      container-shape: var(--r-panel),
     )
   );
 
@@ -307,8 +319,8 @@
       calendar-container-shape: var(--menu-radius),
       calendar-container-background-color: var(--surface),
       calendar-container-elevation-shadow: var(--menu-shadow),
-      calendar-date-selected-state-background-color: var(--primary),
-      calendar-date-selected-state-text-color: var(--primary-contrast),
+      calendar-date-selected-state-background-color: var(--select-bg),
+      calendar-date-selected-state-text-color: var(--select-fg),
       calendar-date-today-outline-color: var(--accent),
       calendar-date-hover-state-background-color: var(--menu-hover),
       calendar-date-focus-state-background-color: var(--menu-hover),
@@ -388,7 +400,8 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      transform: none;
+      // Material sets an inline transform when the field has a prefix icon.
+      transform: none !important;
       font-size: var(--fs-sm);
       font-weight: 600;
       line-height: 1.5;
@@ -412,10 +425,11 @@
     }
 
     .mat-mdc-form-field-icon-suffix .mat-mdc-icon-button {
-      --mat-icon-button-state-layer-size: 32px;
-      width: 32px;
-      height: 32px;
-      padding: 4px;
+      --mat-icon-button-state-layer-size: var(--control-h-sm);
+      width: var(--control-h-sm);
+      height: var(--control-h-sm);
+      padding: 0;
+      --control-radius: var(--control-radius-sm);
     }
   }
 
@@ -440,6 +454,11 @@
   .mat-mdc-form-field-error-wrapper {
     position: static;
     padding: 6px 0 0;
+  }
+
+  // No hint, no gap: the empty wrapper made fields 6px taller and pushed neighbours in filter bars off the line.
+  .mat-mdc-form-field-hint-wrapper:not(:has(.mat-mdc-form-field-hint)) {
+    padding: 0;
   }
 
   .mat-mdc-form-field-hint {
@@ -479,11 +498,16 @@
       position: absolute;
       inset: 0;
       background-color: var(--text-subtle);
-      -webkit-mask: var(--chevron-down) center / 16px no-repeat;
-      mask: var(--chevron-down) center / 16px no-repeat;
+      -webkit-mask: var(--chevron-down) center / var(--icon-md) no-repeat;
+      mask: var(--chevron-down) center / var(--icon-md) no-repeat;
       transition:
         transform var(--dur) var(--ease),
         background-color var(--dur-fast);
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+      }
     }
   }
 
@@ -536,8 +560,14 @@
       color: var(--menu-active-text);
     }
 
+    // Also while it is the keyboard-active row, where Material would show the hover tint under the chosen text colour.
+    &.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+      background-color: var(--menu-active);
+      color: var(--menu-active-text);
+    }
+
     &.mdc-list-item--selected:not(.mdc-list-item--disabled):hover {
-      background-color: color-mix(in srgb, var(--primary) 20%, var(--surface));
+      background-color: var(--menu-active-hover);
     }
 
     &.mdc-list-item--disabled {
@@ -560,8 +590,13 @@
 
     &.mat-pseudo-checkbox-checked {
       background-color: currentColor;
-      -webkit-mask: var(--check-icon) center / 14px no-repeat;
-      mask: var(--check-icon) center / 14px no-repeat;
+      -webkit-mask: var(--check-icon) center / var(--icon-sm) no-repeat;
+      mask: var(--check-icon) center / var(--icon-sm) no-repeat;
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+      }
 
       &::after {
         display: none;
@@ -570,7 +605,10 @@
   }
 
   .mat-mdc-option .mat-pseudo-checkbox-full {
-    border-radius: 4px;
+    border-radius: var(--r-tile);
+    // On a chosen row, which already has the menu-active colours.
+    --mat-pseudo-checkbox-full-selected-icon-color: var(--menu-active-text);
+    --mat-pseudo-checkbox-full-selected-checkmark-color: var(--menu-active-check);
   }
 
   .mat-mdc-optgroup-label {
@@ -601,7 +639,6 @@
     app-icon {
       flex: none;
       color: var(--text-muted);
-      margin-inline: 1px;
     }
 
     &:hover app-icon,
@@ -633,10 +670,11 @@
 
   // Datepicker toggle: Itqan's 16px calendar stroke, quiet until hovered.
   .mat-datepicker-toggle .mat-mdc-icon-button {
-    --mat-icon-button-state-layer-size: 32px;
-    width: 32px;
-    height: 32px;
+    --mat-icon-button-state-layer-size: var(--control-h-sm);
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
     padding: 0;
+    --control-radius: var(--control-radius-sm);
     display: inline-grid;
     place-items: center;
     background: none;
@@ -644,7 +682,7 @@
 
     &:hover {
       background: none;
-      color: var(--primary);
+      color: var(--link);
     }
 
     .mat-datepicker-toggle-default-icon {
@@ -653,16 +691,21 @@
 
     &::before {
       content: '';
-      width: 16px;
-      height: 16px;
+      width: var(--icon-md);
+      height: var(--icon-md);
       background-color: currentColor;
-      -webkit-mask: var(--calendar-icon) center / 16px no-repeat;
-      mask: var(--calendar-icon) center / 16px no-repeat;
+      -webkit-mask: var(--calendar-icon) center / var(--icon-md) no-repeat;
+      mask: var(--calendar-icon) center / var(--icon-md) no-repeat;
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+      }
     }
   }
 
   .mat-datepicker-toggle-active .mat-mdc-icon-button {
-    color: var(--primary);
+    color: var(--link);
   }
 
   // Datepicker popup
@@ -680,16 +723,10 @@
       border-color var(--dur),
       color var(--dur),
       box-shadow var(--dur),
-      transform 0.12s;
+      transform var(--dur-fast);
 
     &:active:not(:disabled, [aria-disabled='true']) {
       transform: translateY(1px);
-    }
-
-    .mdc-button__label {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
     }
 
     // Poseidon sheen: a light band sweeps across on hover (on the state-layer span, which already fills the button).
@@ -732,7 +769,7 @@
 
     &:hover {
       border-color: var(--primary);
-      color: var(--primary);
+      color: var(--link);
     }
   }
 
@@ -751,7 +788,7 @@
   // text = Itqan .btn--ghost
   .mat-mdc-button:not(:disabled):hover {
     background-color: var(--surface-sunken);
-    color: var(--primary);
+    color: var(--link);
   }
 
   // icon buttons = Itqan .btn--ghost.btn--icon: a 40px rounded square, sunken on hover
@@ -765,7 +802,7 @@
 
     &:not(:disabled):hover {
       background-color: var(--surface-sunken);
-      color: var(--primary);
+      color: var(--link);
     }
   }
 
@@ -833,7 +870,6 @@
   // ---------- Cards: frosted glass, 21px, no border ----------
   .mat-mdc-card {
     border: 0;
-    backdrop-filter: blur(12px);
     min-width: 0;
   }
 
@@ -862,11 +898,10 @@
     gap: 8px;
   }
 
-  // ---------- Dialogs: frosted panel, 21px, blur-in ----------
+  // ---------- Dialogs: frosted panel, 21px ----------
   .mat-mdc-dialog-surface {
     border: 1px solid rgb(255 255 255 / 45%);
     backdrop-filter: blur(18px);
-    animation: psd-blur-in 0.4s ease-out both;
   }
 
   // ---------- Tabs ----------
@@ -875,8 +910,8 @@
     flex-grow: 0 !important;
     min-width: 0;
     padding: 0 14px;
-    border-start-start-radius: 8px;
-    border-start-end-radius: 8px;
+    border-start-start-radius: var(--r-sm);
+    border-start-end-radius: var(--r-sm);
     letter-spacing: 0;
     transition:
       color var(--dur-fast),
@@ -884,10 +919,6 @@
 
     &:hover:not(.mdc-tab--active, .mat-mdc-tab-disabled) {
       background: var(--menu-hover);
-    }
-
-    .mdc-tab__text-label {
-      gap: 8px;
     }
 
     .mdc-tab-indicator__content--underline {
@@ -906,7 +937,7 @@
     padding: 3px;
     gap: 2px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--control-radius);
     background: var(--surface-sunken);
     overflow-x: auto;
     scrollbar-width: none;
@@ -914,7 +945,7 @@
 
   .mat-button-toggle-appearance-standard {
     border: 0 !important;
-    border-radius: 7px;
+    border-radius: var(--r-sm);
     background: transparent;
     transition:
       background-color var(--dur),
@@ -926,19 +957,29 @@
     }
 
     &.mat-button-toggle-checked {
+      // Through Material's variables, so a toggle can set its own colours (grant / deny).
+      background: var(--mat-button-toggle-selected-state-background-color);
+      color: var(--mat-button-toggle-selected-state-text-color);
       box-shadow: var(--shadow-xs);
     }
 
     .mat-button-toggle-label-content {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--icon-gap);
       padding: 0 12px;
-      line-height: 28px;
+      line-height: 32px;
+      min-height: 32px; // icon-only toggles have no text line to set the height
+      vertical-align: top;
     }
 
     .mat-button-toggle-checkbox-wrapper {
       display: none;
+    }
+
+    // Material still reserves 30px for the hidden check mark, which pushed the selected label off-centre.
+    &.mat-button-toggle-checked .mat-button-toggle-button {
+      padding-inline: 0;
     }
 
     .mat-button-toggle-checkbox-wrapper + .mat-button-toggle-label-content {
@@ -949,42 +990,37 @@
   // ---------- Chips ----------
   .mat-mdc-standard-chip {
     font-weight: 600;
-    transition: all var(--dur);
+    transition:
+      background-color var(--dur),
+      border-color var(--dur),
+      color var(--dur);
 
     &.mat-mdc-chip-selected,
     &.mat-mdc-chip-highlighted {
-      --mat-chip-outline-color: var(--primary);
+      --mat-chip-outline-color: var(--select-bg);
     }
   }
 
   // ---------- Checkbox / radio: the Itqan 18px box ----------
   .mat-mdc-checkbox .mdc-checkbox__background {
-    border-radius: 5px;
+    border-radius: var(--r-tile);
     border-width: 1.5px;
   }
 
-  // ---------- Tables: glass, tinted rounded header strip, fading row rules ----------
+  // ---------- Tables: glass, tinted straight header strip, fading row rules ----------
   .mat-mdc-table {
     border-collapse: separate;
     border-spacing: 0;
   }
 
+  // Header cells stay in place while rows scroll under them, so their colour is opaque: the tint over the card's own colour.
+  // A straight strip from edge to edge.
   .mat-mdc-header-cell {
-    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    background: color-mix(in srgb, var(--primary) 12%, var(--card-solid));
     border: 0;
     padding: 9px 12px;
     letter-spacing: 0;
     white-space: nowrap;
-  }
-
-  .mat-mdc-header-row .mat-mdc-header-cell:first-child {
-    border-start-start-radius: 12px;
-    border-end-start-radius: 12px;
-  }
-
-  .mat-mdc-header-row .mat-mdc-header-cell:last-child {
-    border-start-end-radius: 12px;
-    border-end-end-radius: 12px;
   }
 
   .mat-mdc-cell,
@@ -997,6 +1033,19 @@
     background-position: bottom;
   }
 
+  // Edge cells line up with the toolbar and chips above the table (not for the stacked phone cards).
+  @media (min-width: 641px) {
+    :is(.mat-mdc-header-cell, .mat-mdc-cell, .mat-mdc-footer-cell) {
+      &:first-child {
+        padding-inline-start: var(--s-5);
+      }
+
+      &:last-child {
+        padding-inline-end: var(--s-5);
+      }
+    }
+  }
+
   .mat-mdc-row:last-child .mat-mdc-cell {
     background-image: none;
   }
@@ -1006,13 +1055,13 @@
   }
 
   .mat-mdc-row:hover .mat-mdc-cell:first-child {
-    border-start-start-radius: 12px;
-    border-end-start-radius: 12px;
+    border-start-start-radius: var(--r-md);
+    border-end-start-radius: var(--r-md);
   }
 
   .mat-mdc-row:hover .mat-mdc-cell:last-child {
-    border-start-end-radius: 12px;
-    border-end-end-radius: 12px;
+    border-start-end-radius: var(--r-md);
+    border-end-end-radius: var(--r-md);
   }
 
   // ---------- Paginator ----------
@@ -1026,7 +1075,7 @@
 
   // ---------- Toasts (MatSnackBar): frosted card with a tone bar ----------
   .mat-mdc-snack-bar-container .mdc-snackbar__surface {
-    border-radius: var(--r-lg);
+    border-radius: var(--r-panel);
     border-inline-start: 4px solid var(--accent);
   }
 
@@ -1036,21 +1085,29 @@
 
   // ---------- Tooltip ----------
   .mat-mdc-tooltip .mdc-tooltip__surface {
-    border-radius: var(--field-radius-sm);
+    border-radius: var(--r-sm);
     font-size: var(--fs-xs);
   }
 }
 
 // Dark theme
 @mixin itqan-dark {
+  // The soft layer of the two-tone icons sinks into dark surfaces at its light-theme strength.
+  app-icon svg [opacity] {
+    opacity: 0.62;
+  }
+
   .mat-mdc-dialog-surface {
     border-color: color-mix(in srgb, var(--text) 10%, transparent);
   }
 
   .mat-button-toggle-appearance-standard.mat-button-toggle-checked {
-    background: var(--primary-soft);
-    color: var(--text);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent);
+    box-shadow: none;
+  }
+
+  ::selection {
+    background: var(--select-bg);
+    color: var(--select-fg);
   }
 }
 
@@ -1085,6 +1142,7 @@
 @media (pointer: coarse) {
   :root:root .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
     line-height: 36px;
+    min-height: 36px;
   }
 }
 

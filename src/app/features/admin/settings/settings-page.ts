@@ -19,7 +19,7 @@ import { HELP } from '@shared/help/help-texts';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { HelpTip } from '@shared/ui/help-tip/help-tip';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
-import { DEFAULT_SETTINGS, IsoWeekday, PROGRESS_MODE_LABELS, ProgressMode, SettingsUpdate, sortWeekdays, WEEKDAYS, workingDaysProblem } from '@domain/settings/settings.models';
+import { DEFAULT_SETTINGS, IsoWeekday, PROGRESS_MODE_LABELS, ProgressMode, SettingsUpdate, sortWeekdays, SystemSettings, WEEKDAYS, workingDaysProblem } from '@domain/settings/settings.models';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { ADMIN_HELP } from '../shared/admin-help';
@@ -41,6 +41,12 @@ const TIME_ZONES: readonly { readonly id: string; readonly label: string }[] = [
 
 type NumberKey = 'sessionHours' | 'commentEditHours' | 'attachmentMaxMb' | 'auditRetentionDays';
 type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPrivateByDefault';
+
+/** The server may leave a setting out: the form and the dirty check must both read it with the same default. */
+function withDefaults(s: SystemSettings): SystemSettings {
+  const present = Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined && v !== null));
+  return { ...DEFAULT_SETTINGS, ...present } as SystemSettings;
+}
 
 /** Organisation settings (`settings.manage`); every change is audited (NFR-13). */
 @Component({
@@ -97,13 +103,13 @@ type BoolKey = 'allowCrossProjectRelations' | 'allowSelfApproval' | 'projectsPri
                 @for (ext of extensions(); track ext) {
                   <mat-chip-row (removed)="removeExtension(ext)">
                     <span class="ltr">{{ ext }}</span>
-                    <button type="button" matChipRemove [attr.aria-label]="'إزالة الامتداد ' + ext"><app-icon name="close" [size]="12" /></button>
+                    <button type="button" matChipRemove [attr.aria-label]="'إزالة الامتداد ' + ext"><app-icon name="close" size="sm" /></button>
                   </mat-chip-row>
                 }
               </mat-chip-grid>
               <input id="s-ext" class="ltr" placeholder="مثال: pdf" autocomplete="off" [matChipInputFor]="extGrid" [matChipInputAddOnBlur]="false"
                 [value]="extDraft()" (input)="extDraft.set($any($event.target).value)" (matChipInputTokenEnd)="addExtension()" />
-              <button type="button" mat-stroked-button matSuffix (click)="addExtension()"><app-icon name="plus" [size]="14" /> إضافة</button>
+              <button type="button" mat-stroked-button matSuffix (click)="addExtension()"><app-icon name="plus" /> إضافة</button>
               <mat-hint>أحرف إنجليزية صغيرة وأرقام بدون نقطة. الامتدادات التنفيذية محظورة دائمًا.</mat-hint>
               <mat-error>{{ extError() || serverErrors()['attachmentExtensions'] }}</mat-error>
             </mat-form-field>
@@ -232,8 +238,10 @@ export class SettingsPage implements HasUnsavedChanges {
     progressExample(this.types().filter((t) => this.includedTypeIds().includes(t.id)).map((t) => t.name)),
   );
 
+  private readonly saved = computed(() => withDefaults(this.store.value()));
+
   protected readonly zones = computed(() => {
-    const tz = this.store.value().timeZone;
+    const tz = this.saved().timeZone;
     return TIME_ZONES.some((z) => z.id === tz) ? TIME_ZONES : [...TIME_ZONES, { id: tz, label: tz }];
   });
 
@@ -260,13 +268,13 @@ export class SettingsPage implements HasUnsavedChanges {
   });
 
   protected readonly dirty = computed(() => {
-    const base = this.store.value();
+    const base = this.saved();
     const v = this.formValue();
     const exts = this.extensions();
     return (
       (Object.keys(v) as (keyof typeof v)[]).some((k) => v[k] !== base[k]) ||
-      !sameIds(this.includedTypeIds(), base.progressIncludedTypeIds ?? []) ||
-      sortWeekdays(this.workingDays()).join(',') !== sortWeekdays(base.workingDays ?? DEFAULT_SETTINGS.workingDays).join(',') ||
+      !sameIds(this.includedTypeIds(), base.progressIncludedTypeIds) ||
+      sortWeekdays(this.workingDays()).join(',') !== sortWeekdays(base.workingDays).join(',') ||
       exts.length !== base.attachmentExtensions.length ||
       exts.some((e, i) => e !== base.attachmentExtensions[i])
     );
@@ -321,7 +329,7 @@ export class SettingsPage implements HasUnsavedChanges {
   }
 
   protected reset(): void {
-    const s = this.store.value();
+    const s = this.saved();
     this.form.reset({
       sessionHours: s.sessionHours,
       commentEditHours: s.commentEditHours,
@@ -331,11 +339,11 @@ export class SettingsPage implements HasUnsavedChanges {
       allowSelfApproval: s.allowSelfApproval,
       projectsPrivateByDefault: s.projectsPrivateByDefault,
       timeZone: s.timeZone,
-      progressMode: s.progressMode ?? DEFAULT_SETTINGS.progressMode,
+      progressMode: s.progressMode,
     });
     this.extensions.set(s.attachmentExtensions);
-    this.includedTypeIds.set(s.progressIncludedTypeIds ?? []);
-    this.workingDays.set(s.workingDays ?? DEFAULT_SETTINGS.workingDays);
+    this.includedTypeIds.set(s.progressIncludedTypeIds);
+    this.workingDays.set(s.workingDays);
     this.extDraft.set('');
     this.extError.set('');
     this.serverErrors.set({});

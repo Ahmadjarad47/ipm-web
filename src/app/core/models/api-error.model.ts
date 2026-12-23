@@ -17,12 +17,20 @@ export type ApiErrorCode =
   | 'rate_limited'
   | 'forbidden'
   | 'not_found'
+  /** The server has no such endpoint (an older API): the feature is missing, not the record. */
+  | 'not_available'
   | 'conflict'
   | 'validation'
   | 'rule_violation'
   | 'network'
   | 'unavailable'
   | 'server';
+
+/** True when the call failed because this server does not offer the feature. Accepts what a resource's `error()` holds. */
+export function isNotAvailable(error: unknown): boolean {
+  const source = (error as { cause?: unknown } | null | undefined)?.cause ?? error;
+  return isApiError(source) && source.code === 'not_available';
+}
 
 export function isApiError(value: unknown): value is ApiError {
   return typeof value === 'object' && value !== null && 'code' in value && 'status' in value;

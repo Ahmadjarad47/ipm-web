@@ -1,7 +1,8 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { catchError, switchMap, tap, throwError } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
+import { ListCache } from '@core/state/list-cache';
 import { LookupRegistry } from '@core/state/lookup-registry';
 import { AuthService } from '@core/auth/auth.service';
 import { ApiError, ApiErrorCode } from '@core/models/api-error.model';
@@ -25,16 +26,21 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
 
 /**
  * Any successful write tells the lookup cache which resource changed (`/projects/p1/members` → `projects`), so every screen that
- * reads from a lookup shows the change without a reload. Sign-in calls and reads are not writes.
+ * reads from a lookup shows the change without a reload. Cached lists are dropped at once, before the caller reloads.
+ * Sign-in calls and reads are not writes.
  */
 export const invalidationInterceptor: HttpInterceptorFn = (req, next) => {
   if (req.method === 'GET' || req.method === 'HEAD' || AUTH_PATH.test(req.url)) return next(req);
   const registry = inject(LookupRegistry);
+  const lists = inject(ListCache);
   const base = inject(API_BASE_URL);
   const resource = req.url.startsWith(base) ? req.url.slice(base.length).split('/').find((part) => part.length > 0) : undefined;
   return next(req).pipe(
     tap((event) => {
-      if (resource && event instanceof HttpResponse && event.ok) registry.invalidate(resource);
+      if (!(event instanceof HttpResponse) || !event.ok) return;
+      // Marking a notification read changes no list.
+      if (resource !== 'notifications') lists.clear();
+      if (resource) registry.invalidate(resource);
     }),
   );
 };
@@ -79,7 +85,8 @@ const FALLBACK_MESSAGE: Record<ApiErrorCode, string> = {
   account_disabled: 'تم تعطيل حسابك. تواصل مع مدير النظام.',
   rate_limited: 'محاولات كثيرة. حاول لاحقًا.',
   forbidden: 'لا تملك صلاحية تنفيذ هذا الإجراء.',
-  not_found: 'العمل غير موجود أو لا تملك صلاحية الاطلاع عليه.',
+  not_available: 'هذه الميزة غير متوفّرة على الخادم حالياً.',
+  not_found: 'العنصر المطلوب غير موجود أو لا تملك صلاحية الاطلاع عليه.',
   conflict: 'عدّل مستخدم آخر هذا السجل. أعد التحميل ثم حاول مجددًا.',
   rule_violation: 'الإجراء يخالف قواعد سير العمل.',
   unavailable: 'الخدمة غير متاحة حالياً. حاول لاحقاً.',
@@ -93,13 +100,18 @@ const FALLBACK_MESSAGE: Record<ApiErrorCode, string> = {
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const toast = inject(ToastService);
+  // Resolved only when needed: the cache depends on `AuthService`, which may itself be the one asking.
+  const injector = inject(Injector);
   const silent = req.headers.has('X-Silent-Error');
   const outgoing = silent ? req.clone({ headers: req.headers.delete('X-Silent-Error') }) : req;
   return next(outgoing).pipe(
     catchError((res: unknown) => {
       if (!(res instanceof HttpErrorResponse)) return throwError(() => res);
       const problem = readProblem(res.error);
-      const code: ApiErrorCode = CODE_BY_STATUS[res.status] ?? 'server';
+      // The API explains every missing record (code + text); a bare 404 means the route itself does not exist.
+      // A download's error body arrives as an unread Blob, so nothing can be concluded from it: it stays "not found".
+      const noRoute = res.status === 404 && !(res.error instanceof Blob) && !problem.code && !problem.message;
+      const code: ApiErrorCode = noRoute ? 'not_available' : (CODE_BY_STATUS[res.status] ?? 'server');
       const error: ApiError = {
         status: res.status,
         code,
@@ -110,9 +122,13 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         serverCode: problem.code,
       };
       const authCall = AUTH_PATH.test(req.url);
+      // Access was taken away: no cached list may keep showing what it used to allow.
+      if (res.status === 403) injector.get(ListCache).clear();
       // A 401 that survived the silent refresh means the session is over.
       if (code === 'unauthorized' && !authCall) auth.logout(true, { code: 'session_expired', message: FALLBACK_MESSAGE.session_expired });
-      if (!silent && !(code === 'unauthorized' && !authCall)) toast.error(error.message);
+      // Reading a missing feature is not a failure to shout about: the screen says so in place.
+      const quiet = silent || (noRoute && req.method === 'GET');
+      if (!quiet && !(code === 'unauthorized' && !authCall)) toast.error(error.message);
       return throwError(() => error);
     }),
   );

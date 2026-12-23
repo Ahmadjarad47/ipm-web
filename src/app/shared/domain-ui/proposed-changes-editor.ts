@@ -160,13 +160,13 @@ interface Row {
           }
         </div>
         <button type="button" mat-icon-button [attr.aria-label]="'حذف الحقل ' + (i + 1)" matTooltip="حذف الحقل" [disabled]="rows().length === 1" (click)="remove(i)">
-          <app-icon name="trash" [size]="15" />
+          <app-icon name="trash" />
         </button>
       </div>
     }
     @if (unused().length) {
       <div>
-        <button type="button" mat-stroked-button (click)="add()"><app-icon name="plus" [size]="14" /> حقل آخر</button>
+        <button type="button" mat-stroked-button (click)="add()"><app-icon name="plus" /> حقل آخر</button>
       </div>
     }
   `,

@@ -16,12 +16,7 @@ body {
   line-height: 1.6;
   color: var(--c-text);
   // Poseidon material: a soft green wash from the top of the page, fixed while the content scrolls.
-  background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--primary) 14%, var(--bg)) 0%,
-      color-mix(in srgb, var(--primary) 3%, var(--bg)) 100%
-    )
-    fixed;
+  background: var(--page-bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -89,7 +84,7 @@ p {
 }
 
 a {
-  color: var(--primary);
+  color: var(--link);
   text-decoration: none;
 }
 
@@ -165,10 +160,10 @@ textarea {
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: 10px;
+  border-radius: var(--r-pill);
   border: 2px solid transparent;
   background-clip: content-box;
-  transition: background-color 0.2s;
+  transition: background-color var(--dur-slow);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -180,23 +175,9 @@ textarea {
 }
 
 // Enter / leave animation hooks (same as Itqan)
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes scale-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(8px);
   }
 }
 
@@ -207,30 +188,11 @@ textarea {
   }
 }
 
-@keyframes psd-blur-in {
-  0% {
-    opacity: 0;
-    filter: blur(8px);
-    transform: translateY(-6px);
-  }
-
-  100% {
-    opacity: 1;
-    filter: none;
-    transform: none;
-  }
-}
-
-.enter-fade-up {
-  animation: psd-blur-in 0.5s ease-out both;
-}
-
-.enter-fade {
-  animation: fade-in 0.25s ease both;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

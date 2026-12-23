@@ -33,20 +33,20 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
   template: `
     <mat-card appearance="outlined" role="region" aria-labelledby="dev-title">
       <mat-card-content class="stack">
-        <h2 class="section-title" id="dev-title"><app-icon name="git" [size]="16" /> التطوير</h2>
+        <h2 class="section-title" id="dev-title"><app-icon name="git" /> التطوير</h2>
 
         <div class="branch">
           <span class="muted lbl">الفرع المقترح</span>
           <div class="copy">
             <code class="ltr">{{ branch() }}</code>
             <button type="button" mat-icon-button aria-label="نسخ اسم الفرع" matTooltip="نسخ اسم الفرع" (click)="copy(branch())">
-              <app-icon name="copy" [size]="14" />
+              <app-icon name="copy" />
             </button>
           </div>
           <div class="copy">
             <code class="ltr">git checkout -b {{ branch() }}</code>
             <button type="button" mat-icon-button aria-label="نسخ الأمر" matTooltip="نسخ الأمر" (click)="copy('git checkout -b ' + branch())">
-              <app-icon name="copy" [size]="14" />
+              <app-icon name="copy" />
             </button>
           </div>
           <p class="muted hint">اذكر الرمز {{ ltr(item().ref) }} في رسالة الإيداع أو اسم الفرع أو عنوان طلب الدمج (PR) ليُربط تلقائيًا.</p>
@@ -114,7 +114,7 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
         }
 
         @if (canEdit()) {
-          <button type="button" mat-stroked-button (click)="openLink()"><app-icon name="link" [size]="14" /> ربط إيداع يدويًا</button>
+          <button type="button" mat-stroked-button (click)="openLink()"><app-icon name="link" /> ربط إيداع يدويًا</button>
         }
         <p class="muted note">دمج طلب الدمج (PR) في Git لا يُغلق العمل ولا يعتمده؛ الإغلاق يتم عبر سير العمل.</p>
       </mat-card-content>
@@ -134,7 +134,7 @@ const PR_LABEL: Readonly<Record<PrState, string>> = { open: 'مفتوح', merged
     .lbl { font-size: var(--fs-xs); }
     .branch { display: flex; flex-direction: column; gap: var(--s-1); }
     .copy { display: flex; align-items: center; gap: var(--s-2); }
-    .copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 2px var(--s-2); background: var(--c-surface-2); border-radius: var(--r-sm); font-size: var(--fs-xs); }
+    .copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 2px var(--s-2); background: var(--c-surface-2); border-radius: var(--r-xs); font-size: var(--fs-xs); }
     .hint, .note { margin: 0; font-size: var(--fs-xs); }
     .sub { margin: 0 0 var(--s-1); font-size: var(--fs-sm); }
     .chips { display: flex; flex-wrap: wrap; gap: var(--s-1); }

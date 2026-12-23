@@ -22,6 +22,7 @@ import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { CellContext, ColumnDef } from '@shared/ui/data-table/data-table.models';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
+import { FiltersPanel } from '@shared/ui/filters-panel/filters-panel';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { dateToIso, isoToDate } from '@shared/util/date-field';
@@ -36,7 +37,7 @@ type Cell = TemplateRef<CellContext<AuditEvent>>;
 /** Read-only, append-only audit log with filters and (permitted) CSV export. */
 @Component({
   selector: 'app-audit-page',
-  imports: [PageHeader, DataTable, EmptyState, ErrorState, Badge, Icon, AppDatePipe, UserNamePipe, MatButtonModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [PageHeader, DataTable, FiltersPanel, EmptyState, ErrorState, Badge, Icon, AppDatePipe, UserNamePipe, MatButtonModule, MatCheckbox, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [AuditListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit-page.html',
@@ -74,9 +75,8 @@ export class AuditPage {
     }),
   );
 
-  /** Filters that live behind the «مرشحات إضافية» disclosure. */
-  private static readonly EXTRA_KEYS: readonly AuditFilterKey[] = ['subjectType', 'action', 'subjectId', 'correlationId', 'security', 'from', 'to'];
-  protected readonly moreOpen = signal(false);
+  /** Filters that live behind the «فلاتر» panel. */
+  private static readonly EXTRA_KEYS: readonly AuditFilterKey[] = ['actorId', 'subjectType', 'action', 'subjectId', 'correlationId', 'security', 'from', 'to'];
   protected readonly extraCount = computed(() => this.chips().filter((c) => AuditPage.EXTRA_KEYS.includes(c.key)).length);
   protected readonly exportCount = computed(() =>
     pluralAr(this.store.total(), { one: 'حدث واحد', two: 'حدثان', few: 'أحداث', many: 'حدثًا' }),
@@ -107,6 +107,10 @@ export class AuditPage {
   protected clearAll(): void {
     this.ui.set(EMPTY_AUDIT_FILTERS);
     this.store.resetFilters();
+  }
+
+  protected clearExtra(): void {
+    for (const key of AuditPage.EXTRA_KEYS) if (this.ui()[key]) this.clearOne(key);
   }
 
   protected clearOne(key: AuditFilterKey): void {

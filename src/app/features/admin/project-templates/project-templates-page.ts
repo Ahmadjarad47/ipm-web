@@ -37,7 +37,7 @@ import { TemplateDialog, TemplateDialogData } from './template-dialog';
   template: `
     <app-page-header title="قوالب المشاريع" subtitle="إعدادات مسبقة تُطبَّق مرة واحدة عند إنشاء مشروع جديد.">
       <button type="button" mat-flat-button [disabled]="!canManage()" (click)="open(null)">
-        <app-icon name="plus" [size]="16" /> قالب جديد
+        <app-icon name="plus" /> قالب جديد
       </button>
     </app-page-header>
 
@@ -83,7 +83,7 @@ import { TemplateDialog, TemplateDialogData } from './template-dialog';
                 </dl>
                 <div class="row">
                   <span class="spacer"></span>
-                  <button type="button" mat-button [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name"><app-icon name="edit" [size]="15" /> تعديل</button>
+                  <button type="button" mat-button [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name"><app-icon name="edit" /> تعديل</button>
                 </div>
               </mat-card-content>
             </mat-card>

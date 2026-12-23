@@ -1,10 +1,10 @@
 <app-page-header title="مهامي" subtitle="كل ما أُسند إليك عبر المشاريع، مرتّباً بحسب موعد الاستحقاق" />
 
 <div class="grid kpis">
-  <app-kpi-card label="مفتوحة" icon="task" tone="emerald" [value]="summary().open" [loading]="!summaryKnown()" />
-  <app-kpi-card label="متأخرة" icon="alert" tone="danger" [value]="summary().overdue" [loading]="!summaryKnown()" />
-  <app-kpi-card label="اليوم" icon="calendar" tone="gold" [value]="summary().dueToday" [loading]="!summaryKnown()" />
-  <app-kpi-card label="هذا الأسبوع" icon="calendar" tone="info" [value]="summary().dueThisWeek" [loading]="!summaryKnown()" />
+  <app-kpi-card label="مفتوحة" icon="task" tone="emerald" [value]="summaryFailed() ? '—' : summary().open" [loading]="!summaryKnown() && !summaryFailed()" />
+  <app-kpi-card label="متأخرة" icon="alert" tone="danger" [value]="summaryFailed() ? '—' : summary().overdue" [loading]="!summaryKnown() && !summaryFailed()" />
+  <app-kpi-card label="اليوم" icon="calendar" tone="gold" [value]="summaryFailed() ? '—' : summary().dueToday" [loading]="!summaryKnown() && !summaryFailed()" />
+  <app-kpi-card label="هذا الأسبوع" icon="calendar" tone="info" [value]="summaryFailed() ? '—' : summary().dueThisWeek" [loading]="!summaryKnown() && !summaryFailed()" />
 </div>
 
 <mat-card appearance="outlined">
@@ -41,7 +41,7 @@
 
   <div class="panel" role="tabpanel" [attr.id]="'mt-panel-' + tab()" [attr.aria-labelledby]="'mt-tab-' + tab()" [class.busy]="tasks.isLoading() && tasks.hasValue()">
     @if (tasks.error()) {
-      <app-error-state title="تعذّر تحميل مهامك" (retry)="tasks.reload()" />
+      <app-error-state title="تعذّر تحميل مهامك" [error]="tasks.error()" (retry)="tasks.reload()" />
     } @else if (loadingFirst()) {
       <div class="card-body"><app-skeleton variant="lines" [count]="6" /></div>
     } @else if (!items().length) {
@@ -61,7 +61,7 @@
         <section class="group" [class]="'group--' + g.bucket" [attr.aria-labelledby]="'mt-g-' + g.bucket">
           <h2 class="group__title" [id]="'mt-g-' + g.bucket">
             <button type="button" class="group__toggle" [attr.aria-expanded]="!g.collapsed" (click)="toggleGroup(g.bucket)">
-              <app-icon [name]="g.collapsed ? 'chevronLeft' : 'chevronDown'" [size]="16" />
+              <app-icon [name]="g.collapsed ? 'chevronLeft' : 'chevronDown'" />
               <span>{{ g.label }}</span>
               <span class="group__count">{{ g.count }}</span>
             </button>

@@ -25,7 +25,7 @@ type PasswordField = 'current' | 'next' | 'confirm';
       <form id="pw-form" class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         @if (error(); as msg) {
           <div id="pw-error" class="alert alert--danger" role="alert">
-            <app-icon class="alert__icon" name="alert" [size]="18" />
+            <app-icon class="alert__icon" name="alert" size="lg" />
             <div class="alert__text">{{ msg }}</div>
           </div>
         }

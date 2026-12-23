@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_DASHBOARD_FILTERS, dashboardFiltersFromQuery, dashboardFiltersToQuery, resolveDashboardPeriod, toDashboardFilter } from './dashboard-filters';
+import { DEFAULT_DASHBOARD_FILTERS, dashboardFiltersFromQuery, dashboardFiltersToQuery, isInvalidRange, resolveDashboardPeriod, toDashboardFilter } from './dashboard-filters';
 
 describe('dashboard filters', () => {
   const today = '2026-03-15';
+
+  it('refuses only a custom period that ends before it starts', () => {
+    const range = { period: 'custom', from: '2026-03-10', to: '2026-03-01' } as const;
+    expect(isInvalidRange(range)).toBe(true);
+    expect(isInvalidRange({ ...range, to: '' })).toBe(false);
+    expect(isInvalidRange({ ...range, to: range.from })).toBe(false);
+    expect(isInvalidRange({ ...range, period: 'month' })).toBe(false);
+  });
 
   it('maps presets to from/to', () => {
     const base = DEFAULT_DASHBOARD_FILTERS;

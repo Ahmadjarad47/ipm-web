@@ -1,13 +1,10 @@
 <section class="card" aria-label="الخط الزمني">
   <div class="toolbar">
-    <mat-form-field class="zoom" subscriptSizing="dynamic">
-      <mat-label>التقريب</mat-label>
-      <mat-select id="tl-zoom" [value]="zoom()" (selectionChange)="zoom.set(asZoom($event.value))">
-        @for (z of zooms; track z.key) {
-          <mat-option [value]="z.key">{{ z.label }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+    <mat-button-toggle-group aria-label="التقريب" hideSingleSelectionIndicator [value]="zoom()" (change)="zoom.set(asZoom($event.value))">
+      @for (z of zooms; track z.key) {
+        <mat-button-toggle [value]="z.key">{{ z.label }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
     <button type="button" mat-button (click)="setAllCollapsed(!allCollapsed())">{{ allCollapsed() ? 'توسيع الكل' : 'طيّ الكل' }}</button>
     <span class="spacer"></span>
     @if (hasMore()) {
@@ -44,7 +41,7 @@
             <div class="lbl">
               @if (r.kind === 'project') {
                 <button type="button" mat-icon-button class="toggle" [class.collapsed]="collapsed().has(r.id)" [attr.aria-expanded]="!collapsed().has(r.id)" [attr.aria-label]="(collapsed().has(r.id) ? 'توسيع ' : 'طيّ ') + r.title"
-                  (click)="toggleGroup(r.id)"><app-icon name="chevronDown" [size]="16" /></button>
+                  (click)="toggleGroup(r.id)"><app-icon name="chevronDown" /></button>
               }
               @if (r.typeId) {
                 <app-type-chip [typeId]="r.typeId" [iconOnly]="true" />

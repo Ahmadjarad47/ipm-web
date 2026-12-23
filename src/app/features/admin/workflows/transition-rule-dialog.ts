@@ -90,13 +90,13 @@ interface RuleDraft {
                   @for (w of whens; track w) { <mat-option [value]="w">{{ whenLabels[w] }}</mat-option> }
                 </mat-select>
               </mat-form-field>
-              <button type="button" mat-icon-button (click)="removeRule(i)" [attr.aria-label]="'حذف القاعدة ' + (i + 1)" matTooltip="حذف القاعدة"><app-icon name="trash" [size]="15" /></button>
+              <button type="button" mat-icon-button (click)="removeRule(i)" [attr.aria-label]="'حذف القاعدة ' + (i + 1)" matTooltip="حذف القاعدة"><app-icon name="trash" /></button>
               @if (problems()[i]; as p) { <p class="error-text" role="alert">{{ p }}</p> }
             </div>
           } @empty {
             <p class="muted">لا توجد قواعد أدوار: الانتقال مفتوح.</p>
           }
-          <div><button type="button" mat-stroked-button (click)="addRule()"><app-icon name="plus" [size]="14" /> إضافة قاعدة</button></div>
+          <div><button type="button" mat-stroked-button (click)="addRule()"><app-icon name="plus" /> إضافة قاعدة</button></div>
         </section>
       </form>
       <ng-container dialog-actions>

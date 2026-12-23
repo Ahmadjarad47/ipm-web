@@ -132,10 +132,10 @@ export function fileIconFor(fileName: string): string {
           @if (canManage()) {
             <div class="row">
               <button type="button" mat-flat-button (click)="createFolder(null)">
-                <app-icon name="plus" [size]="16" /> فولدر جديد
+                <app-icon name="plus" /> فولدر جديد
               </button>
               <button type="button" mat-stroked-button (click)="zipInput.click()" [disabled]="importing()">
-                <app-icon name="upload" [size]="16" /> استيراد من zip
+                <app-icon name="upload" /> استيراد من zip
               </button>
             </div>
           }
@@ -150,7 +150,7 @@ export function fileIconFor(fileName: string): string {
             <span class="grow"></span>
             @if (canManage()) {
               <button type="button" mat-stroked-button class="compact" (click)="createFolder(null)">
-                <app-icon name="plus" [size]="16" /> فولدر جديد
+                <app-icon name="plus" /> فولدر جديد
               </button>
             }
             <button
@@ -160,7 +160,7 @@ export function fileIconFor(fileName: string): string {
               matTooltip="المزيد"
               [matMenuTriggerFor]="treeMenu"
             >
-              <app-icon name="moreVertical" [size]="18" />
+              <app-icon name="moreVertical" size="lg" />
             </button>
             <button
               type="button"
@@ -170,7 +170,7 @@ export function fileIconFor(fileName: string): string {
               [attr.aria-label]="treeOpen() ? 'إخفاء شجرة الفولدرات' : 'إظهار شجرة الفولدرات'"
               (click)="treeOpen.set(!treeOpen())"
             >
-              <app-icon [name]="treeOpen() ? 'chevronDown' : 'chevronLeft'" [size]="18" />
+              <app-icon [name]="treeOpen() ? 'chevronDown' : 'chevronLeft'" size="lg" />
             </button>
           </header>
           <mat-menu #treeMenu="matMenu" aria-label="خيارات الشجرة">
@@ -182,21 +182,21 @@ export function fileIconFor(fileName: string): string {
                 [attr.aria-busy]="importing() ? 'true' : null"
                 (click)="zipInput.click()"
               >
-                <app-icon name="upload" [size]="16" />
+                <app-icon name="upload" />
                 <span>{{ importing() ? 'جارٍ الاستيراد…' : 'استيراد من zip' }}</span>
               </button>
             }
             <button type="button" mat-menu-item (click)="tree()?.expandAll()">
-              <app-icon name="chevronDown" [size]="16" /> <span>توسيع الكل</span>
+              <app-icon name="chevronDown" /> <span>توسيع الكل</span>
             </button>
             <button type="button" mat-menu-item (click)="tree()?.collapseAll()">
-              <app-icon name="chevronLeft" [size]="16" /> <span>طيّ الكل</span>
+              <app-icon name="chevronLeft" /> <span>طيّ الكل</span>
             </button>
           </mat-menu>
 
           <div class="tree-body" [class.closed]="!treeOpen()">
             <label class="filter">
-              <app-icon name="search" [size]="16" />
+              <app-icon name="search" />
               <input
                 type="search"
                 class="filter__input"
@@ -216,7 +216,7 @@ export function fileIconFor(fileName: string): string {
               (click)="select(null)"
             >
               <span class="toggle toggle--none"></span>
-              <app-icon class="fold" name="folderOpen" [size]="18" />
+              <app-icon class="fold" name="folderOpen" size="lg" />
               <span class="node__name">الهيكلية</span>
             </button>
 
@@ -252,13 +252,13 @@ export function fileIconFor(fileName: string): string {
                     tabindex="-1"
                     [attr.aria-label]="(treeRef.isExpanded(node) ? 'طيّ ' : 'توسيع ') + node.folder.name"
                   >
-                    <app-icon class="chev" [class.open]="treeRef.isExpanded(node)" name="chevronLeft" [size]="16" />
+                    <app-icon class="chev" [class.open]="treeRef.isExpanded(node)" name="chevronLeft" />
                   </button>
                 } @else {
                   <span class="toggle toggle--none"></span>
                 }
                 <button type="button" class="node__main" tabindex="-1" (click)="select(node.folder.id)">
-                  <app-icon class="fold" [name]="treeRef.isExpanded(node) ? 'folderOpen' : 'folder'" [size]="18" />
+                  <app-icon class="fold" [name]="treeRef.isExpanded(node) ? 'folderOpen' : 'folder'" size="lg" />
                   <span class="node__name" dir="auto">{{ node.folder.name }}</span>
                   @if (node.folder.fileCount > 0) {
                     <span class="count" [attr.aria-label]="node.folder.fileCount + ' ملف'">{{ node.folder.fileCount }}</span>
@@ -268,14 +268,14 @@ export function fileIconFor(fileName: string): string {
                   <button
                     type="button"
                     mat-icon-button
-                    class="node__menu"
+                    class="node__menu icon-sm"
                     [matMenuTriggerFor]="nodeMenu"
                     [matMenuTriggerData]="{ node: node }"
                     [attr.aria-label]="'خيارات ' + node.folder.name"
                     matTooltip="خيارات"
                     (keydown)="$event.stopPropagation()"
                   >
-                    <app-icon name="moreVertical" [size]="18" />
+                    <app-icon name="moreVertical" />
                   </button>
                 }
               </mat-tree-node>
@@ -284,13 +284,13 @@ export function fileIconFor(fileName: string): string {
           <mat-menu #nodeMenu="matMenu" aria-label="خيارات الفولدر">
             <ng-template matMenuContent let-node="node">
               <button type="button" mat-menu-item (click)="createFolder(node.folder)">
-                <app-icon name="plus" [size]="16" /> <span>فولدر فرعي</span>
+                <app-icon name="plus" /> <span>فولدر فرعي</span>
               </button>
               <button type="button" mat-menu-item (click)="renameFolder(node.folder)">
-                <app-icon name="edit" [size]="16" /> <span>إعادة تسمية</span>
+                <app-icon name="edit" /> <span>إعادة تسمية</span>
               </button>
               <button type="button" mat-menu-item class="danger" (click)="deleteFolder(node.folder)">
-                <app-icon name="trash" [size]="16" /> <span>حذف</span>
+                <app-icon name="trash" /> <span>حذف</span>
               </button>
             </ng-template>
           </mat-menu>
@@ -322,7 +322,7 @@ export function fileIconFor(fileName: string): string {
               <nav class="crumbs" aria-label="مسار الفولدر">
                 <button type="button" class="crumb" (click)="select(null)">الهيكلية</button>
                 @for (c of path(); track c.id; let last = $last) {
-                  <app-icon class="crumbs__sep" name="chevronLeft" [size]="14" />
+                  <app-icon class="crumbs__sep" name="chevronLeft" size="sm" />
                   @if (last) {
                     <span class="crumb crumb--current" aria-current="page" dir="auto">{{ c.name }}</span>
                   } @else {
@@ -341,12 +341,12 @@ export function fileIconFor(fileName: string): string {
                     [disabled]="uploading()"
                     (click)="filePicker()?.nativeElement?.click()"
                   >
-                    <app-icon name="upload" [size]="16" /> رفع ملفات
+                    <app-icon name="upload" /> رفع ملفات
                   </button>
                 }
                 @if (canManage()) {
                   <button type="button" mat-stroked-button (click)="createFolder(selected())">
-                    <app-icon name="plus" [size]="16" /> {{ selected() ? 'فولدر جديد هنا' : 'فولدر جديد' }}
+                    <app-icon name="plus" /> {{ selected() ? 'فولدر جديد هنا' : 'فولدر جديد' }}
                   </button>
                 }
                 @if (selected(); as folder) {
@@ -357,7 +357,7 @@ export function fileIconFor(fileName: string): string {
                     matTooltip="نسخ الرابط"
                     (click)="copyLink(folder)"
                   >
-                    <app-icon name="link" [size]="18" />
+                    <app-icon name="link" size="lg" />
                   </button>
                   @if (canManage()) {
                     <button
@@ -367,14 +367,14 @@ export function fileIconFor(fileName: string): string {
                       matTooltip="خيارات"
                       [matMenuTriggerFor]="folderMenu"
                     >
-                      <app-icon name="moreVertical" [size]="18" />
+                      <app-icon name="moreVertical" size="lg" />
                     </button>
                     <mat-menu #folderMenu="matMenu" aria-label="خيارات الفولدر">
                       <button type="button" mat-menu-item (click)="renameFolder(folder)">
-                        <app-icon name="edit" [size]="16" /> <span>إعادة تسمية</span>
+                        <app-icon name="edit" /> <span>إعادة تسمية</span>
                       </button>
                       <button type="button" mat-menu-item class="danger" (click)="deleteFolder(folder)">
-                        <app-icon name="trash" [size]="16" /> <span>حذف</span>
+                        <app-icon name="trash" /> <span>حذف</span>
                       </button>
                     </mat-menu>
                   }
@@ -391,10 +391,10 @@ export function fileIconFor(fileName: string): string {
           }
           @if (uploadError(); as problem) {
             <div class="alert alert--danger" role="alert">
-              <app-icon class="alert__icon" name="alert" [size]="18" />
+              <app-icon class="alert__icon" name="alert" size="lg" />
               <div class="alert__text">{{ problem }}</div>
               <button type="button" mat-icon-button aria-label="إخفاء" matTooltip="إخفاء" (click)="uploadError.set(null)">
-                <app-icon name="close" [size]="14" />
+                <app-icon name="close" />
               </button>
             </div>
           }
@@ -406,7 +406,7 @@ export function fileIconFor(fileName: string): string {
                 <div class="tiles">
                   @for (n of tiles(); track n.folder.id) {
                     <button type="button" class="tile" (click)="select(n.folder.id)">
-                      <app-icon class="fold tile__icon" name="folder" [size]="36" />
+                      <app-icon class="fold tile__icon" name="folder" size="2xl" />
                       <span class="tile__name" dir="auto">{{ n.folder.name }}</span>
                       <span class="tile__meta">{{ n.children.length }} مجلد · {{ n.folder.fileCount }} ملف</span>
                     </button>
@@ -437,7 +437,7 @@ export function fileIconFor(fileName: string): string {
                       @for (f of files.value(); track f.id) {
                         <tr class="file">
                           <td class="file__cell">
-                            <app-icon class="file__icon" [name]="fileIcon(f.fileName)" [size]="22" />
+                            <app-icon class="file__icon" [name]="fileIcon(f.fileName)" size="lg" />
                             <button
                               type="button"
                               class="file__name"
@@ -460,7 +460,7 @@ export function fileIconFor(fileName: string): string {
                               matTooltip="نسخ الرابط"
                               (click)="copyLink(folder)"
                             >
-                              <app-icon name="copy" [size]="16" />
+                              <app-icon name="copy" />
                             </button>
                             @if (canDelete(f)) {
                               <button
@@ -470,7 +470,7 @@ export function fileIconFor(fileName: string): string {
                                 matTooltip="حذف"
                                 (click)="deleteFile(f)"
                               >
-                                <app-icon name="trash" [size]="16" />
+                                <app-icon name="trash" />
                               </button>
                             }
                           </td>
@@ -492,7 +492,7 @@ export function fileIconFor(fileName: string): string {
                       [disabled]="uploading()"
                       (click)="filePicker()?.nativeElement?.click()"
                     >
-                      <app-icon name="upload" [size]="16" /> رفع ملفات
+                      <app-icon name="upload" /> رفع ملفات
                     </button>
                   }
                 </app-empty-state>
@@ -504,7 +504,7 @@ export function fileIconFor(fileName: string): string {
 
           @if (dragOver()) {
             <div class="drop-overlay" aria-hidden="true">
-              <app-icon name="upload" [size]="32" />
+              <app-icon name="upload" size="xl" />
               <strong>أفلت الملفات للرفع إلى «{{ selected()?.name }}»</strong>
               <small>حتى 10 ملفات في المرة، وكل ملف حتى 200 ميغابايت</small>
             </div>

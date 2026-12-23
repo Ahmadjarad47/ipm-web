@@ -95,7 +95,7 @@ export function groupMatches(results: readonly { readonly action: ApprovalAction
     .opt { padding-inline-end: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
     .stages { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
     .stages li { display: flex; gap: var(--s-2); align-items: center; padding: var(--s-2) var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-2); }
-    .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--c-primary); color: #fff; font-size: var(--fs-xs); font-weight: 700; flex-shrink: 0; }
+    .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-tile); background: var(--c-primary); color: #fff; font-size: var(--fs-xs); font-weight: 700; flex-shrink: 0; }
     .t { display: flex; flex-direction: column; line-height: 1.3; }
   `,
 })

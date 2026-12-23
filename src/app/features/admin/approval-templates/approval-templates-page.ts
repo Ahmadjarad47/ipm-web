@@ -25,7 +25,7 @@ import { TemplateFormData, TemplateFormDialog } from './template-form-dialog';
   template: `
     <app-page-header title="قوالب الموافقات" subtitle="حدّد مراحل الموافقة لكل حدث ومن يعتمدها.">
       <button type="button" mat-flat-button [disabled]="!canManage()" (click)="open(null)">
-        <app-icon name="plus" [size]="16" /> قالب جديد
+        <app-icon name="plus" /> قالب جديد
       </button>
     </app-page-header>
 
@@ -59,7 +59,7 @@ import { TemplateFormData, TemplateFormDialog } from './template-form-dialog';
                     <td class="num">{{ t.stages.length }}</td>
                     <td class="num"><app-active-toggle [checked]="t.active" [disabled]="!canManage()" [label]="'تفعيل ' + t.name" (toggled)="setActive(t, $event)" /></td>
                     <td class="actions">
-                      <button type="button" mat-button [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name"><app-icon name="edit" [size]="15" /> تعديل</button>
+                      <button type="button" mat-button [disabled]="!canManage()" (click)="open(t)" [attr.aria-label]="'تعديل ' + t.name"><app-icon name="edit" /> تعديل</button>
                     </td>
                   </tr>
                 }

@@ -106,7 +106,7 @@ interface CountRow extends DepartmentWorkCount {
               [value]="s.overdue"
               hint="مفتوحة وتجاوزت تاريخ الاستحقاق."
             />
-            <app-kpi-card label="ملغاة" icon="close" tone="gold" [value]="s.cancelled" />
+            <app-kpi-card label="ملغاة" icon="x-circle" tone="gold" [value]="s.cancelled" />
           </section>
 
           <section class="card card-body block" aria-labelledby="dd-categories">
@@ -115,8 +115,8 @@ interface CountRow extends DepartmentWorkCount {
               @for (b of categoryBars(); track b.key) {
                 <li>
                   <span class="lbl">{{ b.label }}</span>
-                  <span class="bar" aria-hidden="true">
-                    <span [style.inline-size.%]="b.percent" [style.background]="b.color"></span>
+                  <span class="meter" [style.--meter]="b.color" aria-hidden="true">
+                    <span [style.inline-size.%]="b.percent"></span>
                   </span>
                   <span class="num"
                     >{{ b.count }} <small class="muted">({{ b.percent }}%)</small></span
@@ -170,7 +170,7 @@ interface CountRow extends DepartmentWorkCount {
     }
     .busy {
       opacity: 0.6;
-      transition: opacity 0.2s;
+      transition: opacity var(--dur-slow);
     }
     .note {
       margin: 0 0 var(--s-3);
@@ -193,17 +193,6 @@ interface CountRow extends DepartmentWorkCount {
       align-items: center;
       gap: var(--s-3);
       font-size: var(--fs-sm);
-    }
-    .bar {
-      block-size: 8px;
-      border-radius: var(--r-pill);
-      background: var(--c-surface-2);
-      overflow: hidden;
-    }
-    .bar span {
-      display: block;
-      block-size: 100%;
-      border-radius: inherit;
     }
     .num {
       text-align: end;

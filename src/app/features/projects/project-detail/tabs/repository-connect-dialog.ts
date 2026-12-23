@@ -32,10 +32,10 @@ export interface RepositoryConnectData {
     mat-form-field { width: 100%; }
     .secret-row { display: flex; gap: var(--s-2); align-items: flex-start; }
     .secret-row mat-form-field { flex: 1; min-width: 0; }
-    .secret-row button { margin-block-start: 4px; }
+    .secret-row button { margin-block-start: 26px; }
     .setup { margin-block-start: var(--s-4); box-shadow: none; border: 1px solid var(--c-border); }
     .steps { margin: var(--s-2) 0; padding-inline-start: var(--s-5); display: grid; gap: var(--s-2); }
-    .code { background: var(--c-surface-2); padding: 2px 6px; border-radius: 4px; word-break: break-all; overflow-wrap: anywhere; }
+    .code { background: var(--c-surface-2); padding: 2px 6px; border-radius: var(--r-xs); word-break: break-all; overflow-wrap: anywhere; }
     @media (max-width: 640px) { .secret-row { flex-wrap: wrap; } .secret-row mat-form-field { flex-basis: 100%; } }
   `,
   template: `
@@ -79,7 +79,7 @@ export interface RepositoryConnectData {
           </mat-form-field>
           <button type="button" mat-stroked-button (click)="generate()">توليد</button>
           <button type="button" mat-button [disabled]="!form.controls.webhookSecret.value" (click)="copySecret()">
-            <app-icon name="copy" [size]="14" /> نسخ
+            <app-icon name="copy" /> نسخ
           </button>
         </div>
       </form>

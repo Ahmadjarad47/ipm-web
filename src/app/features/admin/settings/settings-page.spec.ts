@@ -9,8 +9,9 @@ import { WorkItemTypeLookup } from '@domain/work-items/work-item.api';
 import { SettingsPage } from './settings-page';
 
 describe('SettingsPage: working days (R13)', () => {
-  async function render() {
+  async function render(omit: readonly (keyof SystemSettings)[] = []) {
     const saved: SystemSettings = { ...DEFAULT_SETTINGS, id: 'settings', createdAt: '', updatedAt: '', version: 4 };
+    for (const key of omit) delete (saved as unknown as Record<string, unknown>)[key];
     const update = vi.fn(() => of(saved));
     TestBed.configureTestingModule({
       providers: [
@@ -26,6 +27,14 @@ describe('SettingsPage: working days (R13)', () => {
       [...root.querySelectorAll('mat-checkbox')].find((c) => c.textContent?.trim() === label)!.querySelector('input') as HTMLInputElement;
     return { fixture, root, update, day };
   }
+
+  it('is not dirty after loading a record without the settings the server may omit', async () => {
+    const { fixture, day } = await render(['progressMode', 'workingDays', 'progressIncludedTypeIds']);
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+    day('السبت').click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+  });
 
   it('shows the organisation week with Friday and Saturday off by default', async () => {
     const { root, day } = await render();

@@ -3,11 +3,12 @@
 @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
 .stack { display: grid; gap: var(--s-3); }
 .pad { padding: var(--s-4) var(--s-4) 0; }
+.tips { display: inline-flex; gap: var(--s-1); }
 .scroll { overflow-x: auto; }
 .dtable { width: 100%; min-inline-size: 520px; background: transparent; }
-.dtable th.mat-mdc-header-cell { font-size: var(--fs-xs); font-weight: 600; color: var(--c-muted); background: var(--c-surface-2); white-space: nowrap; }
+.dtable th.mat-mdc-header-cell { font-size: var(--fs-xs); font-weight: 600; color: var(--c-muted); white-space: nowrap; }
 .dtable tr.mat-mdc-row, .dtable tr.mat-mdc-header-row { height: auto; }
-.dtable td.mat-mdc-cell, .dtable th.mat-mdc-header-cell { padding: var(--s-3) var(--s-4); }
+.dtable td.mat-mdc-cell, .dtable th.mat-mdc-header-cell { padding-block: var(--s-3); }
 .period { white-space: nowrap; }
 
 @media (max-width: 768px) {

@@ -94,7 +94,7 @@ let nextId = 0;
       </form>
       @if (approval(); as need) {
         <div class="alert alert--warning sensitive" role="alert">
-          <app-icon class="alert__icon" name="alert" [size]="18" />
+          <app-icon class="alert__icon" name="alert" size="lg" />
           <div class="alert__text">
             <strong>هذا التعديل حساس</strong>
             <span>{{ need.message }}</span>

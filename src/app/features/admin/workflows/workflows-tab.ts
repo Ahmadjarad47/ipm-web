@@ -77,7 +77,7 @@ import { TransitionRuleData, TransitionRuleDialog } from './transition-rule-dial
                     @if (s.id === initialId()) {
                       <app-badge tone="gold">ابتدائية</app-badge>
                     } @else if (canManage()) {
-                      <button type="button" matChipRemove [attr.aria-label]="'إزالة ' + s.name"><app-icon name="close" [size]="12" /></button>
+                      <button type="button" matChipRemove [attr.aria-label]="'إزالة ' + s.name"><app-icon name="close" size="sm" /></button>
                     }
                   </mat-chip>
                 }

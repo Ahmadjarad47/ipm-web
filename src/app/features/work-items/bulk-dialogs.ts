@@ -53,7 +53,7 @@ let nextId = 0;
           </fieldset>
           @if (confirmClear()) {
             <div class="alert alert--warning clear-warning" role="alert">
-              <app-icon class="alert__icon" name="alert" [size]="18" />
+              <app-icon class="alert__icon" name="alert" size="lg" />
               <div class="alert__text">لم تحدد أحدًا. سيُزال كل المكلّفين من الأعمال المحددة. اضغط «إزالة المكلّفين» للمتابعة.</div>
             </div>
           }

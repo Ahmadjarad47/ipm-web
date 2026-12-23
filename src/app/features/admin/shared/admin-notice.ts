@@ -7,10 +7,10 @@ import { Icon } from '@shared/ui/icon/icon';
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'note', '[class.warn]': 'tone() === "warning"' },
-  template: `<app-icon [name]="tone() === 'warning' ? 'alert' : 'info'" [size]="18" />
+  template: `<app-icon [name]="tone() === 'warning' ? 'alert' : 'info'" size="lg" />
     <div><ng-content /></div>`,
   styles: `
-    :host { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); background: var(--c-info-bg); color: var(--c-info); font-size: var(--fs-sm); line-height: 1.7; }
+    :host { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--c-info-bg); color: var(--c-info); font-size: var(--fs-sm); line-height: 1.7; }
     :host(.warn) { background: var(--c-warning-bg); color: var(--c-warning); }
     app-icon { margin-top: 3px; }
   `,

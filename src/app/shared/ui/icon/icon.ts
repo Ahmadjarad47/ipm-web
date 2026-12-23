@@ -1,103 +1,84 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { IconMasks, SOLID_ICONS, outlineMarkup, resolveIconName } from './icon-masks';
+import { iconMarkup, resolveIconName } from './icons';
 
-/** Any icon name of the set (icons.ts) or one of IPM's older names (ICON_ALIASES). */
+/*
+ * Icon rules (one system for the whole app):
+ * - One drawing per icon. Things (folder, user, file...) are solid and two-tone, signs (plus, close, arrows...) are lines.
+ *   A new icon for a thing goes in solid-icons.ts and must read at 14px. The star is a line so that `filled` can mean favourite.
+ * - Sizes (tokens --icon-*): sm 14 badges, chips, metadata, matrix cells | md 16 (default) buttons with text, menus,
+ *   inputs, headings, toggles, compact row buttons, chevrons | lg 20 top bar and header icon buttons, sidebar,
+ *   alerts, notification and file rows | xl 24 drop areas | 2xl 32 folder tiles | tile 30 page header, empty and error states.
+ * - Placement: the icon leads the label (gap --icon-gap, --icon-gap-sm in chips); only dropdown and "go to"
+ *   chevrons trail. Icon-only buttons centre it; box sizes: top bar 40px, --control-h, --control-h-sm.
+ * - One meaning per icon; `close` dismisses, `trash` deletes. A page uses its sidebar icon (core/layout/navigation.ts).
+ */
+
+/** Any icon name of the set (icons.ts) or one of its aliases (ICON_ALIASES). Work-item types supply names as data. */
 export type AppIcon = string;
 
-/** Directional glyphs that must be mirrored in right-to-left layouts (see styles/_icons.scss). */
-export const FLIPPED_IN_RTL: ReadonlySet<string> = new Set(['logout', 'send', 'list', 'undo', 'paste', 'external', 'subtask', 'flow']);
+export type IconSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'tile';
 
-/**
- * Stroke icon with an optional solid form (the Itqan icon set). Selected controls (aria-pressed/checked/selected/current,
- * see styles/_icons.scss) switch the icon to its solid form through CSS variables; `filled` overrides that per instance:
- * true forces solid, false forces outline, undefined follows the surrounding control.
- */
+/** Pixel size behind each token; must match --icon-* in styles/_tokens.scss. */
+export const ICON_PX: Readonly<Record<IconSize, number>> = { sm: 14, md: 16, lg: 20, xl: 24, '2xl': 32, tile: 30 };
+
+/** Visible stroke width of the line glyphs in pixels, matched to the weight of the solid icons at each size. */
+const STROKE_PX: Readonly<Record<IconSize, number>> = { sm: 1.6, md: 1.75, lg: 1.9, xl: 2.1, '2xl': 2.5, tile: 2.5 };
+
+/** Directional glyphs that must be mirrored in right-to-left layouts (see styles/_icons.scss). */
+export const FLIPPED_IN_RTL: ReadonlySet<string> = new Set(['logout', 'send', 'list', 'gantt', 'undo', 'paste', 'external', 'subtask', 'flow', 'help']);
+
 @Component({
   selector: 'app-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'app-icon',
     'aria-hidden': 'true',
-    '[style.width.px]': 'size()',
-    '[style.height.px]': 'size()',
-    '[style.--icon-sw]': 'stroke()',
-    '[style.--icon-o]': 'filled() === undefined ? null : filled() ? "none" : "inline"',
-    '[style.--icon-f]': 'filled() === undefined ? null : filled() ? "inline" : "none"',
-    '[style.--icon-bold]': 'filled() === undefined ? null : filled() ? "0.6" : "0"',
+    '[style.width]': 'box()',
+    '[style.height]': 'box()',
+    '[style.--icon-sw]': 'strokeWidth()',
     '[attr.data-flip]': 'flip() ? "" : null',
   },
   template: `
     <svg
       viewBox="0 0 24 24"
-      fill="none"
+      [attr.fill]="filled() ? 'currentColor' : 'none'"
       stroke="currentColor"
       stroke-linecap="round"
       stroke-linejoin="round"
-      [attr.stroke-width]="stroke()"
-      [class.lo]="!solid()"
-      [class.o]="solid()"
-      [innerHTML]="outline()"
+      [innerHTML]="markup()"
     ></svg>
-    @if (solid()) {
-      <span class="f" [class]="maskClass()"></span>
-    }
   `,
   styles: `
     :host {
-      position: relative;
       display: inline-flex;
-      flex-shrink: 0;
+      flex: none;
+      line-height: 0;
       /* Centres the icon on the text line where it sits in plain inline text (flex and grid parents ignore this). */
       vertical-align: middle;
     }
     svg {
+      display: block;
       width: 100%;
       height: 100%;
-    }
-    /* Outline and solid form are both in the DOM; the variables pick which one shows. */
-    .o {
-      display: var(--icon-o, inline);
-    }
-    /* The solid form is the current colour cut out by a per-icon CSS mask (--icm, registered by IconMasks). */
-    .f {
-      position: absolute;
-      inset: 0;
-      display: var(--icon-f, none);
-      background: currentColor;
-      -webkit-mask-image: var(--icm);
-      mask-image: var(--icm);
-      -webkit-mask-size: 100% 100%;
-      mask-size: 100% 100%;
-      -webkit-mask-repeat: no-repeat;
-      mask-repeat: no-repeat;
-      /* backgrounds are dropped in print and repainted in forced colours; keep the icon visible */
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-      forced-color-adjust: none;
-    }
-    /* Line-only icons have no solid form, so a selected control thickens their stroke instead. */
-    svg.lo {
-      stroke-width: calc(var(--icon-sw) + var(--icon-bold, 0));
+      /* In viewBox units, so the visible stroke stays constant; selected controls raise --icon-emphasis. */
+      stroke-width: calc(var(--icon-sw) * var(--icon-emphasis, 1));
     }
   `,
 })
 export class Icon {
   private readonly sanitizer = inject(DomSanitizer);
-  private readonly masks = inject(IconMasks);
 
   readonly name = input.required<AppIcon>();
-  readonly size = input(18);
-  readonly stroke = input(1.9);
-  readonly filled = input<boolean | undefined>();
+  readonly size = input<IconSize>('md');
+  /** Solid fill of the same shape (favourite star). */
+  readonly filled = input(false, { transform: booleanAttribute });
 
   private readonly resolved = computed(() => resolveIconName(this.name()));
-  protected readonly solid = computed(() => SOLID_ICONS.has(this.resolved()));
+  protected readonly box = computed(() => `var(--icon-${this.size()})`);
+  protected readonly strokeWidth = computed(() => +((STROKE_PX[this.size()] * 24) / ICON_PX[this.size()]).toFixed(3));
   protected readonly flip = computed(() => FLIPPED_IN_RTL.has(this.resolved()));
 
-  // Markup comes from the static, trusted ICONS registry only.
-  protected readonly outline = computed(() => this.sanitizer.bypassSecurityTrustHtml(outlineMarkup(this.resolved())));
-
-  // The mask class is registered synchronously here (not in an effect) so the solid form never paints unmasked.
-  protected readonly maskClass = computed(() => (this.solid() ? this.masks.ensure(this.resolved(), this.stroke()) : ''));
+  // Small icons get a stronger soft layer, or it fades at 14-16px. Markup comes from the static, trusted ICONS registry only.
+  protected readonly markup = computed(() => this.sanitizer.bypassSecurityTrustHtml(iconMarkup(this.resolved(), ICON_PX[this.size()] <= 16 ? 0.48 : 0.36)));
 }

@@ -57,14 +57,18 @@ const STATE_OPTIONS: readonly { readonly value: PermissionState; readonly label:
     .grp { position: relative; margin: 0; padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); }
     legend { display: flex; gap: var(--s-2); padding-inline: var(--s-2); font-weight: 700; color: var(--c-emerald-800); }
     .bulk { display: flex; flex-wrap: wrap; gap: var(--s-1); justify-content: flex-end; margin-block-end: var(--s-1); }
-    .perm { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; padding: 6px 0; border-top: 1px dashed var(--c-border); }
+    .perm { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: nowrap; padding: 6px 0; border-top: 1px solid var(--c-border); }
     .find { position: sticky; inset-block-start: 0; z-index: 2; padding-block-end: var(--s-2); background: var(--c-surface); }
     .find mat-form-field { width: 100%; }
-    .what { display: flex; flex-direction: column; min-width: 0; }
+    .what { display: flex; flex-direction: column; flex: 1 1 0; min-inline-size: 0; overflow-wrap: anywhere; }
     .desc { font-weight: 600; }
     .key { font-size: var(--fs-xs); }
     .none { text-align: center; padding: var(--s-4); }
-    .seg { --mat-button-toggle-height: var(--control-h-sm); --mat-button-toggle-label-text-size: var(--fs-xs); }
+    .seg { flex: none; --mat-button-toggle-label-text-size: var(--fs-xs); }
+    @media (max-width: 640px) {
+      .perm { flex-wrap: wrap; }
+      .what { flex-basis: auto; }
+    }
     .seg .grant { --mat-button-toggle-selected-state-background-color: var(--c-success-bg); --mat-button-toggle-selected-state-text-color: var(--c-success); }
     .seg .deny { --mat-button-toggle-selected-state-background-color: var(--c-danger-bg); --mat-button-toggle-selected-state-text-color: var(--c-danger); }
   `,

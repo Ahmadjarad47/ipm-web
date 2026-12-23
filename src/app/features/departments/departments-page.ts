@@ -57,7 +57,7 @@ import { DepartmentListStore, DEPARTMENTS_TABLE_ID } from './department-list.sto
         mat-flat-button
         (click)="create()"
       >
-        <app-icon name="plus" [size]="16" /> قسم جديد
+        <app-icon name="plus" /> قسم جديد
       </button>
     </app-page-header>
 
@@ -114,7 +114,7 @@ import { DepartmentListStore, DEPARTMENTS_TABLE_ID } from './department-list.sto
               mat-flat-button
               (click)="create()"
             >
-              <app-icon name="plus" [size]="16" /> قسم جديد
+              <app-icon name="plus" /> قسم جديد
             </button>
           </app-empty-state>
         }
@@ -159,7 +159,7 @@ import { DepartmentListStore, DEPARTMENTS_TABLE_ID } from './department-list.sto
           [attr.aria-label]="'تعديل القسم ' + d.name"
           (click)="edit(d)"
         >
-          <app-icon name="edit" [size]="14" /> تعديل
+          <app-icon name="edit" /> تعديل
         </button>
         <!-- The default department can never be deactivated. -->
         @if (!d.isDefault || !d.active) {

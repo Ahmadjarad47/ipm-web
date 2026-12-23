@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ToastService } from '@core/notifications/toast.service';
 import { ProjectsApi } from '@domain/projects/project.api';
-import { Icon } from '@shared/ui/icon/icon';
+import { Icon, IconSize } from '@shared/ui/icon/icon';
 
 /** Star that adds a project to the caller's favorites («المفضّلة») or takes it out (R10). Shows the change at once and undoes it on failure. */
 @Component({
@@ -31,7 +31,7 @@ export class FavoriteStar {
   readonly favorite = input.required<boolean>();
   /** The project's name, for the accessible label. */
   readonly name = input('');
-  readonly size = input(16);
+  readonly size = input<IconSize>('md');
   /** The new state, once the server accepted it. */
   readonly changed = output<boolean>();
 

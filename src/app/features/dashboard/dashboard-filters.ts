@@ -35,6 +35,11 @@ export function resolveDashboardPeriod(f: Pick<DashboardFilters, 'period' | 'fro
   }
 }
 
+/** A custom period that ends before it starts; the server refuses it. */
+export function isInvalidRange(f: Pick<DashboardFilters, 'period' | 'from' | 'to'>): boolean {
+  return f.period === 'custom' && !!f.from && !!f.to && f.from > f.to;
+}
+
 export function toDashboardFilter(f: DashboardFilters, today: string): DashboardFilter {
   return {
     projectId: f.projectId || undefined,

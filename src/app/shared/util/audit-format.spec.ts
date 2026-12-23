@@ -27,6 +27,30 @@ describe('audit-format', () => {
     }
   });
 
+  it('counts approval decisions as decisions', () => {
+    expect(fieldLabel('decisions')).toBe('القرارات');
+    expect(fieldLabel('currentStage')).toBe('المرحلة الحالية');
+    expect(formatChangeValue('decisions', '[]', resolve)).toBe('—');
+    expect(formatChangeValue('decisions', '[{}]', resolve)).toBe('قرار واحد');
+    expect(formatChangeValue('decisions', '[{},{}]', resolve)).toBe('قراران');
+  });
+
+  it('counts lists with the noun of the field', () => {
+    expect(formatChangeValue('transitions', '[{}]', resolve)).toBe('انتقال واحد');
+    expect(formatChangeValue('roles', '[1,2,3]', resolve)).toBe('3 أدوار');
+    expect(formatChangeValue('members', '[1,2]', resolve)).toBe('عضوان');
+    expect(formatChangeValue('workingDays', '[1,2,3]', resolve)).toBe('3 عناصر');
+  });
+
+  it('names approval statuses and the closed stage, for approval requests only', () => {
+    expect(formatChangeValue('status', '0', resolve, 'approval')).toBe('بانتظار الموافقة');
+    expect(formatChangeValue('status', '1', resolve, 'approval')).toBe('معتمد');
+    expect(formatChangeValue('status', '9', resolve, 'approval')).toBe('9');
+    expect(formatChangeValue('status', '1', resolve, 'project')).toBe('1');
+    expect(formatChangeValue('currentStage', '0', resolve, 'approval')).toBe('—');
+    expect(formatChangeValue('currentStage', '2', resolve, 'approval')).toBe('2');
+  });
+
   it('infers id kinds and subject links', () => {
     expect(idKindOf('statusId')).toBe('status');
     expect(idKindOf('title')).toBeNull();

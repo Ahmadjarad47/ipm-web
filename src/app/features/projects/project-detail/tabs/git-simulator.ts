@@ -106,8 +106,8 @@ interface LinkedRef {
     .sim { margin-block-start: var(--s-6); }
     .note { margin: 0 0 var(--s-3); }
     .checks { display: flex; flex-direction: column; justify-content: center; }
-    .result { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-block-start: var(--s-3); padding: var(--s-3); border-radius: 8px; background: var(--c-surface-2); }
-    .ref { color: var(--c-primary); font-weight: 600; }
+    .result { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-block-start: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); background: var(--c-surface-2); }
+    .ref { color: var(--link); font-weight: 600; }
     .result, .note { overflow-wrap: anywhere; }
     @media (pointer: coarse), (max-width: 768px) {
       .ref { min-block-size: 44px; display: inline-flex; align-items: center; }

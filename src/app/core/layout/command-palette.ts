@@ -66,7 +66,7 @@ const KIND_GROUP: Record<SearchHit['kind'], string> = { project: 'المشاري
             @if (item.typeId) {
               <app-type-chip [typeId]="item.typeId" [iconOnly]="true" />
             } @else {
-              <span class="ico"><app-icon [name]="item.icon" [size]="16" /></span>
+              <span class="ico"><app-icon [name]="item.icon" /></span>
             }
             <span class="text">
               <span class="title">@if (item.code) {<span class="ltr code">{{ item.code }}</span>} {{ item.title }}</span>
@@ -74,7 +74,7 @@ const KIND_GROUP: Record<SearchHit['kind'], string> = { project: 'المشاري
                 <small>{{ item.subtitle }}</small>
               }
             </span>
-            <app-icon name="chevronLeft" [size]="14" />
+            <app-icon name="chevronLeft" />
           </li>
         } @empty {
           @if (!loading()) {
@@ -93,20 +93,24 @@ const KIND_GROUP: Record<SearchHit['kind'], string> = { project: 'المشاري
     input { flex: 1; border: 0; outline: none; font-size: var(--fs-lg); background: none; color: var(--c-text); }
     ul { list-style: none; margin: 0; padding: var(--s-2); overflow-y: auto; }
     .group { padding: var(--s-2) var(--s-3) 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--c-gold-600); }
-    [role='option'] { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); border-inline-start: 3px solid transparent; cursor: pointer; }
-    [role='option'].active { background: var(--c-emerald-50); border-inline-start-color: var(--c-emerald-600); }
+    [role='option'] { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--menu-item-radius); border-inline-start: 3px solid transparent; cursor: pointer; }
+    [role='option'].active {
+      background: var(--menu-active); color: var(--menu-active-text); border-inline-start-color: var(--c-emerald-600);
+      --c-text: var(--menu-active-text); --c-text-2: var(--menu-active-text); --c-muted: var(--menu-active-muted); --c-surface-2: transparent; --c-surface: transparent;
+    }
     .loading { display: flex; align-items: center; justify-content: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); color: var(--c-muted); font-size: var(--fs-sm); }
     .spin { width: 14px; height: 14px; border: 2px solid currentcolor; border-inline-end-color: transparent; border-radius: 50%; animation: cp-spin .7s linear infinite; }
     @keyframes cp-spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .spin { animation: none; border-style: dotted; } }
-    .ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--c-surface-2); color: var(--c-text-2); }
+    @media (prefers-reduced-motion: reduce) { .spin { animation: none; border-style: solid; } }
+    .ico { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-tile); background: var(--c-surface-2); color: var(--c-text-2); }
     .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     .code { color: var(--c-muted); margin-inline-end: 6px; }
+    [role='option'].active .code { background: color-mix(in srgb, currentColor 14%, transparent); }
     small { color: var(--c-muted); font-size: var(--fs-xs); }
     .empty { padding: var(--s-6); text-align: center; color: var(--c-muted); }
     footer { display: flex; gap: var(--s-4); padding: var(--s-2) var(--s-4); border-top: 1px solid var(--c-border); background: var(--c-surface-2); font-size: var(--fs-xs); color: var(--c-muted); flex-wrap: wrap; }
-    kbd { display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 2px; border: 1px solid var(--c-border-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--c-surface); font-family: inherit; font-size: var(--fs-xs); text-align: center; direction: ltr; }
+    kbd { display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 2px; border: 1px solid var(--c-border-strong); border-bottom-width: 2px; border-radius: var(--r-xs); background: var(--c-surface); font-family: inherit; font-size: var(--fs-xs); text-align: center; direction: ltr; }
   `,
 })
 export class CommandPalette {

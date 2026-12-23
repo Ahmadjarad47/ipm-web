@@ -1,50 +1,42 @@
-.fbar-card {
-  margin-block-end: var(--s-4);
-}
-
-.fbar {
+// A plain greeting with what needs attention, and the two shortcuts at the end of its row.
+.welcome {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--s-4);
+  margin-block-end: var(--s-6);
 
-  mat-form-field {
-    flex: 1 1 180px;
-    min-inline-size: 180px;
+  &__text {
+    flex: 1 1 20rem;
+    min-inline-size: 0;
   }
 
-  @media (max-width: 639px) {
-    mat-form-field,
-    .reset {
-      flex: 1 1 100%;
-      min-inline-size: 0;
-    }
-
-    .reset {
-      min-block-size: 44px;
-    }
+  h1 {
+    font-size: var(--fs-h1);
+    color: var(--text);
   }
-}
 
-.reset {
-  align-self: flex-end;
-}
+  p {
+    margin-block-start: var(--s-1);
+    font-size: var(--fs-md);
+    color: var(--text-muted);
+  }
 
-// Outlined button on the dark hero.
-.hero-outline {
-  --mat-button-outlined-label-text-color: var(--c-on-primary);
-  --mat-button-outlined-outline-color: color-mix(in srgb, var(--c-on-primary) 30%, transparent);
-  --mat-button-outlined-state-layer-color: var(--c-on-primary);
-}
+  strong {
+    color: var(--text);
+  }
 
-.pbar {
-  flex: 1;
-  border-radius: var(--r-pill);
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
 }
 
 .busy {
   opacity: 0.6;
-  transition: opacity 0.2s;
+  transition: opacity var(--dur-slow);
 }
 
 .more {
@@ -53,7 +45,13 @@
 }
 
 .kpis {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  margin-bottom: var(--s-4);
+}
+
+// Same spacing below as the loaded KPI row.
+.kpis-skeleton {
+  display: block;
   margin-bottom: var(--s-4);
 }
 
@@ -66,36 +64,17 @@
   margin-bottom: var(--s-4);
 }
 
-.dep-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
-  gap: var(--s-4);
-  margin: 0;
-
-  dt {
-    font-size: var(--fs-sm);
-    color: var(--c-muted);
-  }
-
-  dd {
-    margin: 0;
-    font-size: var(--fs-2xl);
-    font-weight: 700;
-    color: var(--c-emerald-900);
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.stack {
+// Segmented completion bar per type (not `.stack`: that is a global column utility).
+.seg {
   display: flex;
+  gap: 3px;
   height: 10px;
-  border-radius: var(--r-pill);
-  background: var(--c-surface-2);
-  overflow: hidden;
 
   span {
     display: block;
     height: 100%;
+    min-width: 10px;
+    border-radius: var(--r-pill);
   }
 }
 
@@ -124,22 +103,23 @@ ol {
   list-style: none;
 }
 
+// The legend wraps under the donut when the card (not the viewport) is too narrow for both.
 .dist {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--s-6);
-
-  @media (max-width: 520px) {
-    flex-direction: column;
-  }
 }
 
 .donut {
   width: 150px;
   flex-shrink: 0;
 
-  circle {
-    transition: stroke-dasharray 0.4s;
+  // The stroke only rounds the corners of each slice (donutSlice leaves room for it).
+  path {
+    stroke-width: 2.2;
+    stroke-linejoin: round;
   }
 }
 
@@ -155,14 +135,15 @@ ol {
 }
 
 .bars {
-  flex: 1;
-  width: 100%;
+  flex: 1 1 260px;
+  min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
 
   li {
     display: grid;
-    grid-template-columns: 90px 1fr 70px;
+    grid-template-columns: minmax(0, 90px) minmax(0, 1fr) minmax(0, 70px);
     align-items: center;
     gap: var(--s-3);
     font-size: var(--fs-sm);
@@ -176,21 +157,7 @@ ol {
     i {
       width: 10px;
       height: 10px;
-      border-radius: 3px;
-    }
-  }
-
-  .bar {
-    height: 8px;
-    border-radius: var(--r-pill);
-    background: var(--c-surface-2);
-    overflow: hidden;
-
-    span {
-      display: block;
-      height: 100%;
-      border-radius: inherit;
-      transition: width 0.4s;
+      border-radius: var(--r-tile);
     }
   }
 }
@@ -199,6 +166,10 @@ ol {
   text-align: end;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+
+  small {
+    font-size: var(--fs-2xs);
+  }
 }
 
 .sub {
@@ -246,7 +217,9 @@ ol {
   text-decoration: none;
 
   &:hover {
-    color: var(--c-emerald-700);
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 }
 
@@ -266,6 +239,10 @@ ol {
 
   @media (max-width: 800px) {
     grid-template-columns: 1fr;
+  }
+
+  app-empty-state {
+    grid-column: 1 / -1;
   }
 
   li {

@@ -191,10 +191,10 @@ export interface FieldDialogData {
                   <input matInput class="ltr" dir="ltr" [id]="'pf-opt-v' + i" [value]="o.value" [disabled]="isSavedOption(o)" (input)="setOption(i, 'value', $any($event.target).value)" />
                   @if (isSavedOption(o)) { <mat-hint>محفوظة في المشاريع، لا تتغير.</mat-hint> }
                 </mat-form-field>
-                <button type="button" mat-icon-button (click)="removeOption(i)" [attr.aria-label]="'إزالة الخيار ' + (o.label || i + 1)" matTooltip="إزالة"><app-icon name="trash" [size]="15" /></button>
+                <button type="button" mat-icon-button (click)="removeOption(i)" [attr.aria-label]="'إزالة الخيار ' + (o.label || i + 1)" matTooltip="إزالة"><app-icon name="trash" /></button>
               </div>
             }
-            <button type="button" mat-stroked-button (click)="addOption()"><app-icon name="plus" [size]="14" /> إضافة خيار</button>
+            <button type="button" mat-stroked-button (click)="addOption()"><app-icon name="plus" /> إضافة خيار</button>
             @if (errors()['options']; as e) { <span class="error-text" role="alert">{{ e }}</span> }
           </fieldset>
         }
@@ -218,6 +218,7 @@ export interface FieldDialogData {
     fieldset { border: 1px solid var(--c-border); border-radius: var(--r-md); margin: 0; padding: var(--s-3); display: grid; gap: var(--s-2); justify-items: start; }
     legend { padding-inline: var(--s-1); font-weight: 600; }
     .opt { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--s-2); align-items: start; inline-size: 100%; }
+    .opt > button { margin-block-start: 26px; }
     @media (max-width: 520px) { .opt { grid-template-columns: 1fr auto; } .opt mat-form-field:nth-child(2) { grid-column: 1; } }
   `,
 })

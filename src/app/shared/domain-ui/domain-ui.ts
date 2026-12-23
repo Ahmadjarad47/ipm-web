@@ -27,14 +27,14 @@ export class StatusBadge {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[style.--type-color]': 'type()?.color ?? "var(--c-neutral)"', '[attr.title]': 'type()?.name' },
   template: `
-    <span class="ico"><app-icon [name]="type()?.icon ?? 'task'" [size]="iconOnly() ? 14 : 13" /></span>
+    <span class="ico"><app-icon [name]="type()?.icon ?? 'task'" size="sm" /></span>
     @if (!iconOnly()) {
       <span class="name">{{ type()?.name ?? '—' }}</span>
     }
   `,
   styles: `
-    :host { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in srgb, var(--type-color) 78%, var(--c-text)); white-space: nowrap; }
-    .ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: color-mix(in srgb, var(--type-color) 20%, var(--c-surface)); border: 1px solid color-mix(in srgb, var(--type-color) 40%, transparent); }
+    :host { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in srgb, var(--type-color) 55%, var(--c-text)); white-space: nowrap; }
+    .ico { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-tile); background: color-mix(in srgb, var(--type-color) 20%, var(--c-surface)); border: 1px solid color-mix(in srgb, var(--type-color) 40%, transparent); }
   `,
 })
 export class TypeChip {

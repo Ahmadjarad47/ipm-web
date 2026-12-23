@@ -15,13 +15,13 @@
 } @else {
   @if (stale()) {
     <div class="alert alert--warning stale" role="alert">
-      <app-icon class="alert__icon" name="alert" [size]="18" />
+      <app-icon class="alert__icon" name="alert" size="lg" />
       <div class="alert__text"><strong>تعذّر التحديث.</strong> قد تكون البطاقات المعروضة غير محدّثة.</div>
       <button type="button" mat-stroked-button (click)="board.reload()">إعادة المحاولة</button>
     </div>
   }
   @if (canMove()) {
-    <p class="touch-hint muted">لنقل عمل إلى عمود آخر اضغط على «⋮» في بطاقته.</p>
+    <p class="touch-hint muted">لنقل عمل إلى عمود آخر اضغط على زر الخيارات في بطاقته.</p>
   }
   <div class="board" role="group" aria-label="لوحة كانبان" [attr.aria-busy]="board.isLoading()">
     @for (col of columns(); track col.id) {
@@ -86,7 +86,7 @@
           [disabled]="busyId() !== null"
           (picked)="onPicked(item, $event)"
         >
-          <span aria-hidden="true">⋮</span>
+          <app-icon name="moreVertical" />
         </app-action-menu>
       }
     </div>
@@ -104,7 +104,7 @@
     }
     @if (item.dueDate) {
       <span class="due" [class.late]="overdue(item)">
-        <app-icon [name]="overdue(item) ? 'alert' : 'calendar'" [size]="12" />
+        <app-icon [name]="overdue(item) ? 'alert' : 'calendar'" size="sm" />
         <span class="sr-only">الاستحقاق:</span>
         {{ item.dueDate | appDate }}
         @if (overdue(item)) {

@@ -166,7 +166,7 @@ export class KindDialog {
       <app-admin-notice>{{ config().notice }}</app-admin-notice>
 
       @if (config().store.error() && !items().length) {
-        <mat-card appearance="outlined"><app-error-state [title]="'تعذّر تحميل ' + config().title" (retry)="config().store.reload()" /></mat-card>
+        <mat-card appearance="outlined"><app-error-state [title]="'تعذّر تحميل ' + config().title" [error]="config().store.error()" (retry)="config().store.reload()" /></mat-card>
       } @else if (config().store.loading() && !items().length) {
         <app-skeleton variant="table" [count]="4" />
       } @else {
@@ -174,7 +174,7 @@ export class KindDialog {
           <mat-card-content class="row">
             <h2 class="section-title" id="kinds-title">{{ config().title }}</h2>
             <span class="spacer"></span>
-            <button type="button" mat-flat-button (click)="open(null)"><app-icon name="plus" [size]="14" /> نوع جديد</button>
+            <button type="button" mat-flat-button (click)="open(null)"><app-icon name="plus" /> نوع جديد</button>
           </mat-card-content>
           <div class="scroll">
             <table class="atable">
@@ -198,7 +198,7 @@ export class KindDialog {
                     <td class="num">
                       <app-active-toggle [checked]="a.active" [disabled]="a.isDefault && a.active" [label]="'تفعيل ' + a.name" (toggled)="setActive(a, $event)" />
                     </td>
-                    <td class="actions"><button type="button" mat-button (click)="open(a)" [attr.aria-label]="'تعديل ' + a.name"><app-icon name="edit" [size]="15" /> تعديل</button></td>
+                    <td class="actions"><button type="button" mat-button (click)="open(a)" [attr.aria-label]="'تعديل ' + a.name"><app-icon name="edit" /> تعديل</button></td>
                   </tr>
                 } @empty {
                   <tr><td colspan="4" class="muted">{{ config().empty }}</td></tr>

@@ -23,7 +23,7 @@ import { DialogRef, uniqueDialogId } from './dialog.service';
         }
       </div>
       <button type="button" mat-icon-button (click)="ref.close()" aria-label="إغلاق" matTooltip="إغلاق">
-        <app-icon name="x" />
+        <app-icon name="close" size="lg" />
       </button>
     </header>
     <div mat-dialog-content class="db"><ng-content /></div>

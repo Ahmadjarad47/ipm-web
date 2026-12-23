@@ -124,7 +124,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" mat-stroked-button [matMenuTriggerFor]="menu" #trigger="matMenuTrigger">
-      <app-icon name="filter" [size]="16" /> فلاتر
+      <app-icon name="filter" /> فلاتر
       @if (activeCount()) {
         <span class="count">{{ activeCount() }}</span>
         <span class="sr-only">فلاتر نشطة</span>

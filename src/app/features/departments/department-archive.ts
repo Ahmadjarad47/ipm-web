@@ -160,7 +160,7 @@ function people(assignees: readonly DepartmentArchiveAssignee[]): readonly Archi
       } @else {
         <span class="ref" title="لا تملك صلاحية فتح هذا العمل">
           <span class="ltr">{{ row.ref }}</span>
-          <app-icon name="lock" [size]="13" />
+          <app-icon name="lock" size="sm" />
           <span class="sr-only">(لا تملك صلاحية فتح هذا العمل)</span>
         </span>
       }

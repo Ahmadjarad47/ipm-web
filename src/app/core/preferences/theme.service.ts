@@ -17,7 +17,13 @@ export class ThemeService {
 
   apply(theme: ThemePreference): void {
     const root = this.doc.documentElement;
-    if (theme === 'auto') root.removeAttribute('data-theme');
-    else root.setAttribute('data-theme', theme);
+    const value = theme === 'auto' ? null : theme;
+    if (root.getAttribute('data-theme') === value) return;
+    // Colours swap at once: hundreds of per-element transitions would make the switch lag.
+    root.classList.add('theme-switching');
+    if (value === null) root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', value);
+    void root.offsetHeight; // flush styles while transitions are still off
+    root.classList.remove('theme-switching');
   }
 }

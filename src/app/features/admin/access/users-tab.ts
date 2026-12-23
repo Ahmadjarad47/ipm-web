@@ -17,6 +17,7 @@ import { DataTable } from '@shared/ui/data-table/data-table';
 import { DIALOG_WIDTH, DialogService } from '@shared/ui/dialog/dialog.service';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
+import { FiltersPanel } from '@shared/ui/filters-panel/filters-panel';
 import { Icon } from '@shared/ui/icon/icon';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { pluralAr } from '@shared/util/plural-ar';
@@ -27,16 +28,15 @@ import { UserListStore } from './user-list.store';
 
 @Component({
   selector: 'app-users-tab',
-  imports: [MatButton, MatCard, MatFormFieldModule, MatInput, MatSelectModule, DataTable, Badge, Icon, CanDirective, EmptyState, ErrorState, Skeleton, DepartmentLoadError],
+  imports: [MatButton, MatCard, MatFormFieldModule, MatInput, MatSelectModule, DataTable, FiltersPanel, Badge, Icon, CanDirective, EmptyState, ErrorState, Skeleton, DepartmentLoadError],
   providers: [UserListStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mat-card appearance="outlined">
       <div class="toolbar">
         <mat-form-field class="search">
-          <mat-label>بحث بالاسم أو اسم المستخدم أو البريد…</mat-label>
-          <app-icon matIconPrefix name="search" [size]="16" />
-          <input matInput type="search" aria-label="بحث في المستخدمين" (input)="search$.next($any($event.target).value)" />
+          <mat-label>بحث</mat-label>
+          <input matInput type="search" placeholder="الاسم أو اسم المستخدم أو البريد" aria-label="بحث في المستخدمين" (input)="search$.next($any($event.target).value)" />
         </mat-form-field>
         <mat-form-field>
           <mat-label>الحالة</mat-label>
@@ -46,31 +46,33 @@ import { UserListStore } from './user-list.store';
             <mat-option value="false">معطّل</mat-option>
           </mat-select>
         </mat-form-field>
-        <mat-form-field>
-          <mat-label>دور النظام</mat-label>
-          <mat-select aria-label="تصفية بدور النظام" [value]="filterValue('systemRoleIds')" (selectionChange)="setFilter('systemRoleIds', $event.value)">
-            <mat-option value="">كل الأدوار</mat-option>
-            @for (r of systemRoles(); track r.id) {
-              <mat-option [value]="r.id">{{ r.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>القسم</mat-label>
-          <mat-select aria-label="تصفية بالقسم" [disabled]="departmentsPending()" [value]="departmentFilter()" (selectionChange)="setFilter('departmentId', $event.value)">
-            <mat-option value="">{{ departmentsPending() ? 'جارٍ تحميل الأقسام…' : 'كل الأقسام' }}</mat-option>
-            @for (d of departmentOptions(); track d.id) {
-              <mat-option [value]="d.id">{{ d.label }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-filters-panel label="فلاتر المستخدمين" [count]="panelCount()" (cleared)="clearPanel()">
+          <mat-form-field class="wide">
+            <mat-label>دور النظام</mat-label>
+            <mat-select aria-label="تصفية بدور النظام" [value]="filterValue('systemRoleIds')" (selectionChange)="setFilter('systemRoleIds', $event.value)">
+              <mat-option value="">كل الأدوار</mat-option>
+              @for (r of systemRoles(); track r.id) {
+                <mat-option [value]="r.id">{{ r.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field class="wide">
+            <mat-label>القسم</mat-label>
+            <mat-select aria-label="تصفية بالقسم" [disabled]="departmentsPending()" [value]="departmentFilter()" (selectionChange)="setFilter('departmentId', $event.value)">
+              <mat-option value="">{{ departmentsPending() ? 'جارٍ تحميل الأقسام…' : 'كل الأقسام' }}</mat-option>
+              @for (d of departmentOptions(); track d.id) {
+                <mat-option [value]="d.id">{{ d.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </app-filters-panel>
         @if (departments.error()) {
           <app-department-load-error />
         }
         <span class="spacer"></span>
         <span class="muted" aria-live="polite">{{ countLabel() }}</span>
         <button *appCan="'roles.manage'" type="button" mat-flat-button (click)="create()">
-          <app-icon name="plus" [size]="16" /> مستخدم جديد
+          <app-icon name="plus" /> مستخدم جديد
         </button>
       </div>
       @if (store.error(); as err) {
@@ -80,7 +82,7 @@ import { UserListStore } from './user-list.store';
       } @else if (store.isEmpty()) {
         <app-empty-state icon="users" title="لا يوجد مستخدمون مطابقون" text="جرّب تعديل البحث أو الفلاتر، أو أنشئ حسابًا جديدًا.">
           <button *appCan="'roles.manage'" type="button" mat-flat-button (click)="create()">
-            <app-icon name="plus" [size]="16" /> مستخدم جديد
+            <app-icon name="plus" /> مستخدم جديد
           </button>
         </app-empty-state>
       } @else {
@@ -120,16 +122,16 @@ import { UserListStore } from './user-list.store';
       @if (u.lockedOut) {
         <app-badge tone="warning" [dot]="true">مقفل</app-badge>
         <button *appCan="'permissions.assign'" type="button" mat-stroked-button (click)="unlock(u, $event)">
-          <app-icon name="lock" [size]="14" /> فك القفل
+          <app-icon name="lock" /> فك القفل
         </button>
       }
     </ng-template>
   `,
   styles: `
-    .search { min-width: min(100%, 280px); }
-    mat-form-field { width: auto; min-width: 160px; }
-    .search { flex: 1 1 280px; }
     .pad { padding: var(--s-4); }
+    @media (max-width: 640px) {
+      .toolbar > mat-form-field.mat-mdc-form-field { flex: 1 1 100%; min-inline-size: 0; max-inline-size: none; }
+    }
   `,
 })
 export class UsersTab {
@@ -182,6 +184,14 @@ export class UsersTab {
 
   protected filterValue(field: 'active' | 'systemRoleIds'): string {
     return String(this.store.query().filters?.[field] ?? '');
+  }
+
+  /** Role and department, the two filters in the «فلاتر» panel. */
+  protected readonly panelCount = computed(() => [this.store.query().filters?.systemRoleIds, this.store.query().filters?.departmentId].filter(Boolean).length);
+
+  protected clearPanel(): void {
+    this.setFilter('systemRoleIds', '');
+    this.setFilter('departmentId', '');
   }
 
   protected setFilter(field: 'active' | 'systemRoleIds' | 'departmentId', value: string): void {

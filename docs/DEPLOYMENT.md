@@ -90,9 +90,9 @@ CSP is delivered as an **HTTP header** (above), not as a `<meta>` tag. Notes:
 
 ## 4. Fonts (self-hosted)
 
-No Google Fonts links remain. `src/styles/_fonts.scss` declares `IBM Plex Sans Arabic` / `IBM Plex Mono` with `local()` first, then optional files in `public/fonts/`, `font-display: swap`. Without the files the system stack `'Segoe UI', Tahoma, 'Noto Naskh Arabic', sans-serif` is used and the app is fully functional.
+No Google Fonts links remain. `src/styles/_fonts.scss` declares `IBM Plex Sans Arabic` / `IBM Plex Mono` with `local()` sources only and `font-display: swap`; no WOFF2 files are shipped. Without an installed copy the system stack `'Segoe UI', Tahoma, 'Noto Naskh Arabic', sans-serif` is used and the app is fully functional.
 
-To get the intended look: download the official IBM Plex fonts (SIL OFL), convert to **WOFF2**, and place these in `public/fonts/` (see `public/fonts/README.md`):
+To get the intended look: download the official IBM Plex fonts (SIL OFL), convert to **WOFF2**, place these in `public/fonts/`, and add each file's `url()` source to `src/styles/_fonts.scss` (see `public/fonts/README.md`):
 
 ```
 IBMPlexSansArabic-Regular.woff2   IBMPlexSansArabic-Medium.woff2

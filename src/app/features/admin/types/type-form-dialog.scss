@@ -17,7 +17,8 @@ legend {
   gap: 6px;
   padding: 6px 10px;
   border: 1px solid var(--c-border-strong);
-  border-radius: var(--r-sm);
+  min-height: var(--control-h-sm);
+  border-radius: var(--control-radius-sm);
   background: var(--c-surface);
   font-size: var(--fs-sm);
   cursor: pointer;
@@ -32,7 +33,7 @@ legend {
 
 .active-box {
   align-self: end;
-  min-height: 38px;
+  min-height: var(--control-h);
 }
 
 .children {
@@ -57,7 +58,7 @@ legend {
 
 .conflicts {
   padding: var(--s-3);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   background: var(--c-danger-bg);
   color: var(--c-danger);
   font-size: var(--fs-sm);

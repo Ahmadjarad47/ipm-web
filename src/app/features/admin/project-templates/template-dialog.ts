@@ -42,7 +42,8 @@ export interface TemplateDialogData {
   styles: `
     fieldset { margin: 0; padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
     legend { padding-inline: var(--s-2); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); }
-    .mrow { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--s-2); align-items: center; inline-size: 100%; }
+    .mrow { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--s-2); align-items: start; inline-size: 100%; }
+    .mrow > button { margin-block-start: 26px; }
     mat-form-field { width: 100%; }
     .mrow .error-text { grid-column: 1 / -1; }
     .members { inline-size: 100%; flex-direction: column; flex-wrap: nowrap; }
@@ -129,13 +130,13 @@ export interface TemplateDialogData {
                   @for (r of projectRoles(); track r.id) { <mat-option [value]="r.id">{{ r.name }}</mat-option> }
                 </mat-select>
               </mat-form-field>
-              <button type="button" mat-icon-button (click)="removeMember(i)" [attr.aria-label]="'حذف العضو المقترح ' + (i + 1)" matTooltip="حذف العضو"><app-icon name="trash" [size]="15" /></button>
+              <button type="button" mat-icon-button (click)="removeMember(i)" [attr.aria-label]="'حذف العضو المقترح ' + (i + 1)" matTooltip="حذف العضو"><app-icon name="trash" /></button>
               @if (rowError(i); as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
             </div>
           } @empty {
             <span class="muted">لا يوجد أعضاء مقترحون.</span>
           }
-          <div><button type="button" mat-stroked-button (click)="addMember()"><app-icon name="plus" [size]="14" /> عضو مقترح</button></div>
+          <div><button type="button" mat-stroked-button (click)="addMember()"><app-icon name="plus" /> عضو مقترح</button></div>
 
           @if (preview().length) {
             <div class="scroll-x"><table class="prev">

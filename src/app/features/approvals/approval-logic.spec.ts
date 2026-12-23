@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, bulkHeadline, diffRows, slaState, slaText, summarizeBulk, validateDelegation } from './approval-logic';
+import { ageText, approvalValueText, bulkHeadline, diffRows, slaState, slaText, summarizeBulk, validateDelegation } from './approval-logic';
 
 const NOW = Date.parse('2026-11-18T12:00:00Z');
 
@@ -37,6 +37,28 @@ describe('approval-logic', () => {
     const rows = diffRows({ title: 'قديم', dueDate: '2026-01-01' }, { title: 'جديد', dueDate: '2026-01-01' }, (f) => f);
     expect(rows[0]).toMatchObject({ before: 'قديم', after: 'جديد', changed: true });
     expect(rows[1].changed).toBe(false);
+  });
+
+  it('shows names and formatted dates instead of ids and ISO strings', () => {
+    const lookups = { userName: (id: string) => (id === 'u1' ? 'سارة' : undefined), typeName: () => undefined, date: () => '1 مايو 2026' };
+    expect(approvalValueText('ownerId', 'u1', 'before', lookups)).toBe('سارة');
+    expect(approvalValueText('ownerId', 'خالد', 'before', lookups)).toBe('خالد');
+    expect(approvalValueText('ownerId', 'u9', 'after', lookups)).toBe('—');
+    expect(approvalValueText('endDate', '2026-05-01', 'before', lookups)).toBe('1 مايو 2026');
+    expect(approvalValueText('name', '2026-05-01', 'before', lookups)).toBe('2026-05-01');
+    expect(approvalValueText('dueDate', null, 'before', lookups)).toBe('—');
+  });
+
+  it('never shows a raw id', () => {
+    const a = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
+    const b = '9b2d7c1a-0000-4000-8000-0305e82c3302';
+    const lookups = { userName: () => undefined, typeName: () => undefined, date: (iso: string) => iso };
+    for (const field of ['ownerId', 'assigneeIds', 'typeId', 'parentId']) expect(approvalValueText(field, a, 'before', lookups)).toBe('—');
+    expect(approvalValueText('members', `${a}:${b},${b}:${a}`, 'before', lookups)).toBe('عضوان');
+    expect(approvalValueText('relations', `${a}:${a}>${b}`, 'after', lookups)).toBe('رابط واحد');
+    const display = (f: string, v: string | number | null | undefined, side: 'before' | 'after') => approvalValueText(f, v, side, lookups);
+    expect(diffRows({ parentId: a }, { parentId: b }, (f) => f, display)[0].changed).toBe(true);
+    expect(diffRows({ parentId: a }, { parentId: a }, (f) => f, display)[0].changed).toBe(false);
   });
 
   it('validates delegations', () => {

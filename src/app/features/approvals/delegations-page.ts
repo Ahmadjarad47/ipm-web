@@ -46,8 +46,10 @@ const DELEGATE_NEEDS_DECIDE = 'المفوَّض إليه يجب أن يملك ص
       <section class="card card-body" aria-labelledby="dg-new">
         <h2 class="section-title" id="dg-new">
           تفويض جديد
-          <app-help-tip [text]="help.delegation" />
-          <app-help-tip [text]="delegateNeedsDecide" label="شرط المفوَّض إليه" />
+          <span class="tips">
+            <app-help-tip [text]="help.delegation" />
+            <app-help-tip [text]="delegateNeedsDecide" label="شرط المفوَّض إليه" />
+          </span>
         </h2>
         <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           @if (isAdmin()) {

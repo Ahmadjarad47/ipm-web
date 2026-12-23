@@ -62,7 +62,7 @@ html {
   --mat-sys-shadow: var(--c-shadow-soft);
 
   // Shape → Raad radii
-  --mat-sys-corner-extra-small: 6px;
+  --mat-sys-corner-extra-small: var(--r-xs);
   --mat-sys-corner-small: var(--r-sm);
   --mat-sys-corner-medium: var(--r-md);
   --mat-sys-corner-large: var(--r-lg);
@@ -223,8 +223,8 @@ html {
 }
 
 .app-dialog-backdrop.cdk-overlay-backdrop {
-  background: rgb(0 38 35 / 50%);
-  backdrop-filter: blur(2px);
+  background: var(--scrim);
+  transition-duration: var(--dur);
 }
 
 // Search-palette style dialogs sit near the top; their body may use the space below it.
@@ -262,14 +262,6 @@ html {
   white-space: normal;
 }
 
-// Menu items put an <app-icon> (or checkbox) inside the item text, not in Material's icon slot:
-// lay them out in a row with a gap so the icon does not touch the label.
-.mat-mdc-menu-item .mat-mdc-menu-item-text {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-}
-
 // Data-table column chooser (mat-menu with checkbox items).
 .chooser-panel {
   min-width: 200px;
@@ -285,7 +277,7 @@ html {
 .notif-menu.mat-mdc-menu-panel {
   max-width: calc(100vw - 16px);
   min-width: 0;
-  border-radius: var(--r-lg);
+  border-radius: var(--menu-radius);
   overflow: hidden;
 
   .mat-mdc-menu-content {
@@ -295,7 +287,7 @@ html {
 
 .user-menu-panel.mat-mdc-menu-panel {
   min-width: 240px;
-  border-radius: var(--r-lg);
+  border-radius: var(--menu-radius);
 }
 
 // ---------- Shared app rules for Material controls ----------
@@ -311,8 +303,6 @@ html {
     flex: none;
     width: 14px;
     height: 14px;
-    margin-inline-end: var(--s-2);
-    vertical-align: -2px;
     border: 2px solid currentcolor;
     border-inline-end-color: transparent;
     border-radius: 50%;
@@ -358,13 +348,50 @@ html {
 // Compact inline icon buttons (help tips, timeline/tree rows, matrix cells).
 .mat-mdc-icon-button.icon-sm {
   --mat-icon-button-state-layer-size: var(--control-h-sm);
-  --mat-icon-button-icon-size: 18px;
+  --control-radius: var(--control-radius-sm);
 }
 
 // Menus that hold forms (filters, saved views) need more than Material's 280px.
 .mat-mdc-menu-panel.filters-menu {
   max-width: calc(100vw - 16px);
   inline-size: min(720px, calc(100vw - 16px));
+}
+
+.mat-mdc-menu-panel.filters-menu--sm {
+  inline-size: min(480px, calc(100vw - 16px));
+}
+
+.filters-panel {
+  padding: var(--s-4);
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-4);
+    align-items: center;
+
+    > .mat-mdc-form-field {
+      min-inline-size: 0;
+      inline-size: 100%;
+    }
+
+    > .wide {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 519px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__foot {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-2);
+    margin-block-start: var(--s-4);
+    padding-block-start: var(--s-3);
+    border-block-start: 1px solid var(--border);
+  }
 }
 
 .mat-mdc-menu-panel.views-menu {

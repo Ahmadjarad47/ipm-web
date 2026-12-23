@@ -54,7 +54,7 @@ import { hasEnded, participantRows, participantsChanged, ParticipantRow, rowsToW
 
       @if (m.state === 'closed') {
         <div class="alert alert--info closed-note" role="note">
-          <app-icon class="alert__icon" name="lock" [size]="16" />
+          <app-icon class="alert__icon" name="lock" size="lg" />
           <div class="alert__text">الاجتماع مغلق: تُعدَّل نتائج البنود والحضور فقط.@if (rights().closeOrReopen) { أعد فتحه من «المزيد» لتعديل البقية. }</div>
         </div>
       }
@@ -68,7 +68,7 @@ import { hasEnded, participantRows, participantsChanged, ParticipantRow, rowsToW
                 <span class="muted">{{ agendaSummary() }}</span>
                 <span class="spacer"></span>
                 @if (rights().edit) {
-                  <button type="button" mat-flat-button (click)="openItem(m, null)"><app-icon name="plus" [size]="14" /> إضافة بند</button>
+                  <button type="button" mat-flat-button (click)="openItem(m, null)"><app-icon name="plus" /> إضافة بند</button>
                 }
               </div>
               @if (!m.agenda.length) {
@@ -85,12 +85,12 @@ import { hasEnded, participantRows, participantsChanged, ParticipantRow, rowsToW
                         </div>
                         @if (a.workItemId) {
                           <a class="wi" [routerLink]="['/work-items', a.workItemId]">
-                            <app-icon name="task" [size]="13" /> <span class="ltr">{{ a.workItemRef }}</span> {{ a.workItemTitle }}
+                            <app-icon name="task" size="sm" /> <span class="ltr">{{ a.workItemRef }}</span> {{ a.workItemTitle }}
                           </a>
                         }
                         <small class="muted meta">
-                          @if (a.presenterId) { <span><app-icon name="user" [size]="12" /> {{ a.presenterName || users.nameOf(a.presenterId) }}</span> }
-                          @if (a.durationMinutes) { <span><app-icon name="clock" [size]="12" /> {{ minutes(a.durationMinutes) }}</span> }
+                          @if (a.presenterId) { <span><app-icon name="user" size="sm" /> {{ a.presenterName || users.nameOf(a.presenterId) }}</span> }
+                          @if (a.durationMinutes) { <span><app-icon name="clock" size="sm" /> {{ minutes(a.durationMinutes) }}</span> }
                         </small>
                         @if (a.notes) { <p class="notes" dir="auto">{{ a.notes }}</p> }
                         @if (a.outcome) {
@@ -99,16 +99,16 @@ import { hasEnded, participantRows, participantsChanged, ParticipantRow, rowsToW
                       </div>
                       <div class="acts">
                         @if (rights().edit) {
-                          <button type="button" mat-icon-button [disabled]="first || busy()" (click)="move(m, a, -1)" [attr.aria-label]="'تحريك البند ' + (i + 1) + ' للأعلى'" matTooltip="للأعلى"><app-icon name="arrowUp" [size]="15" /></button>
-                          <button type="button" mat-icon-button [disabled]="last || busy()" (click)="move(m, a, 1)" [attr.aria-label]="'تحريك البند ' + (i + 1) + ' للأسفل'" matTooltip="للأسفل"><app-icon name="arrowDown" [size]="15" /></button>
+                          <button type="button" mat-icon-button [disabled]="first || busy()" (click)="move(m, a, -1)" [attr.aria-label]="'تحريك البند ' + (i + 1) + ' للأعلى'" matTooltip="للأعلى"><app-icon name="arrowUp" /></button>
+                          <button type="button" mat-icon-button [disabled]="last || busy()" (click)="move(m, a, 1)" [attr.aria-label]="'تحريك البند ' + (i + 1) + ' للأسفل'" matTooltip="للأسفل"><app-icon name="arrowDown" /></button>
                         }
                         @if (rights().edit || rights().outcome) {
                           <button type="button" mat-icon-button (click)="openItem(m, a)" [attr.aria-label]="(rights().edit ? 'تعديل البند ' : 'كتابة نتيجة البند ') + (i + 1)" [matTooltip]="rights().edit ? 'تعديل' : 'النتيجة'">
-                            <app-icon name="edit" [size]="15" />
+                            <app-icon name="edit" />
                           </button>
                         }
                         @if (rights().edit) {
-                          <button type="button" mat-icon-button [disabled]="busy()" (click)="removeItem(m, a)" [attr.aria-label]="'حذف البند ' + (i + 1)" matTooltip="حذف"><app-icon name="trash" [size]="15" /></button>
+                          <button type="button" mat-icon-button [disabled]="busy()" (click)="removeItem(m, a)" [attr.aria-label]="'حذف البند ' + (i + 1)" matTooltip="حذف"><app-icon name="trash" /></button>
                         }
                       </div>
                     </li>
@@ -185,7 +185,7 @@ import { hasEnded, participantRows, participantsChanged, ParticipantRow, rowsToW
     .agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
     .agenda li { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
     .agenda li.backlog { background: var(--c-surface-2); }
-    .num { display: grid; place-items: center; inline-size: 28px; block-size: 28px; flex-shrink: 0; border-radius: 50%; background: var(--c-emerald-50); color: var(--c-primary-fg); font-weight: 700; font-size: var(--fs-sm); }
+    .num { display: grid; place-items: center; inline-size: 28px; block-size: 28px; flex-shrink: 0; border-radius: var(--r-tile); background: var(--c-emerald-50); color: var(--c-primary-fg); font-weight: 700; font-size: var(--fs-sm); }
     .body { flex: 1; min-inline-size: 0; display: grid; gap: 4px; }
     .title-row { gap: var(--s-2); flex-wrap: wrap; }
     .wi { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
@@ -193,7 +193,7 @@ import { hasEnded, participantRows, participantsChanged, ParticipantRow, rowsToW
     .meta { display: flex; flex-wrap: wrap; gap: var(--s-3); font-size: var(--fs-xs); }
     .meta span { display: inline-flex; align-items: center; gap: 4px; }
     .notes { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--c-text-2); font-size: var(--fs-sm); }
-    .outcome { padding: var(--s-2); border-inline-start: 3px solid var(--c-gold-500); background: var(--c-gold-100); border-radius: var(--r-sm); font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .outcome { padding: var(--s-2); border-inline-start: 3px solid var(--c-gold-500); background: var(--c-gold-100); border-radius: var(--r-md); font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
     .acts { display: grid; grid-template-columns: repeat(2, auto); flex-shrink: 0; }
     .ptable { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
     .ptable th, .ptable td { padding: var(--s-1) var(--s-2); border-bottom: 1px solid var(--c-border); text-align: start; }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,12 +6,12 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
-import { AuditApi, DashboardApi } from '@domain/activity/activity.api';
+import { ListCache } from '@core/state/list-cache';
+import { AuditApi, DashboardApi, DashboardFilter } from '@domain/activity/activity.api';
 import { AUDIT_ACTION_LABELS, AuditEvent } from '@domain/activity/activity.models';
 import { ApprovalRequestsApi } from '@domain/approvals/approval.api';
 import { ProjectLookup } from '@domain/projects/project.api';
@@ -25,13 +25,16 @@ import { AppDatePipe, RelativeTimePipe, UserNamePipe } from '@shared/pipes/pipes
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { ErrorState } from '@shared/ui/error-state/error-state';
 import { HelpTip } from '@shared/ui/help-tip/help-tip';
+import { Icon } from '@shared/ui/icon/icon';
 import { KpiCard } from '@shared/ui/kpi-card/kpi-card';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { donutSlice } from '@shared/util/donut';
 import { AuditFormatter, subjectLink } from '@shared/util/audit-format';
 import { dateToIso, isoToDate } from '@shared/util/date-field';
 import { orgToday } from '@shared/util/org-date';
+import { PluralForms, pluralAr } from '@shared/util/plural-ar';
 import {
-  DASHBOARD_PERIOD_LABELS, DEFAULT_DASHBOARD_FILTERS, DashboardFilters, dashboardFiltersFromQuery, dashboardFiltersToQuery, DashboardPeriod, toDashboardFilter,
+  DASHBOARD_PERIOD_LABELS, DEFAULT_DASHBOARD_FILTERS, DashboardFilters, dashboardFiltersFromQuery, dashboardFiltersToQuery, DashboardPeriod, isInvalidRange, toDashboardFilter,
 } from './dashboard-filters';
 
 /** Stable system categories map to semantic design tokens (status display colours stay admin-configured). */
@@ -45,6 +48,9 @@ const CATEGORY_COLORS: Record<StatusCategory, string> = {
 
 const TOP_PROJECTS = 6;
 
+const APPROVALS: PluralForms = { one: 'موافقة واحدة', two: 'موافقتان', few: 'موافقات', many: 'موافقة', zero: 'لا موافقات' };
+const OVERDUE_ITEMS: PluralForms = { one: 'عمل متأخر واحد', two: 'عملان متأخران', few: 'أعمال متأخرة', many: 'عملًا متأخرًا', zero: 'لا أعمال متأخرة' };
+
 const PERIOD_HELP =
   'يُحتسب العمل إذا تقاطع نطاقه (من تاريخ البدء أو الإنشاء إلى تاريخ الاستحقاق أو آخر تحديث) مع الفترة المختارة؛ يكفي تقاطع جزئي. التواريخ حسب المنطقة الزمنية للمؤسسة.';
 
@@ -52,8 +58,8 @@ const PERIOD_HELP =
 @Component({
   selector: 'app-dashboard-page',
   imports: [
-    FormsModule, RouterLink, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, MatSelectModule,
- KpiCard, EmptyState, ErrorState, HelpTip, Skeleton,
+    FormsModule, RouterLink, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+ Icon, KpiCard, EmptyState, ErrorState, HelpTip, Skeleton,
     StatusBadge, TypeChip, PriorityBadge, ApprovalStatusBadge, AppDatePipe, RelativeTimePipe, UserNamePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,6 +68,7 @@ const PERIOD_HELP =
 })
 export class DashboardPage {
   private readonly auth = inject(AuthService);
+  private readonly cache = inject(ListCache);
   private readonly dashboardApi = inject(DashboardApi);
   private readonly workItemsApi = inject(WorkItemsApi);
   private readonly approvalsApi = inject(ApprovalRequestsApi);
@@ -87,36 +94,55 @@ export class DashboardPage {
   protected readonly toDate = computed(() => isoToDate(this.filters().to));
   protected readonly iso = (d: Date | null): string => dateToIso(d) ?? '';
 
-  private readonly apiFilter = computed(() => toDashboardFilter(this.filters(), orgToday(this.settings.value().timeZone)));
+  protected readonly invalidRange = computed(() => isInvalidRange(this.filters()));
 
-  protected readonly stats = rxResource({ params: () => this.apiFilter(), stream: ({ params }) => this.dashboardApi.stats(params) });
+  /** An invalid period is not sent: the figures stay on the last valid filters until it is corrected. */
+  private readonly apiFilter = linkedSignal<DashboardFilters, DashboardFilter>({
+    source: this.filters,
+    computation: (f, previous) => {
+      const today = orgToday(this.settings.value().timeZone);
+      if (!isInvalidRange(f)) return toDashboardFilter(f, today);
+      return previous?.value ?? toDashboardFilter({ ...f, from: '', to: '' }, today);
+    },
+  });
+
+  protected readonly stats = rxResource({
+    params: () => this.apiFilter(),
+    stream: ({ params }) => this.cache.through(`dashboard:stats:${JSON.stringify(params)}`, this.dashboardApi.stats(params)),
+  });
   /** `value()` is only read when the resource really has data, so a failure never renders as zero. */
   protected readonly statsValue = computed(() => (this.stats.hasValue() ? this.stats.value() : undefined));
 
   protected readonly myItems = rxResource({
     params: () => ({ me: this.user()?.id ?? '', projectId: this.projectId() }),
     stream: ({ params }) =>
-      this.workItemsApi
-        .list({
-          page: 1,
-          pageSize: 6,
-          sort: { field: 'dueDate', direction: 'asc' },
-          filters: { assigneeIds: [params.me], ...(params.projectId ? { projectId: params.projectId } : {}) },
-        })
-        .pipe(map((p) => p.items)),
+      this.cache.through(
+        `dashboard:my-items:${JSON.stringify(params)}`,
+        this.workItemsApi
+          .list({
+            page: 1,
+            pageSize: 6,
+            sort: { field: 'dueDate', direction: 'asc' },
+            filters: { assigneeIds: [params.me], ...(params.projectId ? { projectId: params.projectId } : {}) },
+          })
+          .pipe(map((p) => p.items)),
+      ),
   });
   protected readonly myItemsValue = computed(() => (this.myItems.hasValue() ? this.myItems.value() : []));
 
   protected readonly myApprovals = rxResource({
     params: () => true,
-    stream: () => this.approvalsApi.listBox('inbox', { page: 1, pageSize: 5 }).pipe(map((p) => p.items)),
+    stream: () => this.cache.through('dashboard:approvals', this.approvalsApi.listBox('inbox', { page: 1, pageSize: 5 }).pipe(map((p) => p.items))),
   });
   protected readonly myApprovalsValue = computed(() => (this.myApprovals.hasValue() ? this.myApprovals.value() : []));
 
   protected readonly activity = rxResource({
     params: () => this.projectId(),
     stream: ({ params }) =>
-      this.auditApi.list({ page: 1, pageSize: 8, filters: params ? { projectId: params } : {} }).pipe(map((p) => p.items)),
+      this.cache.through(
+        `dashboard:activity:${JSON.stringify(params)}`,
+        this.auditApi.list({ page: 1, pageSize: 8, filters: params ? { projectId: params } : {} }).pipe(map((p) => p.items)),
+      ),
   });
   protected readonly activityValue = computed(() => (this.activity.hasValue() ? this.activity.value() : []));
 
@@ -154,14 +180,14 @@ export class DashboardPage {
 
   protected readonly donut = computed(() => {
     const total = this.totalItems();
-    let offset = 0;
+    let from = 0;
     return this.categoryBars()
       .filter((b) => b.count > 0)
       .map((b) => {
-        const share = (b.count / total) * 100;
-        const seg = { ...b, dash: `${share} ${100 - share}`, offset: -offset };
-        offset += share;
-        return seg;
+        const to = from + b.count / total;
+        const slice = { ...b, path: donutSlice(from, to) };
+        from = to;
+        return slice;
       });
   });
 
@@ -180,6 +206,19 @@ export class DashboardPage {
       })).filter((s) => s.count > 0),
     })),
   );
+
+  /** The sentence under the greeting: «لديك … بانتظارك و…», rephrased when either count is zero. */
+  protected readonly summary = computed(() => {
+    const s = this.statsValue();
+    if (!s) return null;
+    const { pendingApprovals: pending, overdueWorkItems: overdue } = s;
+    return {
+      lead: pending ? 'لديك ' : '',
+      approvals: pluralAr(pending, APPROVALS),
+      join: !overdue ? '، و' : pending ? ' و' : '، ولديك ',
+      overdue: pluralAr(overdue, OVERDUE_ITEMS),
+    };
+  });
 
   protected readonly greeting = computed(() => {
     const h = new Date().getHours();

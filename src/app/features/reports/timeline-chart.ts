@@ -1,8 +1,7 @@
 import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { rxResource } from '@core/state/safe-resource';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { RouterLink } from '@angular/router';
 import { ProjectLookup } from '@domain/projects/project.api';
 import { SettingsStore } from '@domain/settings/settings.api';
@@ -69,7 +68,7 @@ interface Tick {
 /** Simple Gantt-lite: CSS-positioned bars, RTL so the earliest date is on the right. No critical path. */
 @Component({
   selector: 'app-timeline-chart',
-  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatSelectModule, TypeChip, EmptyState, ErrorState, Skeleton, Icon],
+  imports: [RouterLink, MatButtonModule, MatButtonToggleModule, TypeChip, EmptyState, ErrorState, Skeleton, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'onResize()' },
   templateUrl: './timeline-chart.html',

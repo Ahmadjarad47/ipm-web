@@ -40,8 +40,8 @@ $qomra-weights: (
   }
 }
 
-// IBM Plex: fallback after Qomra. Each face tries a locally installed copy first, then the optional WOFF2 you drop in
-// public/fonts/ (see public/fonts/README.md and docs/DEPLOYMENT.md).
+// IBM Plex: fallback after Qomra, used only when installed locally. No WOFF2 files are shipped, so there is no url()
+// source (it would 404 on every page); to self-host them see public/fonts/README.md.
 @font-face {
   font-family: 'IBM Plex Sans Arabic';
   font-style: normal;
@@ -49,8 +49,7 @@ $qomra-weights: (
   font-display: swap;
   src:
     local('IBM Plex Sans Arabic'),
-    local('IBMPlexSansArabic-Regular'),
-    url('/fonts/IBMPlexSansArabic-Regular.woff2') format('woff2');
+    local('IBMPlexSansArabic-Regular');
 }
 
 @font-face {
@@ -60,8 +59,7 @@ $qomra-weights: (
   font-display: swap;
   src:
     local('IBM Plex Sans Arabic Medium'),
-    local('IBMPlexSansArabic-Medium'),
-    url('/fonts/IBMPlexSansArabic-Medium.woff2') format('woff2');
+    local('IBMPlexSansArabic-Medium');
 }
 
 @font-face {
@@ -71,8 +69,7 @@ $qomra-weights: (
   font-display: swap;
   src:
     local('IBM Plex Sans Arabic SemiBold'),
-    local('IBMPlexSansArabic-SemiBold'),
-    url('/fonts/IBMPlexSansArabic-SemiBold.woff2') format('woff2');
+    local('IBMPlexSansArabic-SemiBold');
 }
 
 @font-face {
@@ -82,8 +79,7 @@ $qomra-weights: (
   font-display: swap;
   src:
     local('IBM Plex Sans Arabic Bold'),
-    local('IBMPlexSansArabic-Bold'),
-    url('/fonts/IBMPlexSansArabic-Bold.woff2') format('woff2');
+    local('IBMPlexSansArabic-Bold');
 }
 
 @font-face {
@@ -93,6 +89,5 @@ $qomra-weights: (
   font-display: swap;
   src:
     local('IBM Plex Mono Medium'),
-    local('IBMPlexMono-Medium'),
-    url('/fonts/IBMPlexMono-Medium.woff2') format('woff2');
+    local('IBMPlexMono-Medium');
 }

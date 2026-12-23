@@ -50,7 +50,7 @@ export interface TypeFormData {
     <app-dialog-shell [title]="editing ? 'تعديل نوع العمل' : 'نوع جديد'" subtitle="الأنواع لا تُحذف؛ يمكن تعطيلها فقط.">
       @if (editing && canSeeHistory()) {
         <div class="history-row">
-          <button type="button" mat-stroked-button (click)="openHistory()"><app-icon name="history" [size]="14" /> سجل التعديلات</button>
+          <button type="button" mat-stroked-button (click)="openHistory()"><app-icon name="history" /> سجل التعديلات</button>
         </div>
       }
       <form id="type-form" [formGroup]="form" (ngSubmit)="save()" class="stack" novalidate>
@@ -85,7 +85,7 @@ export interface TypeFormData {
                 <button type="button" class="ico" role="radio" [id]="'t-icon-' + name" [attr.aria-checked]="form.controls.icon.value === name"
                   [attr.tabindex]="iconTabIndex(i)"
                   [class.on]="form.controls.icon.value === name" [style.--sw]="form.controls.color.value" (click)="form.controls.icon.setValue(name)">
-                  <app-icon [name]="name" [size]="18" />
+                  <app-icon [name]="name" />
                   <span>{{ iconLabels[name] }}</span>
                 </button>
               }

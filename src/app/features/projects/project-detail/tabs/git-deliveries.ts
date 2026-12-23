@@ -37,7 +37,7 @@ type Cell = TemplateRef<CellContext<WebhookDelivery>>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 class="section-title">سجل التسليمات (Webhook)</h2>
-    <div class="filters">
+    <div class="filters filters--plain">
       <mat-form-field>
         <mat-label>النتيجة</mat-label>
         <mat-select [id]="uid + '-outcome'" [ngModel]="outcome()" (ngModelChange)="setOutcome($event)">
@@ -92,9 +92,9 @@ type Cell = TemplateRef<CellContext<WebhookDelivery>>;
     <ng-template #idCell let-row><span class="ltr id" [attr.title]="row.deliveryId">{{ row.deliveryId }}</span></ng-template>
     <ng-template #sigCell let-row>
       @if (row.signatureValid) {
-        <span class="ok" role="img" aria-label="التوقيع صالح"><app-icon name="check" [size]="16" /></span>
+        <span class="ok" role="img" aria-label="التوقيع صالح"><app-icon name="check" size="sm" /></span>
       } @else {
-        <span class="bad" role="img" aria-label="التوقيع غير صالح"><app-icon name="x" [size]="16" /></span>
+        <span class="bad" role="img" aria-label="التوقيع غير صالح"><app-icon name="x" size="sm" /></span>
       }
     </ng-template>
     <ng-template #outcomeCell let-row>
@@ -115,14 +115,13 @@ type Cell = TemplateRef<CellContext<WebhookDelivery>>;
     <ng-template #actionCell let-row>
       @if (row.outcome === 'failed') {
         <button *appCan="'git.manage'; project: projectId()" type="button" mat-stroked-button [disabled]="redelivering() === row.id" (click)="redeliver(row)">
-          <app-icon name="refresh" [size]="14" /> إعادة المعالجة
+          <app-icon name="refresh" /> إعادة المعالجة
         </button>
       }
     </ng-template>
   `,
   styles: `
-    .filters { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; margin-block-end: var(--s-3); }
-    .filters mat-form-field { min-inline-size: 200px; }
+    .filters { margin-block-end: var(--s-3); }
     .id { display: inline-block; max-inline-size: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
     .ok, .bad { display: inline-flex; }
     .ok { color: var(--c-success); }
@@ -131,7 +130,7 @@ type Cell = TemplateRef<CellContext<WebhookDelivery>>;
     @media (max-width: 640px) { .msg--inline { display: block; } }
     .msg { font-size: var(--fs-sm); }
     .refs { display: inline-flex; gap: var(--s-2); flex-wrap: wrap; }
-    .ref { color: var(--c-primary); font-weight: 600; }
+    .ref { color: var(--link); font-weight: 600; }
     .redelivery { margin-block-end: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--c-success-bg); color: var(--c-success); }
     .redelivery.bad { background: var(--c-warning-bg); color: var(--c-warning); font-weight: 400; }
     .redelivery { overflow-wrap: anywhere; }

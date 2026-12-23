@@ -15,7 +15,7 @@ import { DEFAULT_FILTERS, PERIOD_LABELS, ReportFilters, ReportPeriod } from './r
   imports: [MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="card card-body bar no-print" aria-label="مرشحات التقرير" (submit)="$event.preventDefault()">
+    <form class="filter-strip" aria-label="مرشحات التقرير" (submit)="$event.preventDefault()">
       <mat-form-field>
         <mat-label>المشروع</mat-label>
         <mat-select id="rf-project" [value]="filters().projectId" (selectionChange)="patch({ projectId: val($event.value) })">
@@ -34,7 +34,7 @@ import { DEFAULT_FILTERS, PERIOD_LABELS, ReportFilters, ReportPeriod } from './r
         </mat-select>
       </mat-form-field>
       @if (filters().period === 'custom') {
-        <mat-form-field>
+        <mat-form-field class="range">
           <mat-label>من — إلى</mat-label>
           <mat-date-range-input [rangePicker]="rangePicker">
             <input matStartDate id="rf-from" dir="ltr" placeholder="من" [value]="fromDate()" (dateChange)="patch({ from: iso($event.value) })" />
@@ -62,13 +62,10 @@ import { DEFAULT_FILTERS, PERIOD_LABELS, ReportFilters, ReportPeriod } from './r
           }
         </mat-select>
       </mat-form-field>
-      <button type="button" mat-button (click)="reset()">إعادة ضبط</button>
+      @if (active()) {
+        <button type="button" mat-button (click)="reset()">إعادة ضبط</button>
+      }
     </form>
-  `,
-  styles: `
-    .bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-4); margin-bottom: var(--s-4); }
-    mat-form-field { min-width: 170px; }
-    @media print { .no-print { display: none; } }
   `,
 })
 export class ReportFiltersBar {
@@ -83,6 +80,11 @@ export class ReportFiltersBar {
 
   protected readonly fromDate = computed(() => isoToDate(this.filters().from));
   protected readonly toDate = computed(() => isoToDate(this.filters().to));
+
+  protected readonly active = computed(() => {
+    const f = this.filters();
+    return (Object.keys(DEFAULT_FILTERS) as (keyof ReportFilters)[]).some((k) => f[k] !== DEFAULT_FILTERS[k]);
+  });
 
   protected val(v: string): string {
     return v;

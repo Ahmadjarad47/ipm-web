@@ -149,7 +149,7 @@ let nextId = 0;
         }
         @if (error(); as message) {
           <div class="alert alert--danger" role="alert">
-            <app-icon class="alert__icon" name="alert" [size]="18" />
+            <app-icon class="alert__icon" name="alert" size="lg" />
             <div class="alert__text">
               <strong>تعذّر إنشاء الرابط</strong>
               <div>{{ message }}</div>

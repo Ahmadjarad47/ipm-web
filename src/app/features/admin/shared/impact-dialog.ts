@@ -26,10 +26,10 @@ export interface ImpactDialogData {
   imports: [DialogShell, Icon, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .sum { display: flex; gap: var(--s-3); align-items: flex-start; margin: 0; padding: var(--s-3); border-radius: var(--r-sm); background: var(--c-warning-bg); color: var(--c-warning); font-weight: 600; line-height: 1.7; }
+    .sum { display: flex; gap: var(--s-3); align-items: flex-start; margin: 0; padding: var(--s-3); border-radius: var(--r-md); background: var(--c-warning-bg); color: var(--c-warning); font-weight: 600; line-height: 1.7; }
     .sum.ok { background: var(--c-info-bg); color: var(--c-info); }
     .list { margin: 0; padding-inline-start: var(--s-5); display: flex; flex-direction: column; gap: var(--s-1); }
-    .guide { margin: 0; padding: var(--s-3); border-radius: var(--r-sm); background: var(--c-surface-2); font-size: var(--fs-sm); }
+    .guide { margin: 0; padding: var(--s-3); border-radius: var(--r-md); background: var(--c-surface-2); font-size: var(--fs-sm); }
   `,
   template: `
     <app-dialog-shell [title]="data.title">
@@ -37,7 +37,7 @@ export interface ImpactDialogData {
         <p>{{ data.intro }}</p>
         @if (data.impact; as imp) {
           <p class="sum" [class.ok]="!hasImpact(imp)" role="status">
-            <app-icon [name]="hasImpact(imp) ? 'alert' : 'info'" [size]="18" />
+            <app-icon [name]="hasImpact(imp) ? 'alert' : 'info'" size="lg" />
             <span>{{ summary(imp) }}</span>
           </p>
         }

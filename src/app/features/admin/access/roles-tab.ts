@@ -24,7 +24,7 @@ import { RoleDialog, RoleDialogData } from './role-dialog';
     <div class="stack">
       <div class="row">
         <app-admin-notice class="grow">المنع الصريح يتغلّب على المنح. أدوار المشروع تسري فقط داخل المشاريع التي أُسندت فيها.</app-admin-notice>
-        <button type="button" mat-flat-button (click)="open(null)"><app-icon name="plus" [size]="16" /> دور جديد</button>
+        <button type="button" mat-flat-button (click)="open(null)"><app-icon name="plus" /> دور جديد</button>
       </div>
       @if (roles.error()) {
         <app-error-state title="تعذّر تحميل الأدوار" (retry)="roles.reload()" />
@@ -41,10 +41,10 @@ import { RoleDialog, RoleDialogData } from './role-dialog';
                   <h3>{{ r.name }}</h3>
                   <span class="spacer"></span>
                   <button type="button" mat-button (click)="open(r)" [disabled]="opening() === r.id" [attr.aria-busy]="opening() === r.id ? 'true' : null"
-                    [attr.aria-label]="'تعديل الدور ' + r.name"><app-icon name="edit" [size]="15" /> تعديل</button>
+                    [attr.aria-label]="'تعديل الدور ' + r.name"><app-icon name="edit" /> تعديل</button>
                   <button type="button" mat-button class="del" [attr.aria-disabled]="deleteBlock(r) ? 'true' : null"
                     [attr.aria-describedby]="deleteBlock(r) ? 'del-hint-' + r.id : null" (click)="remove(r)" [attr.aria-label]="'حذف الدور ' + r.name">
-                    <app-icon [name]="deleteBlock(r) ? 'lock' : 'trash'" [size]="15" /> حذف
+                    <app-icon [name]="deleteBlock(r) ? 'lock' : 'trash'" /> حذف
                   </button>
                 </div>
                 @if (deleteBlock(r); as why) {

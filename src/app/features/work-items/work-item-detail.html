@@ -14,18 +14,18 @@
   <div class="row meta">
     <app-type-chip [typeId]="it.typeId" />
     <span class="ltr ref">{{ it.ref }}</span>
-    <button type="button" mat-button (click)="copy(it.ref, 'المرجع')"><app-icon name="copy" [size]="14" /> نسخ المرجع</button>
-    <button type="button" mat-button (click)="copyLink(it)"><app-icon name="link" [size]="14" /> نسخ الرابط</button>
+    <button type="button" mat-button (click)="copy(it.ref, 'المرجع')"><app-icon name="copy" /> نسخ المرجع</button>
+    <button type="button" mat-button (click)="copyLink(it)"><app-icon name="link" /> نسخ الرابط</button>
     @if (it.archived) {
       <app-badge tone="neutral">مؤرشف</app-badge>
     }
     <span class="spacer"></span>
     <span class="watch" role="group" aria-label="المتابعة">
       <button type="button" mat-stroked-button [class.on]="it.isWatching" [attr.aria-pressed]="it.isWatching" [disabled]="watchBusy()" [attr.aria-busy]="watchBusy()" (click)="toggleWatch()">
-        <app-icon name="eye" [size]="14" /> {{ it.isWatching ? 'إلغاء المتابعة' : 'تابِع' }}
+        <app-icon name="eye" /> {{ it.isWatching ? 'إلغاء المتابعة' : 'تابِع' }}
       </button>
       <button type="button" mat-button class="count" (click)="showWatchers()" [attr.aria-label]="'المتابعون: ' + it.watcherCount">
-        <app-icon name="users" [size]="14" /> {{ it.watcherCount }}
+        <app-icon name="users" /> {{ it.watcherCount }}
       </button>
     </span>
   </div>
@@ -37,7 +37,7 @@
           <span class="status-pill__dot"></span>
           <span class="status-pill__label">الحالة</span>
           <span class="status-pill__name">{{ statusName() || '—' }}</span>
-          <app-icon class="status-pill__chev" name="chevronDown" [size]="14" />
+          <app-icon class="status-pill__chev" name="chevronDown" />
         </span>
       </app-action-menu>
     } @else {
@@ -61,7 +61,7 @@
   </div>
   @if (statusError(); as message) {
     <div class="alert alert--danger status-error" role="alert">
-      <app-icon class="alert__icon" name="alert" [size]="18" />
+      <app-icon class="alert__icon" name="alert" size="lg" />
       <div class="alert__text">
         <strong>تعذّر تغيير الحالة</strong>
         <div>{{ message }}</div>
@@ -144,7 +144,7 @@
                 </div>
               } @else if (canEditFields()) {
                 <button type="button" class="inline-btn" aria-label="تعديل الأولوية" (click)="startEdit('priority')">
-                  <app-priority-badge [priority]="it.priority" /> <app-icon name="edit" [size]="12" />
+                  <app-priority-badge [priority]="it.priority" /> <app-icon name="edit" size="sm" />
                 </button>
               } @else {
                 <app-priority-badge [priority]="it.priority" />
@@ -181,7 +181,7 @@
                   } @else {
                     <span class="muted">غير مُكلَّف</span>
                   }
-                  <app-icon name="edit" [size]="12" />
+                  <app-icon name="edit" size="sm" />
                 </button>
               } @else {
                 <app-assignee-names [names]="it.assigneeIds | userNames" />
@@ -220,18 +220,18 @@
               } @else if (canEditFields()) {
                 <button type="button" class="inline-btn" [attr.aria-label]="'تعديل تاريخ الاستحقاق' + (overdue() ? ' (متأخر)' : '')" [class.late]="overdue()" (click)="startEdit('dueDate')">
                   @if (overdue()) {
-                    <app-icon name="alert" [size]="14" />
+                    <app-icon name="alert" size="sm" />
                   }
                   {{ it.dueDate | appDate }}
                   @if (overdue()) {
                     <strong>متأخر</strong>
                   }
-                  <app-icon name="edit" [size]="12" />
+                  <app-icon name="edit" size="sm" />
                 </button>
               } @else {
                 <span [class.late]="overdue()">
                   @if (overdue()) {
-                    <app-icon name="alert" [size]="14" />
+                    <app-icon name="alert" size="sm" />
                   }
                   {{ it.dueDate | appDate }}
                   @if (overdue()) {
@@ -269,7 +269,7 @@
             <h2 class="section-title">التخطيط</h2>
             <span class="spacer"></span>
             @if (canPlan()) {
-              <button type="button" mat-icon-button (click)="editPlanning()" aria-label="تعديل التخطيط"><app-icon name="edit" [size]="15" /></button>
+              <button type="button" mat-icon-button (click)="editPlanning()" aria-label="تعديل التخطيط"><app-icon name="edit" /></button>
             }
           </div>
           <dl class="kv">
@@ -327,12 +327,12 @@
       @if (approvalRows().length || approvals.error() || (approvals.isLoading() && !approvals.hasValue())) {
         <mat-card appearance="outlined">
           <mat-card-content class="stack">
-            <h2 class="section-title"><app-icon name="approval" [size]="16" /> طلبات الموافقة</h2>
+            <h2 class="section-title"><app-icon name="approval" /> طلبات الموافقة</h2>
             @if (approvals.isLoading() && !approvals.hasValue()) {
               <app-skeleton variant="lines" [count]="2" />
             } @else if (approvals.error()) {
               <div class="alert alert--danger" role="alert">
-                <app-icon class="alert__icon" name="alert" [size]="16" />
+                <app-icon class="alert__icon" name="alert" size="lg" />
                 <div class="alert__text">تعذّر تحميل طلبات الموافقة.</div>
                 <button type="button" mat-stroked-button (click)="approvals.reload()">إعادة المحاولة</button>
               </div>

@@ -10,7 +10,8 @@
 .fbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  // The search label sits above its box, so line everything up with the box, not with label + box.
+  align-items: flex-end;
   gap: var(--s-3);
   border-block-end: 1px solid var(--c-border);
 
@@ -23,6 +24,8 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  min-block-size: var(--control-h);
   gap: var(--s-2);
 }
 
@@ -30,7 +33,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-block-size: 30px;
+  min-block-size: 32px;
   padding: 2px var(--s-3);
   border: 1px solid var(--c-border);
   border-radius: var(--r-pill);
@@ -70,7 +73,7 @@
 
 .busy {
   opacity: 0.6;
-  transition: opacity 0.2s;
+  transition: opacity var(--dur-slow);
 }
 
 .group__title {
@@ -160,7 +163,7 @@
 
 .proj {
   padding: 1px var(--s-2);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-pill);
   background: var(--c-emerald-50);
   color: var(--c-emerald-800);
   font-size: var(--fs-xs);

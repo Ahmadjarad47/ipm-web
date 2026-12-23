@@ -25,8 +25,8 @@ import { DocumentFormData, DocumentFormDialog } from '../../../documents/documen
   imports: [MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, EmptyState, ErrorState, Icon, Skeleton, AppDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="filters" role="search" aria-label="تصفية المستندات">
-      <mat-form-field subscriptSizing="dynamic">
+    <div class="filters filters--plain" role="search" aria-label="تصفية المستندات">
+      <mat-form-field class="search" subscriptSizing="dynamic">
         <mat-label>بحث</mat-label>
         <input matInput id="pd-q" type="search" placeholder="بحث في العناوين" [value]="query()" (input)="query.set($any($event.target).value)" />
       </mat-form-field>
@@ -37,14 +37,13 @@ import { DocumentFormData, DocumentFormDialog } from '../../../documents/documen
           @for (t of types(); track t.id) { <mat-option [value]="t.id">{{ t.name }}</mat-option> }
         </mat-select>
       </mat-form-field>
-      <span class="spacer"></span>
       @if (canManage()) {
-        <button type="button" mat-flat-button (click)="create()"><app-icon name="plus" [size]="14" /> مستند جديد</button>
+        <button type="button" mat-flat-button (click)="create()"><app-icon name="plus" /> مستند جديد</button>
       }
     </div>
 
     @if (documents.error()) {
-      <app-error-state title="تعذّر تحميل المستندات" (retry)="documents.reload()" />
+      <app-error-state title="تعذّر تحميل المستندات" [error]="documents.error()" (retry)="documents.reload()" />
     } @else if (documents.isLoading() && !documents.value().length) {
       <app-skeleton variant="table" [count]="3" />
     } @else if (!shown().length) {
@@ -73,7 +72,7 @@ import { DocumentFormData, DocumentFormDialog } from '../../../documents/documen
                 <td class="nowrap">{{ d.createdAt | appDate }}</td>
                 <td class="nowrap">{{ d.updatedAt | appDate }}</td>
                 <td class="num">
-                  @if (d.attachmentCount) { <span class="att"><app-icon name="paperclip" [size]="13" /> <span class="ltr">{{ d.attachmentCount }}</span></span> } @else { — }
+                  @if (d.attachmentCount) { <span class="att"><app-icon name="paperclip" size="sm" /> <span class="ltr">{{ d.attachmentCount }}</span></span> } @else { — }
                 </td>
               </tr>
             }
@@ -84,8 +83,6 @@ import { DocumentFormData, DocumentFormDialog } from '../../../documents/documen
   `,
   styles: `
     :host { display: grid; gap: var(--s-3); }
-    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
-    .filters mat-form-field { inline-size: min(100%, 220px); }
     .scroll { overflow-x: auto; }
     .dtable { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
     .dtable th, .dtable td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--c-border); text-align: start; vertical-align: middle; }

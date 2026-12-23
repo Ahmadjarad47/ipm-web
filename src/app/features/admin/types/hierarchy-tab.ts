@@ -75,7 +75,7 @@ import { diffSets, PairSet, pairsToSet, sameSet, setToPairs, toggleCell, pairKey
           </div>
 
           <ul class="legend" aria-label="دليل الألوان">
-            <li><span class="leg-box on" aria-hidden="true"><app-icon name="check" [size]="12" /></span> مسموح أن يكون الابن (العمود) تحت الأب (الصف)</li>
+            <li><span class="leg-box on" aria-hidden="true"><app-icon name="check" size="sm" /></span> مسموح أن يكون الابن (العمود) تحت الأب (الصف)</li>
             <li><span class="leg-box" aria-hidden="true"></span> غير مسموح</li>
             <li>لا يُسمح بالحلقات ولا بنقل عمل تحت أحد أبنائه.</li>
           </ul>
@@ -93,7 +93,7 @@ import { diffSets, PairSet, pairsToSet, sameSet, setToPairs, toggleCell, pairKey
           <div class="savebar" role="region" aria-label="حفظ القواعد">
             <span class="muted">تغييرات غير محفوظة: {{ diff().added }} قاعدة مضافة، {{ diff().removed }} قاعدة محذوفة.</span>
             <span class="spacer"></span>
-            <button type="button" mat-stroked-button [disabled]="saving()" (click)="undo()"><app-icon name="refresh" [size]="14" /> تراجع</button>
+            <button type="button" mat-stroked-button [disabled]="saving()" (click)="undo()"><app-icon name="undo" /> تراجع</button>
             <button type="button" mat-flat-button [disabled]="saving()" [attr.aria-busy]="saving() ? 'true' : null" (click)="save()">{{ saving() ? 'جارٍ الحفظ…' : 'حفظ القواعد' }}</button>
           </div>
         }

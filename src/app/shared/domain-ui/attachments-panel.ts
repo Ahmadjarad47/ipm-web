@@ -39,7 +39,7 @@ interface UploadState {
       <label class="drop" [class.over]="dragOver()"
         (dragover)="$event.preventDefault(); dragOver.set(true)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
         <input type="file" multiple class="sr-only" [attr.accept]="accept()" (change)="onPick($event)" />
-        <app-icon name="paperclip" [size]="22" />
+        <app-icon name="paperclip" size="xl" />
         <span><strong>اسحب الملفات هنا</strong> أو انقر للاختيار</span>
         <small class="muted">{{ policyHint() }}</small>
       </label>
@@ -52,7 +52,7 @@ interface UploadState {
             <span class="name ltr">{{ u.name }}</span>
             @if (u.error) {
               <span class="err">{{ u.error }}</span>
-              <button type="button" mat-icon-button (click)="dismiss(u.key)" aria-label="إخفاء" matTooltip="إخفاء"><app-icon name="close" [size]="14" /></button>
+              <button type="button" mat-icon-button (click)="dismiss(u.key)" aria-label="إخفاء" matTooltip="إخفاء"><app-icon name="close" /></button>
             } @else {
               <mat-progress-bar class="bar" mode="determinate" [value]="u.progress" [attr.aria-label]="'جارٍ رفع ' + u.name" />
             }
@@ -75,11 +75,11 @@ interface UploadState {
               <small class="muted">{{ size(f) }} · {{ f.uploadedBy | userName }} · {{ f.createdAt | relativeTime }}</small>
             </div>
             <button type="button" mat-icon-button (click)="download(f)" [disabled]="busyId() === f.id" [attr.aria-label]="'تنزيل ' + f.fileName" matTooltip="تنزيل">
-              <app-icon name="download" [size]="16" />
+              <app-icon name="download" />
             </button>
             @if (canDelete(f)) {
               <button type="button" mat-icon-button (click)="remove(f)" [attr.aria-label]="'حذف ' + f.fileName" matTooltip="حذف">
-                <app-icon name="trash" [size]="16" />
+                <app-icon name="trash" />
               </button>
             }
           </li>
@@ -93,23 +93,23 @@ interface UploadState {
   `,
   styles: `
     :host { display: grid; gap: var(--s-3); }
-    .drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: var(--s-5); border: 2px dashed var(--c-border-strong); border-radius: var(--r-md); background: var(--c-surface-2); color: var(--c-text-2); text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+    .drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: var(--s-5); border: 2px solid var(--c-border-strong); border-radius: var(--r-md); background: var(--c-surface-2); color: var(--c-text-2); text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
     .drop:hover, .drop.over { border-color: var(--c-emerald-600); background: var(--c-emerald-50); }
     .drop:focus-within { box-shadow: var(--focus-ring); }
     .drop small { font-size: var(--fs-xs); }
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-    .uploads li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--c-emerald-50); font-size: var(--fs-sm); }
+    .uploads li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--c-emerald-50); font-size: var(--fs-sm); }
     .uploads li.failed { background: var(--c-danger-bg); }
     .uploads .name { flex: 0 1 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .uploads .err { flex: 1; color: var(--c-danger); }
     .bar { flex: 1; min-inline-size: 0; }
     .files li { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
-    .ext { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--r-sm); background: var(--c-gold-100); color: var(--c-gold-600); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; direction: ltr; }
+    .ext { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--r-tile); background: var(--c-gold-100); color: var(--c-gold-600); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; direction: ltr; }
     .ext[data-ext='pdf'] { background: var(--c-danger-bg); color: var(--c-danger); }
     .ext[data-ext='png'], .ext[data-ext='jpg'], .ext[data-ext='jpeg'], .ext[data-ext='gif'] { background: var(--c-info-bg); color: var(--c-info); }
     .ext[data-ext='xlsx'], .ext[data-ext='csv'] { background: var(--c-success-bg); color: var(--c-success); }
     .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    .fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .fname { align-self: flex-start; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     small { font-size: var(--fs-xs); }
   `,
 })

@@ -1,6 +1,6 @@
 import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { expand, forkJoin, map, Observable, of, reduce, switchMap } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
 import { BaseApiService, SequenceStep } from '@core/api/base-api.service';
 import { ifMatch, toHttpParams } from '@core/api/query-params';
@@ -67,6 +67,15 @@ export class WorkItemsApi extends BaseApiService<WorkItem, WorkItemCreate, Updat
 
   override list(query: ListQuery<WorkItem>): Observable<PagedResult<WorkItem>> {
     return super.list(query).pipe(map((page) => ({ ...page, items: page.items.map(toWorkItem) })));
+  }
+
+  /** Every work item assigned to one person, read page after page. */
+  allAssignedTo(userId: string): Observable<readonly WorkItem[]> {
+    const page = (n: number) => this.list({ page: n, pageSize: 200, filters: { assigneeId: userId } as ListQuery<WorkItem>['filters'] });
+    return page(1).pipe(
+      expand((res) => (res.items.length && res.page * 200 < res.total ? page(res.page + 1) : [])),
+      reduce((all, res) => [...all, ...res.items], [] as readonly WorkItem[]),
+    );
   }
 
   override getById(id: string): Observable<WorkItem> {
